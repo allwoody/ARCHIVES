@@ -366,6 +366,8 @@
     user-select: none; -webkit-user-select: none;
   }
   .globe-wrap canvas { display: block; }
+  /* zoomed in, the map melts away at its edges instead of being cut off in a straight line */
+  .globe-wrap.soft canvas { -webkit-mask-image: linear-gradient(to right, transparent 0, #000 52px, #000 calc(100% - 52px), transparent 100%), linear-gradient(to bottom, transparent 0, #000 46px, #000 calc(100% - 46px), transparent 100%); -webkit-mask-composite: source-in; mask-image: linear-gradient(to right, transparent 0, #000 52px, #000 calc(100% - 52px), transparent 100%), linear-gradient(to bottom, transparent 0, #000 46px, #000 calc(100% - 46px), transparent 100%); mask-composite: intersect; }
   .mhud, .minfo { text-shadow: none; background: rgba(21, 20, 19, 0.78); -webkit-backdrop-filter: blur(6px); backdrop-filter: blur(6px); border-radius: 10px; padding: 4px 12px; }   /* a dark panel behind the words, so the map lines never run through them */
   .mhud { position: absolute; left: 8px; top: 8px; z-index: 4; display: flex; align-items: center; flex-wrap: wrap; gap: 4px 8px;
     font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
@@ -398,6 +400,8 @@
     opacity: 0; pointer-events: none; cursor: pointer; transition: opacity 0.3s ease, box-shadow 0.15s; z-index: 3; }
   .sbadge.on { opacity: 1; pointer-events: auto; }
   .sbadge:hover { box-shadow: 0 0 0 6px rgba(239, 233, 219,0.25), 0 6px 14px rgba(0,0,0,0.4); }
+  .sdot { position: absolute; left: 0; top: 0; width: 13px; height: 13px; margin: -6.5px 0 0 -6.5px; border-radius: 50%; background: var(--ink); border: 2px solid var(--bg);
+    box-shadow: 0 0 0 1px rgba(239, 233, 219,0.45), 0 4px 10px rgba(0,0,0,0.4); opacity: 0; pointer-events: none; transition: opacity 0.3s ease; z-index: 2; }
   .pins { position: absolute; inset: 0; overflow: hidden; pointer-events: none; }
   .pin {
     position: absolute; left: 0; top: 0;
@@ -2032,7 +2036,8 @@ const MAP_DATA = {
 const hasD3 = typeof d3 !== 'undefined' && !!d3.geoEquirectangular;
 const gwrap = $('globeWrap'), gcanvas = $('globeCanvas'), gpins = $('pins'), gpop = $('gpop');
 const mhud = $('mhud'), minfo = $('minfo'), mtip = $('mtip'), lockCard = $('lockCard');
-const MAP_TOP = 84, MAP_BOTTOM = -58;                        // latitudes shown
+const MAP_TOP = 84, MAP_BOTTOM = -73;                        // latitudes shown (down far enough to show a proper slice of Antarctica)
+const WORLD_LIFT = 0.045;                                    // the world view sits a touch higher on the page (fraction of the map's height)
 /* the Miller projection, the classic flat world-map look: Greenland, Alaska, Canada and Russia keep believable shapes (not squashed flat), and the map stays the same height as before */
 const rawMiller = (lam, phi) => [lam, 1.25 * Math.log(Math.tan(Math.PI / 4 + 0.4 * phi))];
 rawMiller.invert = (x, y) => [x, 2.5 * Math.atan(Math.exp(0.8 * y)) - 0.625 * Math.PI];
@@ -2077,7 +2082,7 @@ const g = {
   level: 'world', cont: null, country: null, state: null,
   cam: { cx: WW / 2, cy: WH / 2, z: 1 }, tw: null, wcx: WW / 2, wx0: 0, wx1: WW,
   hover: null, hoverKind: '', mx: -1, my: -1, inside: false, moved: true,
-  usMode: false, us: 0, usC: null, sharp: null, needSharp: false, shake: null, pins: [], badges: [], down: null, wheelAt: 0, colors: null, lockTimer: 0, crumbs: []
+  usMode: false, us: 0, usC: null, sharp: null, needSharp: false, shake: null, pins: [], badges: [], dots: [], down: null, wheelAt: 0, colors: null, lockTimer: 0, crumbs: []
 };
 let globeInit = false;
 const hitCtx = document.createElement('canvas').getContext('2d');
@@ -2260,7 +2265,7 @@ function paintDetail(c, ct, S, ox, oy, d) {
 function contRect(ct) { return ct.bb; }
 function ensureCoarse(ct) {
   if (ct.coarse) return ct.coarse;
-  const bb = ct.bb, bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0, pw = bw * 0.05, ph = bh * 0.05;
+  const bb = ct.bb, bw = bb.x1 - bb.x0, bh = bb.y1 - bb.y0, pw = bw * 0.18, ph = bh * 0.2;
   const r = { x0: bb.x0 - pw, y0: bb.y0 - ph, ww: bw + 2 * pw, wh: bh + 2 * ph };
   const d = Math.min(2, g.dpr);
   let S = Math.min(fitRect(bb, 0.84).z * d, 2600 / r.ww, 2600 / r.wh);
@@ -2355,13 +2360,34 @@ function ensureUS() {
 }
 
 /* ---- the camera ---- */
+/* where the camera sits for a continent. North America is centred on where its land is (the 4th to 96th percentile of its area, top to bottom), so a few Arctic islands up north don't push the whole continent down the page */
+function contFit(ct) {
+  const base = fitRect(ct.bb, 0.84);
+  if (ct.id !== 'NA' || !g.proj) return base;
+  if (!ct.cyView) {
+    const bb = ct.bb, pg = d3.geoPath(g.proj), N = 240, bins = new Float64Array(N), hh = bb.y1 - bb.y0;
+    ct.polys.forEach(pc => {
+      const o = { type: 'Polygon', coordinates: pc }, b = pg.bounds(o), a = Math.abs(pg.area(o));
+      if (!(a > 0) || b[1][0] < bb.x0 || b[0][0] > bb.x1) return;
+      const y0 = Math.max(b[0][1], bb.y0), y1 = Math.min(b[1][1], bb.y1); if (y1 <= y0) return;
+      const i0 = Math.floor((y0 - bb.y0) / hh * N), i1 = Math.min(N - 1, Math.floor((y1 - bb.y0) / hh * N));
+      for (let i = i0; i <= i1; i++) bins[i] += a / (i1 - i0 + 1);
+    });
+    const tot = bins.reduce((u, v) => u + v, 0); let acc = 0, lo = 0, hi = N - 1;
+    for (let i = 0; i < N; i++) { acc += bins[i]; if (acc < tot * 0.04) lo = i + 1; if (acc <= tot * 0.96) hi = i; }
+    ct.cyView = clamp(bb.y0 + (lo + hi + 1) / 2 / N * hh, bb.y0 + hh * 0.35, bb.y1 - hh * 0.35);
+  }
+  const bb = ct.bb, cy = ct.cyView, cx = (bb.x0 + bb.x1) / 2;
+  const z = Math.min(g.w * 0.84 / Math.max(bb.x1 - bb.x0, 8), g.h * 0.5 * 0.93 / Math.max(cy - bb.y0, bb.y1 - cy, 4));
+  return { cx, cy, z };
+}
 function fitRect(r, fill) {
   const rw = Math.max(r.x1 - r.x0, 8), rh = Math.max(r.y1 - r.y0, 8);
   return { cx: (r.x0 + r.x1) / 2, cy: (r.y0 + r.y1) / 2, z: Math.min(g.w * fill / rw, g.h * fill / rh) };
 }
 function targetFor() {
-  if (g.level === 'world') return { cx: g.wcx, cy: WH / 2, z: g.z0 };
-  if (g.level === 'cont') { const t = fitRect(g.cont.bb, 0.84); t.z = Math.max(t.z, g.z0 * 1.35); return t; }
+  if (g.level === 'world') return { cx: g.wcx, cy: WH / 2 + WH * WORLD_LIFT, z: g.z0 };
+  if (g.level === 'cont') { const t = contFit(g.cont); t.z = Math.max(t.z, g.z0 * 1.35); return t; }
   if (g.usMode && g.level === 'country' && g.usRect) { const t = fitRect(g.usRect, 0.82); t.z = Math.min(t.z, g.z0 * 60); return t; }
   const e = g.level === 'state' ? g.state : g.country;
   const eb = (g.usMode && e.ins) ? e.ins.tbb : e.bb;
@@ -2384,7 +2410,8 @@ function setLevel(level, o, instant) {
   if (level === 'country') { g.country = o; g.state = null; }
   if (level === 'state') { g.state = o; }
   g.usMode = !!(g.country && g.country.hasStates && (level === 'country' || level === 'state') && g.usRect);
-  if (g.cont) { ensureCoarse(g.cont); g.zc = Math.max(fitRect(g.cont.bb, 0.84).z, g.z0 * 1.35); }
+  if (g.cont) { ensureCoarse(g.cont); g.zc = Math.max(contFit(g.cont).z, g.z0 * 1.35); }
+  gwrap.classList.toggle('soft', level !== 'world');
   camTo(targetFor(), instant);
   g.hover = null; mtip.hidden = true;
   updateHud();
@@ -2406,7 +2433,10 @@ function updateHud() {
       (i === g.crumbs.length - 1 ? `<span class="mc on">${esc(c.label)}</span>` : `<button type="button" class="mc" data-i="${i}">${esc(c.label)}</button>`)).join('');
   let info = '', hint = '';
   if (g.level === 'world') hint = 'Click a continent to explore it · glowing continents have projects';
-  if (g.level === 'cont') { info = g.cont.events ? `${plural(g.cont.events, 'event')} · ${plural(g.cont.places, 'place')}` : ''; hint = 'Click a shaded country to look closer · darker areas have events · hover a pin for the events'; }
+  if (g.level === 'cont') {
+    if (g.cont.id === 'NA') { info = ''; hint = 'Click a shaded country to look closer · the dots mark where there are events'; }      // the numbers and the places are for the closer views
+    else { info = g.cont.events ? `${plural(g.cont.events, 'event')} · ${plural(g.cont.places, 'place')}` : ''; hint = 'Click a shaded country to look closer · darker areas have events · hover a pin for the events'; }
+  }
   if (g.level === 'country') {
     const us = g.country.hasStates;
     const sts = us ? g.states.filter(s => s.events).length : 0;
@@ -2490,7 +2520,8 @@ function updateHoverUi() {
     cur = 'pointer';
   } else {
     const name = h.name.replace('United States of America', 'United States');
-    showTip(`<b>${esc(name)}</b>` + (h.events ? `<span>${plural(h.events, 'event')}</span>` : ''), false);
+    const hideN = g.level === 'cont' && g.cont && g.cont.id === 'NA';        // North America's overview shows no counts
+    showTip(`<b>${esc(name)}</b>` + (h.events && !hideN ? `<span>${plural(h.events, 'event')}</span>` : ''), false);
     cur = (h.events ? 'pointer' : '');
   }
   gwrap.style.cursor = cur;
@@ -2513,7 +2544,7 @@ function sizeGlobe() {
   if (!g.ready) return;
   g.conts.forEach(ct => { ct.coarse = null; }); g.usC = null;
   buildSprites();
-  if (g.cont) { ensureCoarse(g.cont); g.zc = Math.max(fitRect(g.cont.bb, 0.84).z, g.z0 * 1.35); }
+  if (g.cont) { ensureCoarse(g.cont); g.zc = Math.max(contFit(g.cont).z, g.z0 * 1.35); }
   g.cam = Object.assign({}, targetFor()); g.tw = null; g.sharp = null; g.needSharp = true;
 }
 
@@ -2589,6 +2620,7 @@ function placePins(fz) {
     let on = vis > 0.05 && grp.cont === g.cont;
     if (on && g.level === 'country') on = grp.country === g.country && !g.country.hasStates;
     if (on && g.level === 'state') on = grp.state === g.state;
+    if (on && g.level === 'cont' && g.cont.id === 'NA') on = false;        // North America's overview has no exact places
     const [gx, gy] = g.usMode ? usPos(grp) : [grp.wx, grp.wy];
     const sx = (gx - g.cam.cx) * z + w / 2, sy = (gy - g.cam.cy) * z + h / 2;
     const live = on && sx > -16 && sx < w + 16 && sy > -16 && sy < h + 16;
@@ -2596,6 +2628,11 @@ function placePins(fz) {
     p.el.style.opacity = live ? vis : 0;
     p.el.style.pointerEvents = live && vis > 0.9 ? 'auto' : 'none';
     p.el.tabIndex = live ? 0 : -1;
+  });
+  const dotsOn = g.level === 'cont' && g.cont && g.cont.id === 'NA' && !g.tw ? 1 : 0;
+  g.dots.forEach(d => {
+    d.el.style.transform = `translate(${((d.x - g.cam.cx) * z + w / 2).toFixed(1)}px, ${((d.y - g.cam.cy) * z + h / 2).toFixed(1)}px)`;
+    d.el.style.opacity = dotsOn ? vis : 0;
   });
   g.badges.forEach(b => {
     b.el.style.transform = `translate(${((b.x - g.cam.cx) * z + w / 2).toFixed(1)}px, ${((b.y - g.cam.cy) * z + h / 2).toFixed(1)}px)`;
@@ -2698,7 +2735,7 @@ document.addEventListener('keydown', e => { if (e.key === 'Escape' && !gpop.hidd
 
 function buildPins() {
   gpins.innerHTML = '';
-  g.pins = []; g.badges = [];
+  g.pins = []; g.badges = []; g.dots = [];
   groups.forEach(grp => {
     const el = document.createElement('button');
     el.type = 'button';
@@ -2723,6 +2760,13 @@ function buildPins() {
     const bb = s.ins ? s.ins.tbb : s.bb, bx = (bb.x0 + bb.x1) / 2, by = (bb.y0 + bb.y1) / 2;
     gpins.appendChild(el);
     g.badges.push({ el, s, x: bx, y: by });
+    const dot = document.createElement('span'); dot.className = 'sdot'; dot.setAttribute('aria-hidden', 'true');      // the same spot, as a plain dot, for North America's overview
+    gpins.appendChild(dot); g.dots.push({ el: dot, x: bx, y: by });
+  });
+  g.countries.forEach(co => {                   // a country without states that has events gets a dot in its middle too
+    if (!co.events || co.hasStates || co.cont !== 'NA') return;
+    const dot = document.createElement('span'); dot.className = 'sdot'; dot.setAttribute('aria-hidden', 'true');
+    gpins.appendChild(dot); g.dots.push({ el: dot, x: (co.bb.x0 + co.bb.x1) / 2, y: (co.bb.y0 + co.bb.y1) / 2 });
   });
 }
 
@@ -2791,7 +2835,8 @@ function resetGlobe() {
   if (!g.ready) return;
   g.level = 'world'; g.cont = null; g.country = g.state = null;
   g.usMode = false; g.us = 0;
-  g.cam = { cx: g.wcx, cy: WH / 2, z: g.z0 }; g.tw = null; g.sharp = null;
+  g.cam = { cx: g.wcx, cy: WH / 2 + WH * WORLD_LIFT, z: g.z0 }; g.tw = null; g.sharp = null;
+  gwrap.classList.remove('soft');
   updateHud(); closePop(); hideLock();
 }
 
