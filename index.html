@@ -1141,6 +1141,57 @@
   @keyframes hintIn { to { opacity: 1; } }
   @media (max-width: 720px) { .nav-hint { display: none !important; } .jump-arrow { display: none; } }
 
+  /* ---------- video tapes: a shelf of VHS tapes (same page layout as the Look Books) ---------- */
+  #view-tapes { padding-right: 0; }
+  #view-tapes.on { display: flex; flex-direction: column; }
+  body:has(#view-tapes.on) footer { padding-top: 14px; }
+  body:has(#view-tapes.on) #dotLayer { animation-play-state: paused !important; }
+  .tp-wrap { --tw: clamp(220px, min(40vw, calc((100vh - 430px) * 1.8)), 560px); --th: calc(var(--tw) * 0.553); --td: calc(var(--tw) * 0.14);
+    position: relative; width: 100%; max-width: 1200px; margin: auto; padding: 0 36px; }
+  @media (min-width: 721px) { .tp-wrap { left: calc((var(--sidebar) + 8px) / -2); } }
+  .tp-row { display: flex; gap: calc(var(--tw) * 0.25); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 34px 0 26px; overscroll-behavior-x: contain; }
+  .tp-row::-webkit-scrollbar { display: none; }
+  .tp-slot { position: relative; flex: none; width: var(--tw); height: calc(var(--th) + 24px); scroll-snap-align: center; perspective: 1400px; perspective-origin: 50% 40%; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .tp-slot:first-child { margin-left: auto; } .tp-slot:last-child { margin-right: auto; }
+  .tp { position: absolute; left: 0; top: 12px; width: var(--tw); height: var(--th); transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(-27deg); transition: transform 0.8s cubic-bezier(0.22, 0.8, 0.2, 1); }
+  .tp-slot:hover .tp, .tp-slot:focus-visible .tp { transform: rotateX(-6deg) rotateY(-15deg); }
+  .tp > i { position: absolute; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-sizing: border-box; }
+  .tp .f-front { inset: 0; transform: translateZ(calc(var(--td) / 2)); }
+  .tp .f-back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--td) / 2)); }
+  .tp .f-right { top: 0; height: 100%; width: var(--td); left: calc(100% - var(--td) / 2); transform: rotateY(90deg); }
+  .tp .f-left { top: 0; height: 100%; width: var(--td); left: calc(var(--td) / -2); transform: rotateY(-90deg); }
+  .tp .f-top { left: 0; width: 100%; height: var(--td); top: calc(var(--td) / -2); transform: rotateX(90deg); }
+  .tp .f-bot { left: 0; width: 100%; height: var(--td); top: calc(100% - var(--td) / 2); transform: rotateX(-90deg); }
+  .tp .f-front, .tp .f-back { border-radius: calc(var(--tw) * 0.012); background: linear-gradient(150deg, #3b3b3e 0%, #262628 55%, #1b1b1d 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), inset 0 0 calc(var(--tw) * 0.04) rgba(0,0,0,0.55); }
+  .tp .f-right, .tp .f-left { background: repeating-linear-gradient(0deg, #202022 0 3px, #2b2b2e 3px 4px); }
+  .tp .f-top { background: linear-gradient(90deg, #343437, #29292c 50%, #343437); }
+  .tp .f-bot { background: #19191b; }
+  .tp .f-back { background: linear-gradient(210deg, #2f2f32, #1c1c1e); }
+  /* the face: label sticker above, a smoked-plastic window with the two reels below */
+  .tp .lbl { position: absolute; left: 7%; right: 7%; top: 7%; height: 47%; border-radius: calc(var(--tw) * 0.008); background: linear-gradient(180deg, #d9d6cd, #c4c1b8); box-shadow: 0 1px 2px rgba(0,0,0,0.5); overflow: hidden; }
+  .tp .lbl::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 17%; background: #7a7a78; }
+  .tp .lbl::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 11%; height: 1px; background: rgba(40,40,40,0.35); box-shadow: 0 calc(var(--tw) * -0.022) 0 rgba(40,40,40,0.3), 0 calc(var(--tw) * -0.044) 0 rgba(40,40,40,0.3); }
+  .tp .lbl b { position: absolute; left: 5%; top: 1%; font: 800 calc(var(--tw) * 0.05) / 1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.08em; color: #e8e6df; }
+  .tp .lbl em { position: absolute; right: 5%; top: 3.6%; font: 600 calc(var(--tw) * 0.022) / 1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.14em; color: #e8e6df; font-style: normal; }
+  .tp .lbl span { position: absolute; left: 6%; right: 6%; top: 29%; text-align: center; font-family: "Sedgwick Ave Display", "Segoe Print", "Bradley Hand", cursive; font-size: calc(var(--tw) * 0.07); line-height: 1.1; color: #3c3c3c; transform: rotate(-1.5deg); }
+  .tp .win { position: absolute; left: 20%; right: 20%; top: 60%; height: 25%; border-radius: calc(var(--tw) * 0.01); background: linear-gradient(180deg, #0c0c0d, #1a1a1c); box-shadow: inset 0 0 0 calc(var(--tw) * 0.004) #4a4a4d, inset 0 2px 6px rgba(0,0,0,0.8); overflow: hidden; }
+  .tp .reel { position: absolute; top: 50%; width: 34%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%;
+    background: radial-gradient(circle, #101011 0 24%, #8c8c8e 25% 27%, #1c1c1e 28% 100%); box-shadow: 0 0 0 calc(var(--tw) * 0.004) #333; }
+  .tp .reel::after { content: ""; position: absolute; inset: 31%; border-radius: 50%; background: conic-gradient(#d0d0d2 0 8%, transparent 8% 17%, #d0d0d2 17% 25%, transparent 25% 33%, #d0d0d2 33% 42%, transparent 42% 50%, #d0d0d2 50% 58%, transparent 58% 67%, #d0d0d2 67% 75%, transparent 75% 83%, #d0d0d2 83% 92%, transparent 92% 100%); -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 40%); mask: radial-gradient(circle, transparent 0 38%, #000 40%); }
+  .tp .reel.l { left: 8%; } .tp .reel.r { right: 8%; }
+  .tp .win::after { content: ""; position: absolute; left: 36%; right: 36%; top: 40%; height: 20%; background: #2b2b2e; border-radius: 2px; }
+  .tp .f-front::after { content: ""; position: absolute; left: 3%; right: 3%; bottom: 3.5%; height: 2px; border-radius: 1px; background: rgba(0,0,0,0.55); box-shadow: 0 1px 0 rgba(255,255,255,0.06); }
+  .tp .f-back::before { content: ""; position: absolute; left: 30%; right: 30%; bottom: 8%; height: 14%; border: 1px solid rgba(255,255,255,0.06); border-radius: 3px; }
+  .tp.locked { filter: grayscale(1) brightness(0.8); opacity: 0.9; }
+  .tp-shadow { position: absolute; left: 6%; right: -4%; bottom: 8px; height: calc(var(--td) * 1.1); background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.5), transparent 70%); filter: blur(6px); pointer-events: none; }
+  .tp-lock { position: absolute; left: 50%; top: calc(var(--th) / 2 + 12px); width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none;
+    color: var(--ink); background: rgba(33, 32, 31, 0.82); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
+  .tp-nav { position: absolute; top: calc(var(--th) / 2 + 34px); z-index: 300; margin-top: -23px; }
+  .tp-nav[hidden] { display: none; } .tp-prev { left: 36px; } .tp-next { right: 36px; }
+  .tp-wrap .lockcard { top: 40%; }
+  .tp-wrap .mg-info span.lk { display: inline-flex; align-items: center; gap: 6px; }
+  @media (prefers-reduced-motion: reduce) { .tp { transition: none; } }
+
   /* ---------- explore pages: a proper heading ---------- */
   #view-globe .ch-title, #view-index .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; text-transform: none; }
   #view-index .ch-title.chalk { text-transform: uppercase; }
@@ -1411,6 +1462,18 @@
     </div>
   </section>
 
+  <!-- video tapes -->
+  <section class="view" id="view-tapes">
+    <div class="mag-head" id="tpHead"><h1>Video Tapes</h1><p class="mag-desc">Collections of my video projects, each kept on its own tape.</p></div>
+    <div class="tp-wrap" id="tpWrap">
+      <div class="tp-row" id="tpRow"></div>
+      <button type="button" class="mag-arrow tp-nav tp-prev" id="tpPrev" aria-label="Previous tape" hidden>&#8592;</button>
+      <button type="button" class="mag-arrow tp-nav tp-next" id="tpNext" aria-label="Next tape" hidden>&#8594;</button>
+      <div class="mg-info" id="tpInfo"></div>
+      <div class="lockcard" id="tpLockCard" hidden></div>
+    </div>
+  </section>
+
   <!-- contact -->
   <section class="view" id="view-contact">
     <div class="text-page">
@@ -1477,7 +1540,7 @@ const pad = n => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const nav = $('nav'), grid = $('grid'), track = $('track'), marquee = $('marquee');
-const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'etc'];
+const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'tapes', 'etc'];
 const homeOn = () => $('view-home').classList.contains('on');
 const globeOn = () => $('view-globe').classList.contains('on');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1681,7 +1744,7 @@ function buildNav() {
     `<li><a href="${href}" data-route="${route}"${title ? ` title="${esc(title)}"` : ''}>${label}</a></li>`;
 
   const explore = (latest ? link('#' + esc(latest.id), 'latest', 'Latest', latest.title) : '') +
-    link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index') + link('#favorites', 'favorites', 'Look Books');
+    link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index') + link('#favorites', 'favorites', 'Look Books') + link('#tapes', 'tapes', 'Video Tapes');
   const projects = BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
   const videos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
   const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
@@ -3245,6 +3308,54 @@ function renderEtc() {
 }
 $('etcTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; etcTab = b.dataset.t; renderEtc(); });
 
+/* ---------- Video Tapes: a shelf of 3D VHS tapes (scroll sideways when there are several) ----------
+   Add real tapes to TAPES as { id: 'my-film', title: 'My Film', date: 'June 2026' } (give it an id that has its own page and it opens that page).
+   A tape marked locked:true is greyed out with a lock, like an unexplored region on the map. */
+const TAPES = [{ locked: true, title: 'Coming soon' }];
+function renderTapes() {
+  const row = $('tpRow'); if (row.dataset.built) { tapeSync(); return; }
+  row.dataset.built = '1';
+  row.innerHTML = TAPES.map((t, i) =>
+    `<div class="tp-slot" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t.locked ? 'Video tape, coming soon' : t.title)}">` +
+      `<span class="tp-shadow"></span>` +
+      `<div class="tp${t.locked ? ' locked' : ''}"><i class="f-back"></i><i class="f-left"></i><i class="f-right"></i><i class="f-top"></i><i class="f-bot"></i>` +
+        `<i class="f-front"><span class="lbl"><b>VHS</b><em>HQ&nbsp;&nbsp;T-120</em><span>${esc(t.locked ? 'Coming soon' : t.title)}</span></span><span class="win"><span class="reel l"></span><span class="reel r"></span></span></i></div>` +
+      (t.locked ? `<span class="tp-lock">${LOCK_SVG.replace('width="14" height="14"', 'width="24" height="24"')}</span>` : '') +
+    `</div>`).join('');
+  row.addEventListener('scroll', () => tapeSync(), { passive: true });
+  row.addEventListener('wheel', e => { if (row.scrollWidth <= row.clientWidth + 2 || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); row.scrollLeft += e.deltaY; }, { passive: false });
+  row.addEventListener('click', e => { const s = e.target.closest('.tp-slot'); if (s) tapeOpen(TAPES[+s.dataset.i]); });
+  row.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { const s = e.target.closest('.tp-slot'); if (s) { e.preventDefault(); tapeOpen(TAPES[+s.dataset.i]); } } });
+  const step = d => { const s = row.querySelector('.tp-slot'); row.scrollBy({ left: d * (s ? s.offsetWidth * 1.25 : 300), behavior: 'smooth' }); };
+  $('tpPrev').addEventListener('click', () => step(-1)); $('tpNext').addEventListener('click', () => step(1));
+  document.addEventListener('keydown', e => { if (!$('view-tapes').classList.contains('on')) return; if (e.key === 'ArrowRight') step(1); else if (e.key === 'ArrowLeft') step(-1); });
+  document.addEventListener('pointerdown', e => { const c = $('tpLockCard'); if (!c.hidden && !c.contains(e.target)) tapeHideLock(); });
+  window.addEventListener('resize', () => tapeSync());
+  tapeSync();
+}
+function tapeCurrent() {                                             // the tape nearest the middle of the shelf
+  const row = $('tpRow'), mid = row.getBoundingClientRect().left + row.clientWidth / 2; let best = 0, bd = Infinity;
+  row.querySelectorAll('.tp-slot').forEach((s, i) => { const r = s.getBoundingClientRect(), d = Math.abs(r.left + r.width / 2 - mid); if (d < bd) { bd = d; best = i; } });
+  return TAPES[best] || TAPES[0];
+}
+function tapeSync() {
+  const row = $('tpRow'), more = row.scrollWidth > row.clientWidth + 2;
+  $('tpPrev').hidden = !more; $('tpNext').hidden = !more;
+  if (more) { $('tpPrev').disabled = row.scrollLeft < 4; $('tpNext').disabled = row.scrollLeft > row.scrollWidth - row.clientWidth - 4; }
+  const t = tapeCurrent();
+  $('tpInfo').innerHTML = t ? (t.locked ? `<b>Video project</b><span class="lk">${LOCK_SVG} Coming soon</span>` : `<b>${esc(t.title)}</b><span>${esc(t.date || '')}</span>`) : '';
+}
+let tapeLockTimer;
+function tapeHideLock() { clearTimeout(tapeLockTimer); const c = $('tpLockCard'); c.hidden = true; c.classList.remove('on'); }
+function tapeOpen(t) {
+  if (!t) return;
+  if (!t.locked) { if (t.id) location.hash = '#' + t.id; return; }
+  tapeHideLock(); const c = $('tpLockCard');
+  c.innerHTML = `<div class="lk">${LOCK_SVG.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="lt">Coming soon</div><div class="lm">My video projects will be kept on these tapes.</div>`;
+  c.hidden = false; void c.offsetWidth; c.classList.add('on');
+  tapeLockTimer = setTimeout(tapeHideLock, 3400);
+}
+
 /* ---------- routing ---------- */
 function animTitle(sel) { const el = document.querySelector(sel); if (!el) return; chalkTitle(el, el.dataset.t || (el.dataset.t = el.textContent.trim())); }
 function route() {
@@ -3260,6 +3371,7 @@ function route() {
   if (target === 'landing') { showView('landing'); startLanding(); }
   else if (target === 'about') showView('about');
   else if (target === 'favorites') { showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1'); }
+  else if (target === 'tapes') { showView('tapes'); renderTapes(); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
   else if (target === 'etc') { renderEtc(); showView('etc'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }
@@ -3681,7 +3793,8 @@ requestAnimationFrame(frame);
     "images/wyoming-aug-2026/day-2/dsc07560.jpg",
     "images/wyoming-aug-2026/dsc07523.jpg"
   ];
-  const BOOK_PAGES = { 'dukesep': dk(DUKE_PAGES), 'woodpeckers': WOOD_PAGES, 'wyoming': WYO_PAGES };
+  const UNC_PAGES = ['1528','0442','0721','0329','0506','0891','0580','1249','1380','0209','0899','0644','0444','0381','0359','1118','0348','0416','1213','0909'].map(n => 'images/unc-oct-2026/261002-a-vu646-' + n + '.jpg');   /* UNC vs Notre Dame, in the order sent */
+  const BOOK_PAGES = { 'dukesep': dk(DUKE_PAGES), 'woodpeckers': WOOD_PAGES, 'wyoming': WYO_PAGES, 'unc-oct-2026': UNC_PAGES };
   /* the starred Showcase photos for Duke (replaces the random 4) */
   const WOOD_STARS = [
     "images/woodpeckers-jun-2026/homeplate/180420-a-vu646-3211.jpg",
@@ -3700,7 +3813,8 @@ requestAnimationFrame(frame);
     "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-1636.jpg",
     "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-1669.jpg",
     "images/woodpeckers-jun-2026/first-base-side/180420-a-vu646-1084.jpg",
-    "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-2279.jpg"
+    "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-2279.jpg",
+    "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-2243.jpg"   /* the 'The 'Ville jersey, the Woodpeckers book's cover */
   ];
   const WYO_STARS = [1, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 17, 19].map(n => WYO_PAGES[n - 1]).concat(["images/wyoming-aug-2026/day-2/dsc07550.jpg", "images/wyoming-aug-2026/day-2/dsc07560.jpg", "images/wyoming-aug-2026/dsc07523.jpg"]);
   const SHOWCASE_PICKS = { 'wyoming': WYO_STARS, 'woodpeckers': WOOD_STARS, 'dukesep': dk(['8867','8519','8247','8438','8317','8513','8661','8560','7890','8930','7884']) };
