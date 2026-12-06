@@ -722,6 +722,11 @@
     display: none;
   }
   .lb.on { display: flex; flex-direction: row; }
+  body.lb-open .sidebar, body.lb-open .scrim { pointer-events: none !important; }
+  body.lb-open .scrim { opacity: 0 !important; }
+  /* the left and right thirds of the photo area step back and forward */
+  .lb-main.side-l { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><circle cx='18' cy='18' r='16' fill='rgba(27,26,25,.75)' stroke='white' stroke-opacity='.6'/><path d='M21 11l-7 7 7 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") 18 18, w-resize; }
+  .lb-main.side-r { cursor: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='36' height='36'><circle cx='18' cy='18' r='16' fill='rgba(27,26,25,.75)' stroke='white' stroke-opacity='.6'/><path d='M15 11l7 7-7 7' fill='none' stroke='white' stroke-width='2.4' stroke-linecap='round' stroke-linejoin='round'/></svg>") 18 18, e-resize; }
   .lb-main {
     position: relative;
     flex: 1; min-width: 0;
@@ -1146,51 +1151,57 @@
   #view-tapes.on { display: flex; flex-direction: column; }
   body:has(#view-tapes.on) footer { padding-top: 14px; }
   body:has(#view-tapes.on) #dotLayer { animation-play-state: paused !important; }
+  #tpHead .mag-desc { margin-top: 42px; }   /* room for the tail of the p in "Tapes" */
   .tp-wrap { --tw: clamp(220px, min(40vw, calc((100vh - 430px) * 1.8)), 560px); --th: calc(var(--tw) * 0.553); --td: calc(var(--tw) * 0.14);
     position: relative; width: 100%; max-width: 1200px; margin: auto; padding: 0 36px; }
   @media (min-width: 721px) { .tp-wrap { left: calc((var(--sidebar) + 8px) / -2); } }
-  .tp-row { display: flex; gap: calc(var(--tw) * 0.25); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 34px 0 26px; overscroll-behavior-x: contain; }
+  .tp-row { display: flex; gap: calc(var(--tw) * 0.3); overflow-x: auto; overflow-y: hidden; scroll-snap-type: x mandatory; scrollbar-width: none; padding: 30px 0 70px; overscroll-behavior-x: contain; }
   .tp-row::-webkit-scrollbar { display: none; }
-  .tp-slot { position: relative; flex: none; width: var(--tw); height: calc(var(--th) + 24px); scroll-snap-align: center; perspective: 1400px; perspective-origin: 50% 40%; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
+  .tp-slot { position: relative; flex: none; width: var(--tw); height: calc(var(--th) + 90px); scroll-snap-align: center; perspective: 1100px; perspective-origin: 50% 35%; cursor: pointer; outline: none; -webkit-tap-highlight-color: transparent; }
   .tp-slot:first-child { margin-left: auto; } .tp-slot:last-child { margin-right: auto; }
-  .tp { position: absolute; left: 0; top: 12px; width: var(--tw); height: var(--th); transform-style: preserve-3d; transform: rotateX(-9deg) rotateY(-27deg); transition: transform 0.8s cubic-bezier(0.22, 0.8, 0.2, 1); }
-  .tp-slot:hover .tp, .tp-slot:focus-visible .tp { transform: rotateX(-6deg) rotateY(-15deg); }
-  .tp > i { position: absolute; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-sizing: border-box; }
-  .tp .f-front { inset: 0; transform: translateZ(calc(var(--td) / 2)); }
-  .tp .f-back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--td) / 2)); }
+  /* greyed out: the filter sits on the slot (a filter on the 3D box itself would flatten it) */
+  .tp-slot.locked { filter: grayscale(1) brightness(0.84) contrast(1.02); }
+  .tp { position: absolute; left: 0; top: 14px; width: var(--tw); height: var(--th); transform-style: preserve-3d; transform: rotateX(-13deg) rotateY(-31deg); transition: transform 0.9s cubic-bezier(0.22, 0.8, 0.2, 1); }
+  .tp-slot:hover .tp, .tp-slot:focus-visible .tp { transform: rotateX(-8deg) rotateY(-17deg); }
+  .tp > i { position: absolute; display: block; backface-visibility: hidden; -webkit-backface-visibility: hidden; box-sizing: border-box; pointer-events: none; }
+  .tp svg { position: absolute; inset: 0; width: 100%; height: 100%; display: block; overflow: visible; }
+  .tp .f-front { inset: 0; transform: translateZ(calc(var(--td) * 0.5)); }
+  .tp .f-glass { transform: translateZ(calc(var(--td) * 0.5 + 1.5px)); }
+  .tp .f-pk { inset: 0; transform: translateZ(calc(var(--td) * 0.38)); }
+  .tp .f-in { inset: 0; transform: translateZ(calc(var(--td) * 0.3)); }
+  .tp .f-back { inset: 0; transform: rotateY(180deg) translateZ(calc(var(--td) * 0.5)); }
   .tp .f-right { top: 0; height: 100%; width: var(--td); left: calc(100% - var(--td) / 2); transform: rotateY(90deg); }
   .tp .f-left { top: 0; height: 100%; width: var(--td); left: calc(var(--td) / -2); transform: rotateY(-90deg); }
   .tp .f-top { left: 0; width: 100%; height: var(--td); top: calc(var(--td) / -2); transform: rotateX(90deg); }
   .tp .f-bot { left: 0; width: 100%; height: var(--td); top: calc(100% - var(--td) / 2); transform: rotateX(-90deg); }
-  .tp .f-front, .tp .f-back { border-radius: calc(var(--tw) * 0.012); background: linear-gradient(150deg, #3b3b3e 0%, #262628 55%, #1b1b1d 100%); box-shadow: inset 0 0 0 1px rgba(255,255,255,0.07), inset 0 0 calc(var(--tw) * 0.04) rgba(0,0,0,0.55); }
-  .tp .f-right, .tp .f-left { background: repeating-linear-gradient(0deg, #202022 0 3px, #2b2b2e 3px 4px); }
-  .tp .f-top { background: linear-gradient(90deg, #343437, #29292c 50%, #343437); }
-  .tp .f-bot { background: #19191b; }
-  .tp .f-back { background: linear-gradient(210deg, #2f2f32, #1c1c1e); }
-  /* the face: label sticker above, a smoked-plastic window with the two reels below */
-  .tp .lbl { position: absolute; left: 7%; right: 7%; top: 7%; height: 47%; border-radius: calc(var(--tw) * 0.008); background: linear-gradient(180deg, #d9d6cd, #c4c1b8); box-shadow: 0 1px 2px rgba(0,0,0,0.5); overflow: hidden; }
-  .tp .lbl::before { content: ""; position: absolute; left: 0; right: 0; top: 0; height: 17%; background: #7a7a78; }
-  .tp .lbl::after { content: ""; position: absolute; left: 6%; right: 6%; bottom: 11%; height: 1px; background: rgba(40,40,40,0.35); box-shadow: 0 calc(var(--tw) * -0.022) 0 rgba(40,40,40,0.3), 0 calc(var(--tw) * -0.044) 0 rgba(40,40,40,0.3); }
-  .tp .lbl b { position: absolute; left: 5%; top: 1%; font: 800 calc(var(--tw) * 0.05) / 1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.08em; color: #e8e6df; }
-  .tp .lbl em { position: absolute; right: 5%; top: 3.6%; font: 600 calc(var(--tw) * 0.022) / 1 "Helvetica Neue", Arial, sans-serif; letter-spacing: 0.14em; color: #e8e6df; font-style: normal; }
-  .tp .lbl span { position: absolute; left: 6%; right: 6%; top: 29%; text-align: center; font-family: "Sedgwick Ave Display", "Segoe Print", "Bradley Hand", cursive; font-size: calc(var(--tw) * 0.07); line-height: 1.1; color: #3c3c3c; transform: rotate(-1.5deg); }
-  .tp .win { position: absolute; left: 20%; right: 20%; top: 60%; height: 25%; border-radius: calc(var(--tw) * 0.01); background: linear-gradient(180deg, #0c0c0d, #1a1a1c); box-shadow: inset 0 0 0 calc(var(--tw) * 0.004) #4a4a4d, inset 0 2px 6px rgba(0,0,0,0.8); overflow: hidden; }
-  .tp .reel { position: absolute; top: 50%; width: 34%; aspect-ratio: 1; transform: translateY(-50%); border-radius: 50%;
-    background: radial-gradient(circle, #101011 0 24%, #8c8c8e 25% 27%, #1c1c1e 28% 100%); box-shadow: 0 0 0 calc(var(--tw) * 0.004) #333; }
-  .tp .reel::after { content: ""; position: absolute; inset: 31%; border-radius: 50%; background: conic-gradient(#d0d0d2 0 8%, transparent 8% 17%, #d0d0d2 17% 25%, transparent 25% 33%, #d0d0d2 33% 42%, transparent 42% 50%, #d0d0d2 50% 58%, transparent 58% 67%, #d0d0d2 67% 75%, transparent 75% 83%, #d0d0d2 83% 92%, transparent 92% 100%); -webkit-mask: radial-gradient(circle, transparent 0 38%, #000 40%); mask: radial-gradient(circle, transparent 0 38%, #000 40%); }
-  .tp .reel.l { left: 8%; } .tp .reel.r { right: 8%; }
-  .tp .win::after { content: ""; position: absolute; left: 36%; right: 36%; top: 40%; height: 20%; background: #2b2b2e; border-radius: 2px; }
-  .tp .f-front::after { content: ""; position: absolute; left: 3%; right: 3%; bottom: 3.5%; height: 2px; border-radius: 1px; background: rgba(0,0,0,0.55); box-shadow: 0 1px 0 rgba(255,255,255,0.06); }
-  .tp .f-back::before { content: ""; position: absolute; left: 30%; right: 30%; bottom: 8%; height: 14%; border: 1px solid rgba(255,255,255,0.06); border-radius: 3px; }
-  .tp.locked { filter: grayscale(1) brightness(0.8); opacity: 0.9; }
-  .tp-shadow { position: absolute; left: 6%; right: -4%; bottom: 8px; height: calc(var(--td) * 1.1); background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.5), transparent 70%); filter: blur(6px); pointer-events: none; }
-  .tp-lock { position: absolute; left: 50%; top: calc(var(--th) / 2 + 12px); width: 54px; height: 54px; margin: -27px 0 0 -27px; border-radius: 50%; display: flex; align-items: center; justify-content: center; pointer-events: none;
-    color: var(--ink); background: rgba(33, 32, 31, 0.82); border: 1px solid var(--line); box-shadow: 0 8px 22px rgba(0,0,0,0.45); }
-  .tp-nav { position: absolute; top: calc(var(--th) / 2 + 34px); z-index: 300; margin-top: -23px; }
+  /* fine plastic grain (used on every moulded face) */
+  .tp { --grain: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.9' numOctaves='2' stitchTiles='stitch'/><feColorMatrix type='saturate' values='0'/></filter><rect width='100%25' height='100%25' filter='url(%23n)'/></svg>"); }
+  .tp .f-back { border-radius: calc(var(--tw) * 0.02); background: radial-gradient(60% 50% at 25% 15%, rgba(255,255,255,0.12), transparent 70%), var(--grain), linear-gradient(210deg, #303135, #1a1b1d); background-blend-mode: normal, soft-light, normal; box-shadow: inset 0 0 0 calc(var(--tw) * 0.004) rgba(255,255,255,0.05); }
+  .tp .f-back::before { content: ""; position: absolute; left: 31%; right: 31%; bottom: 7%; height: 15%; border-radius: 4px; background: #141416; box-shadow: inset 0 0 0 2px rgba(255,255,255,0.05), inset 0 3px 8px rgba(0,0,0,0.8); }
+  .tp .f-back::after { content: ""; position: absolute; left: 6%; top: 8%; width: 3.2%; aspect-ratio: 1; border-radius: 50%; background: radial-gradient(circle at 40% 35%, #55565b, #17181a 70%); box-shadow: calc(var(--tw) * 0.84) 0 0 #17181a, 0 calc(var(--th) * 0.76) 0 #17181a, calc(var(--tw) * 0.84) calc(var(--th) * 0.76) 0 #17181a; }
+  /* the edges: two shell halves meet along a seam */
+  .tp .f-right { background: linear-gradient(90deg, rgba(255,255,255,0.1), transparent 22%, transparent 78%, rgba(0,0,0,0.4)), linear-gradient(90deg, transparent 47.5%, rgba(0,0,0,0.85) 49.2%, rgba(255,255,255,0.16) 51%, transparent 52.6%), repeating-linear-gradient(0deg, rgba(255,255,255,0.04) 0 2px, rgba(0,0,0,0.16) 2px 6px), var(--grain), linear-gradient(180deg, #2e2f33, #1a1b1d); background-blend-mode: normal, normal, normal, soft-light, normal; }
+  .tp .f-left { background: linear-gradient(90deg, rgba(0,0,0,0.35), transparent 30%), linear-gradient(90deg, transparent 47.5%, rgba(0,0,0,0.85) 49.2%, rgba(255,255,255,0.12) 51%, transparent 52.6%), var(--grain), linear-gradient(180deg, #26272a, #17181a); background-blend-mode: normal, normal, soft-light, normal; }
+  .tp .f-top { background: linear-gradient(180deg, rgba(255,255,255,0.13), transparent 24%, transparent 76%, rgba(0,0,0,0.38)), linear-gradient(180deg, transparent 47.5%, rgba(0,0,0,0.85) 49.2%, rgba(255,255,255,0.18) 51%, transparent 52.6%), linear-gradient(90deg, rgba(0,0,0,0.4), transparent 8%, transparent 92%, rgba(0,0,0,0.4)), var(--grain), linear-gradient(180deg, #3a3b40, #25262a); background-blend-mode: normal, normal, normal, soft-light, normal; }
+  .tp .f-top::before { content: ""; position: absolute; top: 20%; bottom: 20%; left: 9%; width: 4%; border-radius: 2px; background: #121214; box-shadow: inset 0 1px 3px rgba(0,0,0,0.9), calc(var(--tw) * 0.78) 0 0 #121214; }
+  .tp .f-bot { background: var(--grain), linear-gradient(180deg, #202124, #121214); background-blend-mode: soft-light, normal; }
+  /* the clear window: smoked plastic with a gloss that slides as the tape turns */
+  .tp .f-glass { left: 17.55%; top: 62.5%; width: 64.9%; height: 26.9%; border-radius: calc(var(--tw) * 0.016); overflow: hidden;
+    background: linear-gradient(104deg, transparent 12%, rgba(255,255,255,0.36) 18%, rgba(255,255,255,0.05) 25%, transparent 29%, transparent 54%, rgba(255,255,255,0.2) 58%, rgba(255,255,255,0.03) 63%, transparent 67%) 0 0 / 230% 100% no-repeat,
+      radial-gradient(130% 110% at 14% -10%, rgba(255,255,255,0.3), transparent 52%),
+      linear-gradient(180deg, rgba(150,170,200,0.1), rgba(10,12,18,0.16) 60%, rgba(120,140,170,0.1));
+    box-shadow: inset 0 0 0 calc(var(--tw) * 0.0035) rgba(255,255,255,0.18), inset 0 calc(var(--tw) * 0.012) calc(var(--tw) * 0.02) rgba(0,0,0,0.5), inset 0 calc(var(--tw) * -0.01) calc(var(--tw) * 0.016) rgba(255,255,255,0.08);
+    transition: background-position 0.9s cubic-bezier(0.22, 0.8, 0.2, 1); }
+  .tp-slot:hover .tp .f-glass, .tp-slot:focus-visible .tp .f-glass { background-position: 100% 0, 0 0, 0 0; }
+  .tp-shadow { position: absolute; left: 4%; right: -10%; bottom: 6px; height: calc(var(--td) * 1.5); background: radial-gradient(ellipse at 50% 50%, rgba(0,0,0,0.62), transparent 68%); filter: blur(9px); pointer-events: none; }
+  .tp .f-lock { left: 86.5%; top: 66.5%; width: 9.4%; aspect-ratio: 1; transform: translateZ(calc(var(--td) * 0.5 + 3px)); border-radius: 50%; display: flex !important; align-items: center; justify-content: center; color: #f2f0ea;
+    background: radial-gradient(circle at 35% 30%, #4a4a4f, #1f1f22); border: 1px solid rgba(255,255,255,0.28); box-shadow: 0 3px 8px rgba(0,0,0,0.6), inset 0 1px 0 rgba(255,255,255,0.25); }
+  .tp .f-lock svg { position: static; width: 52%; height: 52%; }
+  .tp-nav { position: absolute; top: calc(var(--th) / 2 + 40px); z-index: 300; margin-top: -23px; }
   .tp-nav[hidden] { display: none; } .tp-prev { left: 36px; } .tp-next { right: 36px; }
   .tp-wrap .lockcard { top: 40%; }
   .tp-wrap .mg-info span.lk { display: inline-flex; align-items: center; gap: 6px; }
-  @media (prefers-reduced-motion: reduce) { .tp { transition: none; } }
+  @media (prefers-reduced-motion: reduce) { .tp, .tp .f-glass { transition: none; } }
 
   /* ---------- explore pages: a proper heading ---------- */
   #view-globe .ch-title, #view-index .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; letter-spacing: -0.01em; text-transform: none; }
@@ -1841,6 +1852,7 @@ function overLogo(px, py) {
   return false;
 }
 document.addEventListener('pointermove', e => {
+  if (document.body.classList.contains('lb-open')) return;                 // a photo is open: the menu behind it does nothing
   if (!window.matchMedia('(hover: hover) and (min-width: 721px)').matches) return;
   const open = parseFloat(getComputedStyle(sidebar).width) || 250;
   if (closedLink && sidebar.classList.contains('closed') && !(e.target.closest && e.target.closest('.nav a') === closedLink)) { sidebar.classList.remove('closed'); closedLink = null; }   // off the chosen topic: headings can open the menu again
@@ -3312,15 +3324,95 @@ $('etcTabs').addEventListener('click', e => { const b = e.target.closest('button
    Add real tapes to TAPES as { id: 'my-film', title: 'My Film', date: 'June 2026' } (give it an id that has its own page and it opens that page).
    A tape marked locked:true is greyed out with a lock, like an unexplored region on the map. */
 const TAPES = [{ locked: true, title: 'Coming soon' }];
+/* the artwork for each layer of a tape: 'front' = the shell with its label (and a hole for the window), 'in' = the dark inside with hubs and the tape's path,
+   'pk' = the two reels of wound tape (a little closer to the glass than the hubs), 'glass' = scratches and dust on the clear window */
+function tapeSvg(layer, n, t) {
+  const P = 'tp' + n + layer[0], W = 1880, H = 1040;
+  let seed = 11 + n * 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  const body = 'M36 0H1844Q1880 0 1880 36V1004Q1880 1040 1844 1040H36Q0 1040 0 1004V36Q0 0 36 0Z';
+  const hole = 'M372 650H1508Q1550 650 1550 692V888Q1550 930 1508 930H372Q330 930 330 888V692Q330 650 372 650Z';
+  const open = `<svg viewBox="0 0 ${W} ${H}" preserveAspectRatio="none" aria-hidden="true">`;
+  const noise = (id, f, o) => `<filter id="${P}${id}" x="0" y="0" width="100%" height="100%"><feTurbulence type="fractalNoise" baseFrequency="${f}" numOctaves="3" seed="${n + 4}"/><feColorMatrix type="saturate" values="0"/><feComponentTransfer><feFuncA type="linear" slope="${o}"/></feComponentTransfer></filter>`;
+  if (layer === 'glass') {
+    let g = '';
+    for (let i = 0; i < 9; i++) { const x = 330 + rnd() * 1100, y = 660 + rnd() * 240, l = 40 + rnd() * 160, a = (rnd() - 0.5) * 0.7; g += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${(Math.cos(a) * l).toFixed(0)} ${(Math.sin(a) * l).toFixed(0)}" stroke="rgba(255,255,255,${(0.1 + rnd() * 0.22).toFixed(2)})" stroke-width="${(1 + rnd() * 1.6).toFixed(1)}" stroke-linecap="round"/>`; }
+    for (let i = 0; i < 26; i++) g += `<circle cx="${(340 + rnd() * 1200).toFixed(0)}" cy="${(660 + rnd() * 260).toFixed(0)}" r="${(1 + rnd() * 2.6).toFixed(1)}" fill="rgba(255,255,255,${(0.12 + rnd() * 0.3).toFixed(2)})"/>`;
+    return `<svg viewBox="330 650 1220 280" preserveAspectRatio="none" aria-hidden="true"><defs><filter id="${P}b"><feGaussianBlur stdDeviation="14"/></filter></defs>` +
+      `<ellipse cx="1180" cy="800" rx="150" ry="70" fill="rgba(255,255,255,0.06)" filter="url(#${P}b)" transform="rotate(-14 1180 800)"/>${g}</svg>`;
+  }
+  if (layer === 'pk') {
+    const pack = (cx, cy, R, hr) => {
+      let o = `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${P}g)"/>`;
+      for (let r = hr + 5; r < R; r += 5) o += `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="rgba(${rnd() < 0.5 ? '255,235,215' : '0,0,0'},${(0.04 + rnd() * 0.07).toFixed(3)})" stroke-width="${(1 + rnd()).toFixed(1)}"/>`;
+      return o + `<circle cx="${cx}" cy="${cy}" r="${R}" fill="url(#${P}s)"/><circle cx="${cx}" cy="${cy}" r="${R - 1}" fill="none" stroke="rgba(0,0,0,0.7)" stroke-width="3"/>` +
+        `<circle cx="${cx}" cy="${cy}" r="${hr + 1}" fill="none" stroke="rgba(0,0,0,0.7)" stroke-width="4"/>`;
+    };
+    return open + `<defs><radialGradient id="${P}g" cx="50%" cy="50%" r="50%"><stop offset="0" stop-color="#6a4d3a"/><stop offset=".7" stop-color="#4a3427"/><stop offset="1" stop-color="#7a5a45"/></radialGradient>` +
+      `<linearGradient id="${P}s" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".5"/><stop offset=".35" stop-color="#fff" stop-opacity="0"/><stop offset=".75" stop-color="#fff" stop-opacity="0"/><stop offset="1" stop-color="#fff" stop-opacity=".25"/></linearGradient></defs>` +
+      pack(598, 790, 122, 58) + pack(1282, 790, 84, 58) + `</svg>`;
+  }
+  if (layer === 'in') {
+    const hub = (cx, cy) => {
+      let o = `<circle cx="${cx}" cy="${cy}" r="58" fill="url(#${P}h)"/><circle cx="${cx}" cy="${cy}" r="39" fill="#08080a"/>`;
+      for (let k = 0; k < 6; k++) o += `<rect x="${cx - 6}" y="${cy - 39}" width="12" height="21" rx="2" fill="#e9e9ec" transform="rotate(${k * 60} ${cx} ${cy})"/>`;
+      return o + `<circle cx="${cx}" cy="${cy}" r="58" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="3"/>`;
+    };
+    const post = (cx, cy) => `<circle cx="${cx}" cy="${cy}" r="17" fill="url(#${P}m)"/><circle cx="${cx - 5}" cy="${cy - 6}" r="5" fill="rgba(255,255,255,0.6)"/>`;
+    return open + `<defs><linearGradient id="${P}bg" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#26262a"/><stop offset="1" stop-color="#121214"/></linearGradient>` +
+      `<radialGradient id="${P}h" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#f2f2f4"/><stop offset="1" stop-color="#a9a9ae"/></radialGradient>` +
+      `<radialGradient id="${P}m" cx="38%" cy="32%" r="80%"><stop offset="0" stop-color="#e6e7ea"/><stop offset=".6" stop-color="#7d7e84"/><stop offset="1" stop-color="#2f3034"/></radialGradient></defs>` +
+      `<rect width="${W}" height="${H}" fill="url(#${P}bg)"/>` +
+      `<path d="M492 812Q476 880 424 906L1440 906Q1384 880 1364 806" fill="none" stroke="#3a281d" stroke-width="22" stroke-linejoin="round"/>` +
+      `<path d="M492 812Q476 880 424 906L1440 906Q1384 880 1364 806" fill="none" stroke="rgba(255,225,200,0.55)" stroke-width="4" transform="translate(0,-7)" stroke-linejoin="round"/>` +
+      post(424, 906) + post(1440, 906) + hub(598, 790) + hub(1282, 790) + `</svg>`;
+  }
+  /* the shell */
+  let sc = '', dust = '';
+  for (let i = 0; i < 34; i++) { const x = 30 + rnd() * 1820, y = 30 + rnd() * 980, l = 14 + rnd() * 120, a = (rnd() - 0.5) * 1.1; sc += `<path d="M${x.toFixed(0)} ${y.toFixed(0)}l${(Math.cos(a) * l).toFixed(0)} ${(Math.sin(a) * l).toFixed(0)}" stroke="rgba(${rnd() < 0.75 ? '255,255,255' : '0,0,0'},${(0.05 + rnd() * 0.13).toFixed(2)})" stroke-width="${(1 + rnd() * 2.2).toFixed(1)}" stroke-linecap="round"/>`; }
+  for (let i = 0; i < 70; i++) dust += `<circle cx="${(rnd() * W).toFixed(0)}" cy="${(rnd() * H).toFixed(0)}" r="${(0.8 + rnd() * 2.4).toFixed(1)}" fill="rgba(${rnd() < 0.6 ? '255,255,255' : '0,0,0'},${(0.06 + rnd() * 0.16).toFixed(2)})"/>`;
+  const ttl = String(t.locked ? 'Coming soon' : t.title || ''), fs = Math.max(56, Math.min(116, 1380 / Math.max(6, ttl.length) * 1.7));
+  return open + `<defs><clipPath id="${P}c"><path clip-rule="evenodd" d="${body} ${hole}"/></clipPath>` +
+    `<linearGradient id="${P}b" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#3d3e44"/><stop offset=".55" stop-color="#27282c"/><stop offset="1" stop-color="#16171a"/></linearGradient>` +
+    `<linearGradient id="${P}e" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".55"/><stop offset=".35" stop-color="#fff" stop-opacity=".04"/><stop offset=".7" stop-color="#000" stop-opacity=".1"/><stop offset="1" stop-color="#000" stop-opacity=".6"/></linearGradient>` +
+    `<linearGradient id="${P}p" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ebe7da"/><stop offset="1" stop-color="#cbc6b5"/></linearGradient>` +
+    `<linearGradient id="${P}sh" x1="0" y1="0" x2="1" y2=".55"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".13" stop-color="#fff" stop-opacity=".17"/><stop offset=".2" stop-color="#fff" stop-opacity=".02"/><stop offset=".46" stop-color="#fff" stop-opacity="0"/><stop offset=".6" stop-color="#fff" stop-opacity=".1"/><stop offset=".66" stop-color="#fff" stop-opacity="0"/></linearGradient>` +
+    `<radialGradient id="${P}sk" cx="40%" cy="35%" r="70%"><stop offset="0" stop-color="#000" stop-opacity=".55"/><stop offset="1" stop-color="#000" stop-opacity="0"/></radialGradient>` +
+    noise('n', 0.85, 0.5) + noise('pn', 0.5, 0.6) + `<filter id="${P}bl"><feGaussianBlur stdDeviation="9"/></filter><filter id="${P}b2"><feGaussianBlur stdDeviation="3"/></filter></defs>` +
+    `<g clip-path="url(#${P}c)">` +
+      `<rect width="${W}" height="${H}" fill="url(#${P}b)"/><rect width="${W}" height="${H}" filter="url(#${P}n)" opacity=".22" style="mix-blend-mode:overlay"/>` +
+      `<rect x="26" y="26" width="1828" height="988" rx="22" fill="none" stroke="rgba(0,0,0,0.5)" stroke-width="5"/><rect x="26" y="31" width="1828" height="988" rx="22" fill="none" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>` +
+      `<rect x="108" y="40" width="1664" height="566" rx="20" fill="#121214" opacity=".55"/><rect x="108" y="44" width="1664" height="566" rx="20" fill="none" stroke="rgba(255,255,255,0.1)" stroke-width="3"/><rect x="108" y="38" width="1664" height="566" rx="20" fill="none" stroke="rgba(0,0,0,0.7)" stroke-width="3"/>` +
+      `<line x1="70" y1="634" x2="1810" y2="634" stroke="rgba(0,0,0,0.6)" stroke-width="5"/><line x1="70" y1="639" x2="1810" y2="639" stroke="rgba(255,255,255,0.08)" stroke-width="3"/>` +
+      `<text x="940" y="996" text-anchor="middle" font-family="Helvetica Neue, Arial, sans-serif" font-size="34" font-weight="700" letter-spacing="14" fill="rgba(255,255,255,0.15)">VIDEO CASSETTE</text>` +
+      `<circle cx="110" cy="975" r="34" fill="url(#${P}sk)"/><circle cx="1770" cy="975" r="34" fill="url(#${P}sk)"/><ellipse cx="260" cy="820" rx="150" ry="60" fill="rgba(255,255,255,0.05)" filter="url(#${P}bl)"/><ellipse cx="1700" cy="700" rx="80" ry="40" fill="rgba(255,255,255,0.045)" filter="url(#${P}bl)"/>` +
+      sc + dust +
+    `</g>` +
+    `<g clip-path="url(#${P}c)"><rect x="3" y="3" width="1874" height="1034" rx="34" fill="none" stroke="url(#${P}e)" stroke-width="7"/><rect width="${W}" height="${H}" fill="url(#${P}sh)"/></g>` +
+    /* the label sticker */
+    `<g transform="rotate(-0.3 940 320)"><rect x="152" y="86" width="1580" height="486" rx="6" fill="rgba(0,0,0,0.5)" filter="url(#${P}b2)" transform="translate(0,6)"/>` +
+      `<rect x="150" y="80" width="1580" height="486" rx="5" fill="url(#${P}p)"/><rect x="150" y="80" width="1580" height="486" rx="5" filter="url(#${P}pn)" opacity=".16" style="mix-blend-mode:multiply"/>` +
+      `<rect x="150" y="80" width="1580" height="106" rx="5" fill="#a3302f"/><rect x="150" y="150" width="1580" height="36" fill="#a3302f"/>` +
+      `<text x="196" y="166" font-family="Helvetica Neue, Arial, sans-serif" font-size="96" font-weight="900" letter-spacing="8" fill="#f3f0e6">VHS</text>` +
+      `<text x="1684" y="152" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="44" font-weight="700" letter-spacing="9" fill="#f3f0e6">HQ  T-120</text>` +
+      `<g stroke="rgba(50,55,70,0.38)" stroke-width="3"><line x1="190" y1="300" x2="1690" y2="300"/><line x1="190" y1="378" x2="1690" y2="378"/><line x1="190" y1="456" x2="1690" y2="456"/></g>` +
+      `<text x="940" y="372" text-anchor="middle" font-family="Sedgwick Ave Display, Segoe Print, Bradley Hand, cursive" font-size="${fs.toFixed(0)}" fill="#202128" transform="rotate(-2.2 940 372)">${esc(ttl)}</text>` +
+      `<text x="192" y="536" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="6" fill="rgba(60,60,60,0.7)">SP · LP · EP</text>` +
+      `<text x="1688" y="536" text-anchor="end" font-family="Helvetica Neue, Arial, sans-serif" font-size="30" font-weight="700" letter-spacing="6" fill="rgba(60,60,60,0.7)">SIDE A</text>` +
+      `<ellipse cx="1210" cy="250" rx="120" ry="46" fill="rgba(120,85,30,0.12)" filter="url(#${P}bl)"/><path d="M420 90l-8 470" stroke="rgba(0,0,0,0.07)" stroke-width="3"/><path d="M1400 80l14 486" stroke="rgba(255,255,255,0.35)" stroke-width="2"/>` +
+      `<path d="M1730 566L1630 566L1730 466Z" fill="rgba(0,0,0,0.35)" filter="url(#${P}b2)" transform="translate(-4,-4)"/><path d="M1730 566L1630 566L1730 466Z" fill="#b9b4a3"/><path d="M1730 466L1630 566" stroke="rgba(255,255,255,0.7)" stroke-width="2"/></g>` +
+    /* the rim of the window */
+    `<path d="${hole}" fill="none" stroke="#0b0b0c" stroke-width="14"/><path d="${hole}" fill="none" stroke="rgba(255,255,255,0.2)" stroke-width="3" transform="translate(0,8)"/><path d="${hole}" fill="none" stroke="rgba(0,0,0,0.55)" stroke-width="4" transform="translate(0,-6)"/>` +
+    `</svg>`;
+}
+
 function renderTapes() {
   const row = $('tpRow'); if (row.dataset.built) { tapeSync(); return; }
   row.dataset.built = '1';
   row.innerHTML = TAPES.map((t, i) =>
-    `<div class="tp-slot" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t.locked ? 'Video tape, coming soon' : t.title)}">` +
+    `<div class="tp-slot${t.locked ? ' locked' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t.locked ? 'Video tape, coming soon' : t.title)}">` +
       `<span class="tp-shadow"></span>` +
-      `<div class="tp${t.locked ? ' locked' : ''}"><i class="f-back"></i><i class="f-left"></i><i class="f-right"></i><i class="f-top"></i><i class="f-bot"></i>` +
-        `<i class="f-front"><span class="lbl"><b>VHS</b><em>HQ&nbsp;&nbsp;T-120</em><span>${esc(t.locked ? 'Coming soon' : t.title)}</span></span><span class="win"><span class="reel l"></span><span class="reel r"></span></span></i></div>` +
-      (t.locked ? `<span class="tp-lock">${LOCK_SVG.replace('width="14" height="14"', 'width="24" height="24"')}</span>` : '') +
+      `<div class="tp"><i class="f-back"></i><i class="f-left"></i><i class="f-right"></i><i class="f-top"></i><i class="f-bot"></i>` +
+        `<i class="f-in">${tapeSvg('in', i, t)}</i><i class="f-pk">${tapeSvg('pk', i, t)}</i><i class="f-front">${tapeSvg('front', i, t)}</i><i class="f-glass">${tapeSvg('glass', i, t)}</i>${t.locked ? `<i class="f-lock">${LOCK_SVG.replace('width="14" height="14"', 'width="24" height="24"')}</i>` : ''}</div>` +
     `</div>`).join('');
   row.addEventListener('scroll', () => tapeSync(), { passive: true });
   row.addEventListener('wheel', e => { if (row.scrollWidth <= row.clientWidth + 2 || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); row.scrollLeft += e.deltaY; }, { passive: false });
@@ -3478,12 +3570,16 @@ function openLb(i, list) {
   setInfo(infoOpen);
   drawLb();
   lb.classList.add('on');
+  document.body.classList.add('lb-open');
+  clearTimeout(navOutTimer); clearTimeout(peekTimer2);
+  sidebar.classList.remove('navpeek', 'exp', 'closed'); sidebar.querySelectorAll('.sec.open').forEach(x => x.classList.remove('open'));
   lb.setAttribute('aria-hidden', 'false');
   document.body.style.overflow = 'hidden';
 }
 function closeLb() {
   zoomReset(true);
   lb.classList.remove('on');
+  document.body.classList.remove('lb-open');
   lb.setAttribute('aria-hidden', 'true');
   document.body.style.overflow = '';
 }
@@ -3504,8 +3600,21 @@ $('lbZOut').addEventListener('click', () => zoomTo(lbZ - 0.5));
 $('lbZReset').addEventListener('click', () => zoomReset(false));
 $('lbMain').addEventListener('click', e => {
   if (lbZ > 1 || (panDrag && panDrag.moved)) return;                // zoomed in: nothing here closes the photo until it has been reset
-  if (e.target === $('lbMain') || e.target === lbStage || e.target.closest('#lbStage')) closeLb();      // the photo itself, or the space round it
+  if (e.target === $('lbMain') || e.target === lbStage || e.target.closest('#lbStage')) {      // the photo itself, or the space round it
+    const side = lbSide(e);
+    if (side) stepLb(side); else closeLb();                                                    // left / right third steps, the middle closes
+  }
 });
+function lbSide(e) {
+  const r = $('lbMain').getBoundingClientRect(), f = (e.clientX - r.left) / r.width;
+  return lbList.length > 1 ? (f < 0.33 ? -1 : f > 0.67 ? 1 : 0) : 0;
+}
+$('lbMain').addEventListener('mousemove', e => {
+  const m = $('lbMain'), over = e.target === m || e.target === lbStage || e.target.closest('#lbStage');
+  const side = over && lbZ <= 1 ? lbSide(e) : 0;
+  m.classList.toggle('side-l', side < 0); m.classList.toggle('side-r', side > 0);
+});
+$('lbMain').addEventListener('mouseleave', () => $('lbMain').classList.remove('side-l', 'side-r'));
 lbStage.addEventListener('pointerdown', e => {
   if (lbZ <= 1 || e.button) return;
   panDrag = { x: e.clientX, y: e.clientY, bx: lbX, by: lbY, moved: false };
@@ -3794,7 +3903,8 @@ requestAnimationFrame(frame);
     "images/wyoming-aug-2026/dsc07523.jpg"
   ];
   const UNC_PAGES = ['1528','0442','0721','0329','0506','0891','0580','1249','1380','0209','0899','0644','0444','0381','0359','1118','0348','0416','1213','0909',
-    '0094','0378','0015','0637','0581','1201','1190','0286','0443','0873','0846','1198','0360','0454','0795','0676','1561','1254','0342','0212'].map(n => 'images/unc-oct-2026/261002-a-vu646-' + n + '.jpg');   /* UNC vs Notre Dame, in the order sent */
+    '0094','0378','0015','0637','0581','1201','1190','0286','0443','0873','0846','1198','0360','0454','0795','0676','1561','1254','0342','0212',
+    '1602','0801','1145','0775','0677','0847','0544','1381','0507','1411','1071','0438','1324','1535','1096','1660'].map(n => 'images/unc-oct-2026/261002-a-vu646-' + n + '.jpg');   /* UNC vs Notre Dame, in the order sent */
   const BOOK_PAGES = { 'dukesep': dk(DUKE_PAGES), 'woodpeckers': WOOD_PAGES, 'wyoming': WYO_PAGES, 'unc-oct-2026': UNC_PAGES };
   /* the starred Showcase photos for Duke (replaces the random 4) */
   const WOOD_STARS = [
