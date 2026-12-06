@@ -145,6 +145,9 @@
     transition: color 0.15s, transform 0.15s ease;
   }
   .nav a:hover, .nav a.active { color: var(--ink); }
+  /* Look Books and Video Tapes: a touch bolder, in gold with a soft glow (like the starred photos) */
+  .nav a.gold, .hn-subs a.gold { font-weight: 600; color: #f4b81f; text-shadow: 0 0 8px rgba(244, 184, 31, 0.55), 0 0 18px rgba(244, 184, 31, 0.28); }
+  .nav a.gold:hover, .nav a.gold.active, .hn-subs a.gold:hover, .hn-subs a.gold.active { color: #ffe27a; text-shadow: 0 0 10px rgba(255, 226, 122, 0.75), 0 0 22px rgba(244, 184, 31, 0.4); }
   @media (hover: hover) { .nav a:hover { transform: scale(1.08); } }   /* slight magnify on hover */
 
   /* section headers: Home, Explore, Photography, Videography, Info */
@@ -1755,13 +1758,13 @@ const TAG_ORDER = [...TAG_TOTAL.keys()].sort((a, b) =>
 /* ---------- nav ---------- */
 function buildNav() {
   const latest = COLLECTIONS.find(c => c.latest) || COLLECTIONS[COLLECTIONS.length - 1];
-  const link = (href, route, label, title) =>
-    `<li><a href="${href}" data-route="${route}"${title ? ` title="${esc(title)}"` : ''}>${label}</a></li>`;
+  const link = (href, route, label, title, cls) =>
+    `<li><a href="${href}" data-route="${route}"${cls ? ` class="${cls}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</a></li>`;
 
   const explore = (latest ? link('#' + esc(latest.id), 'latest', 'Latest', latest.title) : '') +
-    link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index') + link('#favorites', 'favorites', 'Look Books') + link('#tapes', 'tapes', 'Video Tapes');
-  const projects = BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
-  const videos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
+    link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index'); 
+  const projects = link('#favorites', 'favorites', 'Look Books', '', 'gold') + BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
+  const videos = link('#tapes', 'tapes', 'Video Tapes', '', 'gold'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
   const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
