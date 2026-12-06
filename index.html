@@ -157,12 +157,13 @@
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
     outline: none; text-shadow: 0 1px 3px rgba(0, 0, 0, 0.55); padding-bottom: 3px; margin-bottom: -3px;
   }
-  .nav .head a { color: var(--ink); }
+  .nav .head a { color: var(--ink); display: inline-block; vertical-align: top; line-height: inherit; }
   .nav .head:focus-visible { text-decoration: underline; text-underline-offset: 4px; }
 
   /* the sub-links under each header */
   .nav .subs { display: grid; grid-template-rows: 1fr; }
-  .nav .subs > ul { list-style: none; margin: 0; padding: 12px 0 0; min-height: 0; overflow: hidden; }
+  .nav .subs > ul { list-style: none; margin: 0; padding: 0; min-height: 0; overflow: hidden; }
+  .nav .subs > ul > li:first-child { margin-top: 12px; }   /* a margin, not padding, so a closed list takes up no height at all and every header sits the same distance apart */
   .nav .subs li:last-child { margin-bottom: 0; }
   @media (hover: hover) and (min-width: 721px) {
     /* closed: only the headers show */
@@ -638,10 +639,6 @@
   .text-page p { margin: 0 0 1.1em; }
   .text-page a { text-decoration: underline; text-underline-offset: 3px; }
 
-  /* videography: coming soon */
-  .text-page.soon { padding-top: 40px; }
-  .soon .soon-line { font-size: 22px; letter-spacing: 0.04em; margin: 0 0 8px; }
-  .soon .soon-sub { color: var(--muted); font-size: 13px; letter-spacing: 0.04em; }
   /* etcetera: quiet notebook pages */
   .text-page.etc { max-width: 640px; }
   .etc .etc-intro { color: var(--muted); font-size: 13px; margin: -8px 0 18px; }
@@ -650,7 +647,6 @@
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
-  .etc-sec > h2 { margin: 0 0 14px; font-size: 11px; font-weight: normal; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
   .etc-item { margin: 0 0 20px; padding: 0 0 20px; border-bottom: 1px solid rgba(var(--rgb-ink), 0.12); }
   .etc-item:last-child { border-bottom: 0; }
   .etc-item .etc-date { display: block; margin: 0 0 6px; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -661,6 +657,12 @@
   .etc-item .etc-song b { font-weight: 500; }
   .etc-item .etc-note { margin-top: 6px; color: var(--muted); font-size: 13px; }
   .etc-item a.etc-listen { display: inline-block; margin-top: 8px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .etc-item.song { display: flex; gap: 16px; align-items: flex-start; }
+  .etc-item .etc-cover { flex: 0 0 auto; width: 84px; height: 84px; object-fit: cover; border-radius: 3px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.45); }
+  .etc-item .etc-txt { min-width: 0; }
+  .etc-item .etc-song { font-size: 16px; }
+  .etc-item .etc-by { display: block; }
+  .etc-item .etc-song + .etc-by { margin-top: 2px; }
   .etc-empty { color: var(--muted); font-size: 13px; margin: 0; }
 
   body:has(#view-favorites.on) footer { padding-top: 14px; }
@@ -1160,6 +1162,7 @@
     font-size: 15px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em;
     color: var(--ink); text-decoration: none; transition: transform 0.15s ease, opacity 0.15s;
   }
+  .hn-head.hn-static { cursor: default; pointer-events: none; }
   .hn-head.has-subs::after { content: ""; display: inline-block; width: 5px; height: 5px; margin: 0 0 3px 9px;
     border-right: 1.5px solid currentColor; border-bottom: 1.5px solid currentColor; transform: rotate(45deg); transition: transform 0.25s ease; }
   .hn-sec:hover .hn-head.has-subs::after, .hn-sec.open .hn-head.has-subs::after { transform: rotate(225deg) translate(-1px, -1px); }
@@ -1377,20 +1380,11 @@
     </div>
   </section>
 
-  <!-- videography (coming soon) -->
-  <section class="view" id="view-videography">
-    <div class="text-page soon">
-      <h1>Videography</h1>
-      <p class="soon-line">Coming soon.</p>
-      <p class="soon-sub">Nothing here yet. Check back later.</p>
-    </div>
-  </section>
-
   <!-- etcetera: thoughts, songs, quotes, lyrics (content lives in etc.js) -->
   <section class="view" id="view-etc">
     <div class="text-page etc">
       <h1>Etcetera</h1>
-      <p class="etc-intro">Random thoughts, songs of the day, favorite quotes and lyrics.</p>
+      <p class="etc-intro">Songs of the day, favorite quotes and lyrics.</p>
       <div class="etc-tabs" id="etcTabs" role="tablist"></div>
       <div id="etcBody"></div>
     </div>
@@ -1483,7 +1477,7 @@ const pad = n => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const nav = $('nav'), grid = $('grid'), track = $('track'), marquee = $('marquee');
-const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'videography', 'etc'];
+const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'etc'];
 const homeOn = () => $('view-home').classList.contains('on');
 const globeOn = () => $('view-globe').classList.contains('on');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1689,7 +1683,8 @@ function buildNav() {
   const explore = (latest ? link('#' + esc(latest.id), 'latest', 'Latest', latest.title) : '') +
     link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index') + link('#favorites', 'favorites', 'Look Books');
   const projects = BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
-  const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#etc', 'etc', 'Etcetera', 'Random thoughts, songs, quotes and lyrics');
+  const videos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
+  const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
   nav.innerHTML =
@@ -1698,7 +1693,7 @@ function buildNav() {
       `<div class="subs"><ul>${explore}</ul></div></li>` +
     `<li class="sec"><div class="head" tabindex="0">Photography</div>` +
       `<div class="subs"><ul>${projects}</ul></div></li>` +
-    `<li class="sec"><div class="head"><a href="#videography" data-route="videography">Videography</a></div></li>` +
+    `<li class="sec"><div class="head"${videos ? ' tabindex="0"' : ''}>Videography</div>${videos ? `<div class="subs"><ul>${videos}</ul></div>` : ''}</li>` +
     `<li class="sec"><div class="head" tabindex="0">Info</div>` +
       `<div class="subs"><ul>${info}</ul></div></li>`;
 
@@ -1709,7 +1704,7 @@ function buildNav() {
   $('homeNav').innerHTML =
     `<div class="hn-sec"><a class="hn-head" href="#home" data-route="home">Home</a></div>` +
     sec('Explore', explore) + sec('Photography', projects) +
-    `<div class="hn-sec"><a class="hn-head" href="#videography" data-route="videography">Videography</a></div>` + sec('Info', info);
+    (videos ? sec('Videography', videos) : `<div class="hn-sec"><div class="hn-head hn-static">Videography</div></div>`) + sec('Info', info);
 }
 
 /* Every name in the sidebar stays on one line. When you hover the sidebar it
@@ -3231,25 +3226,22 @@ startWobble();
 
 
 /* ---------- Etcetera: thoughts, songs of the day, quotes, lyrics (content lives in etc.js) ---------- */
-let etcTab = 'all';
+let etcTab = 'songs';
 function renderEtc() {
   const E = (typeof ETC !== 'undefined' && ETC) || {};
   const list = k => Array.isArray(E[k]) ? E[k] : [];
   const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
-  const by = (...a) => a.filter(Boolean).map(esc).join(' &middot; ');
+  const when = t => t.date ? `<span class="etc-date">${esc(t.date)}</span>` : '';
+  const dot = (...a) => a.filter(Boolean).map(esc).join(' &middot; ');
   const SECS = [
-    { key: 'thoughts', label: 'Thoughts', html: t => `<div class="etc-item">${t.date ? `<span class="etc-date">${esc(t.date)}</span>` : ''}<p>${esc(t.text)}</p></div>` },
-    { key: 'songs', label: 'Song of the day', html: t => `<div class="etc-item">${t.date ? `<span class="etc-date">${esc(t.date)}</span>` : ''}<p class="etc-song"><b>${esc(t.title)}</b>${t.artist ? ' &mdash; ' + esc(t.artist) : ''}</p>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div>` },
-    { key: 'quotes', label: 'Quotes', html: t => `<div class="etc-item q"><p>&ldquo;${esc(t.text)}&rdquo;</p>${t.by ? `<span class="etc-by">&mdash; ${esc(t.by)}</span>` : ''}</div>` },
-    { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l"><p>${esc(t.text)}</p>${t.song || t.artist ? `<span class="etc-by">${by(t.song, t.artist)}</span>` : ''}</div>` }
+    { key: 'songs', label: 'Song of the day', html: t => `<div class="etc-item song">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy">` : ''}<div class="etc-txt">${when(t)}<p class="etc-song"><b>${esc(t.title)}</b></p><span class="etc-by">${dot(t.artist, t.album)}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
+    { key: 'quotes', label: 'Quotes', html: t => `<div class="etc-item q">${when(t)}<p>&ldquo;${esc(t.text)}&rdquo;</p>${t.by ? `<span class="etc-by">&mdash; ${esc(t.by)}</span>` : ''}</div>` },
+    { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l">${when(t)}<p>${esc(t.text)}</p>${t.song || t.artist || t.time ? `<span class="etc-by">${dot(t.song, t.artist, t.time ? 'at ' + t.time : '')}</span>` : ''}</div>` }
   ];
-  if (etcTab !== 'all' && !SECS.some(x => x.key === etcTab)) etcTab = 'all';
-  $('etcTabs').innerHTML = [{ key: 'all', label: 'All' }].concat(SECS).map(x => `<button type="button" role="tab" data-t="${x.key}" class="${x.key === etcTab ? 'on' : ''}" aria-selected="${x.key === etcTab}">${esc(x.label)}</button>`).join('');
-  const shown = SECS.filter(x => etcTab === 'all' || x.key === etcTab);
-  const filled = shown.filter(x => list(x.key).length);
-  $('etcBody').innerHTML = filled.length
-    ? filled.map(x => `<section class="etc-sec"><h2>${esc(x.label)}</h2>${list(x.key).map(x.html).join('')}</section>`).join('')
-    : `<p class="etc-empty">Nothing here yet.</p>`;
+  if (!SECS.some(x => x.key === etcTab)) etcTab = 'songs';
+  $('etcTabs').innerHTML = SECS.map(x => `<button type="button" role="tab" data-t="${x.key}" class="${x.key === etcTab ? 'on' : ''}" aria-selected="${x.key === etcTab}">${esc(x.label)}</button>`).join('');
+  const sec = SECS.find(x => x.key === etcTab), items = list(sec.key);
+  $('etcBody').innerHTML = items.length ? `<section class="etc-sec">${items.map(sec.html).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
 }
 $('etcTabs').addEventListener('click', e => { const b = e.target.closest('button[data-t]'); if (!b) return; etcTab = b.dataset.t; renderEtc(); });
 
@@ -3269,7 +3261,6 @@ function route() {
   else if (target === 'about') showView('about');
   else if (target === 'favorites') { showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1'); }
   else if (target === 'contact') showView('contact');
-  else if (target === 'videography') showView('videography');
   else if (target === 'etc') { renderEtc(); showView('etc'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }
   else if (target === 'index') { sxLoad(qi < 0 ? '' : raw.slice(qi + 1)); renderIndex(); showView('index'); animTitle('#view-index .ch-title'); }
