@@ -145,9 +145,12 @@
     transition: color 0.15s, transform 0.15s ease;
   }
   .nav a:hover, .nav a.active { color: var(--ink); }
-  /* Look Books and Video Tapes: a touch bolder, in gold with a soft glow (like the starred photos) */
-  .nav a.gold, .hn-subs a.gold { font-weight: 600; color: #f4b81f; text-shadow: 0 0 8px rgba(244, 184, 31, 0.55), 0 0 18px rgba(244, 184, 31, 0.28); }
-  .nav a.gold:hover, .nav a.gold.active, .hn-subs a.gold:hover, .hn-subs a.gold.active { color: #ffe27a; text-shadow: 0 0 10px rgba(255, 226, 122, 0.75), 0 0 22px rgba(244, 184, 31, 0.4); }
+  /* Look Books and Video Tapes: a touch bolder, in shimmering gold with a very soft glow (same gold on both) */
+  .nav a.gold, .hn-subs a.gold { font-weight: 600; color: transparent; -webkit-text-fill-color: transparent; text-shadow: none;
+    background: linear-gradient(110deg, #d9a21a 0%, #ffe27a 24%, #f4b81f 44%, #fff0a8 60%, #e8b020 80%, #d9a21a 100%); background-size: 260% 100%;
+    -webkit-background-clip: text; background-clip: text; animation: goldFoil 4.5s ease-in-out infinite alternate;
+    filter: drop-shadow(0 0 3px rgba(244, 184, 31, 0.22)) drop-shadow(0 0 9px rgba(244, 184, 31, 0.1)); transition: filter 0.2s, transform 0.15s ease; }
+  .nav a.gold:hover, .nav a.gold.active, .hn-subs a.gold:hover, .hn-subs a.gold.active { filter: brightness(1.12) drop-shadow(0 0 4px rgba(255, 226, 122, 0.3)) drop-shadow(0 0 11px rgba(244, 184, 31, 0.14)); }
   @media (hover: hover) { .nav a:hover { transform: scale(1.08); } }   /* slight magnify on hover */
 
   /* section headers: Home, Explore, Photography, Videography, Info */
