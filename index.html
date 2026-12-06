@@ -3973,7 +3973,8 @@ requestAnimationFrame(frame);
     "images/woodpeckers-jun-2026/first-base-door/180420-a-vu646-2243.jpg"   /* the 'The 'Ville jersey, the Woodpeckers book's cover */
   ];
   const WYO_STARS = [1, 3, 4, 5, 7, 9, 10, 12, 13, 14, 15, 17, 19].map(n => WYO_PAGES[n - 1]).concat(["images/wyoming-aug-2026/day-2/dsc07550.jpg", "images/wyoming-aug-2026/day-2/dsc07560.jpg", "images/wyoming-aug-2026/dsc07523.jpg"]);
-  const SHOWCASE_PICKS = { 'wyoming': WYO_STARS, 'woodpeckers': WOOD_STARS, 'dukesep': dk(['8867','8519','8247','8438','8317','8513','8661','8560','7890','8930','7884']) };
+  const UNC_STARS = [1,2,3,7,9,10,12,13,16,20,23,24,25,27,28,29,30,31,32,34,38,41,42,43,44,45,46,48,53].map(n => UNC_PAGES[n - 1]);
+  const SHOWCASE_PICKS = { 'unc-oct-2026': UNC_STARS, 'wyoming': WYO_STARS, 'woodpeckers': WOOD_STARS, 'dukesep': dk(['8867','8519','8247','8438','8317','8513','8661','8560','7890','8930','7884']) };
   const FAV_PER = 4, fixedFav = Array.isArray(CFG.allTimeFavorites) ? CFG.allTimeFavorites : [];
   const grails = fixedFav.length ? fixedFav.map(src => allPics.find(x => x.p.src === src)).filter(Boolean) : spreadOut(BY_DATE.map(c => SHOWCASE_PICKS[c.id] ? SHOWCASE_PICKS[c.id].map(src => allPics.find(x => x.p.src === src)).filter(Boolean) : shuffled(allPics.filter(x => x.c === c)).slice(0, FAV_PER)));   // 4 random photos from each event, grouped by event
   const FAV0 = grails.length ? { id: '__grails', special: true, title: 'Showcase', date: '', location: 'Hand-picked from every event', cover: grails[0].p.src, photos: grails.map(({ c, p }) => Object.assign({}, p, { _ev: c })) } : null;
