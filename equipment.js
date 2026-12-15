@@ -5,7 +5,7 @@
 
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
-           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic kit
+           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system
    (A new kind of item needs a new model built for it; ask and it gets added.)
    ============================================================ */
 window.EQUIPMENT = [
@@ -27,7 +27,7 @@ window.EQUIPMENT = [
   { name: "K&F Concept True Color Variable ND", kind: "Variable neutral-density filter",
     model: "nd",
     desc: "A variable ND filter that darkens the scene without shifting its color, so I can keep a wide aperture and a natural shutter speed for video in bright sunlight." },
-  { name: "Shure Wireless Lav Mic Kit", kind: "Wireless lavalier microphone kit",
+  { name: "RØDE Wireless GO II", kind: "Dual wireless microphone system",
     model: "mic",
-    desc: "A clip-on lavalier mic, a belt-pack transmitter and a receiver for clean, cable-free audio on interviews and event video." }
+    desc: "Two tiny clip-on transmitters, each with a furry wind screen, and a receiver that sits on the camera. Clean, cable-free audio for interviews and event video." }
 ];
