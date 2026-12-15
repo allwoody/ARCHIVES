@@ -12,9 +12,9 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const MT = {
   plastic:  { c: [0.150, 0.153, 0.165], m: 0,   r: 0.40, fx: 0 },
   barrel:   { c: [0.125, 0.128, 0.140], m: 0,   r: 0.44, fx: 7 },
-  whiteB:   { c: [0.82, 0.79, 0.70],    m: 0,   r: 0.44, fx: 7 },
+  whiteB:   { c: [0.73, 0.68, 0.54],    m: 0,   r: 0.46, fx: 7 },
   dchrome:  { c: [0.78, 0.30, 0.07],    m: 0.8, r: 0.24, fx: 0 },
-  whiteRib: { c: [0.82, 0.79, 0.70],    m: 0,   r: 0.5,  fx: 1 },
+  whiteRib: { c: [0.73, 0.68, 0.54],    m: 0,   r: 0.5,  fx: 1 },
   rodeBlk:  { c: [0.062, 0.064, 0.070], m: 0,   r: 0.46, fx: 7 },
   fur:      { c: [0.20, 0.20, 0.215],   m: 0,   r: 0.95, fx: 8 },
   rubber:   { c: [0.070, 0.070, 0.078], m: 0,   r: 0.72, fx: 1 },
@@ -27,13 +27,19 @@ const MT = {
   gold:     { c: [1.00, 0.76, 0.32],    m: 1,   r: 0.26, fx: 0 },
   red:      { c: [0.72, 0.035, 0.03],   m: 0.6, r: 0.30, fx: 0 },
   glass:    { c: [0.01, 0.01, 0.02],    m: 0,   r: 0.03, fx: 5 },
-  glassND:  { c: [0.02, 0.06, 0.06],    m: 0,   r: 0.03, fx: 5 },
+  glassND:  { c: [0.004, 0.075, 0.04],  m: 0,   r: 0.03, fx: 5 },
   screen:   { c: [0.008, 0.008, 0.011], m: 0,   r: 0.04, fx: 6 },
   leather:  { c: [0.105, 0.108, 0.118], m: 0,   r: 0.62, fx: 3 },
   topplate: { c: [0.130, 0.133, 0.147], m: 0.1, r: 0.44, fx: 7 },
   decal:    { c: [1, 1, 1],             m: 0,   r: 0.5,  fx: 4 },
   decalM:   { c: [1, 1, 1],             m: 0.6, r: 0.28, fx: 4 },
-  led:      { c: [0.1, 1.0, 0.3],       m: 0,   r: 0.3,  fx: 0, e: 1 }
+  led:      { c: [0.1, 1.0, 0.3],       m: 0,   r: 0.3,  fx: 0, e: 1 },
+  orangeR:  { c: [0.85, 0.27, 0.05],    m: 0.6, r: 0.3,  fx: 0 },
+  snow:     { c: [0.92, 0.92, 0.94],    m: 0,   r: 0.3,  fx: 0 },
+  decalG:   { c: [1, 1, 1],             m: 0,   r: 0.1,  fx: 4 },
+  ledB:     { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.0 },
+  ledB2:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.6 },
+  ledB3:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 3.3 }
 };
 
 /* ---------- geometry: a mesh is a flat list of 16-float vertices ---------- */
@@ -303,7 +309,7 @@ void main() {
     N = bump(N, vW, h, 0.2 * k); ao = mix(0.92, mix(0.85, 1.0, h), k);
   } else if (fx > 6.5 && fx < 7.5) {                                // bead-blasted / satin finish
     float h = vnoise(vL * 2.6) * 0.75 + vnoise(vL * 6.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
-    N = bump(N, vW, h, 0.08 * k); rough = clamp(rough + (h - 0.5) * 0.08, 0.05, 1.0); ao = mix(1.0, mix(0.94, 1.0, h), k);
+    N = bump(N, vW, h, 0.08 * k * (1.0 - 0.9 * metal)); rough = clamp(rough + (h - 0.5) * 0.08 * (1.0 - 0.8 * metal), 0.05, 1.0); ao = mix(1.0, mix(0.94, 1.0, h), k * (1.0 - metal));
   } else if (fx < 0.5) {                                            // moulded plastic: a fine grain
     float h = vnoise(vL * 3.0) * 0.75 + vnoise(vL * 7.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
     N = bump(N, vW, h, 0.05 * k); rough = clamp(rough + (h - 0.5) * 0.07, 0.05, 1.0);
@@ -340,6 +346,7 @@ void main() {
     albedo = pow(t.rgb / max(t.a, 0.001), vec3(2.2)); alpha = t.a; if (emis > 0.5) emis = 1.0;
     ao = 1.0;
   }
+  if (emis > 1.5 && fx < 3.5) emis = 0.12 + 0.88 * smoothstep(-0.2, 0.25, sin(uTime * 4.2 + emis * 9.0));   // a blinking light
   float NV = max(dot(N, V), 0.0);
   vec3 R = reflect(-V, N);
   vec3 F0 = mix(vec3(0.06), albedo, metal);
@@ -353,6 +360,7 @@ void main() {
     spec = env(R, 0.04 + grime * 0.4) * (0.04 + 0.6 * fr + 0.05) * (1.0 - grime * 0.35); spec += env(R, 0.6) * grime * 0.05;
     diff = tint;
     spec *= 0.55 + 0.45 * smoothstep(0.0, 0.5, NV);
+    if (albedo.g > 0.03) { spec *= vec3(0.3, 1.0, 0.65) * 2.2; diff += vec3(0.0, 0.05, 0.03) * (0.4 + 2.2 * pow(1.0 - NV, 2.0)); }
   } else if (fx > 5.5 && fx < 6.5) {                                // the screen
     spec = env(R, 0.05) * (0.07 + 0.93 * fr) * 1.05 + env(R, 0.05) * 0.06; diff = albedo * 0.8;
   } else {
@@ -404,11 +412,11 @@ Renderer.prototype.draw = function (ang) {
   const hy = this.ref ? this.ref.hy : this.hy, rad = this.ref ? this.ref.rad : this.rad;                     // lenses share one scale, so their real sizes compare
   const radV = this.ref ? this.ref.radV : rad, hv0 = hy * Math.cos(this.tilt) + radV * Math.sin(this.tilt), wv0 = rad, cr = Math.cos(this.roll), sr = Math.abs(Math.sin(this.roll));
   const hv = hv0 * cr + radV * sr, wv = wv0 * cr + hv0 * sr;                                        // what the model takes up on screen, leaning over
-  const D = Math.max(hv * 0.95 / tf, wv * 0.95 / (tf * asp)) + rad;                           // far enough away that all of it fits
+  const D = Math.max(hv * 0.9 / tf, wv * 0.9 / (tf * asp)) + rad;                           // far enough away that all of it fits
   gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(this.pr);
-  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy); gl.uniform1f(u.roll, this.roll);
+  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy); gl.uniform1f(u.roll, this.roll); gl.uniform1f(u.time, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 % 1000);
   gl.disable(gl.BLEND); gl.uniform1i(u.pass, 0); gl.bindVertexArray(this.mainM.vao); gl.drawElements(gl.TRIANGLES, this.mainM.n, gl.UNSIGNED_INT, 0);
   if (this.decM) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.pass, 1); gl.bindVertexArray(this.decM.vao); gl.drawElements(gl.TRIANGLES, this.decM.n, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); }
 };
@@ -470,6 +478,40 @@ function makeAtlas() {
   const at = new Atlas(), DEFS = {}, made = {};
   const L = new Proxy(made, { get(t, k) { if (k === 'rectOf') return at; if (!(k in t) && DEFS[k]) t[k] = DEFS[k](); return t[k]; } });   // each label is drawn only when a model asks for it
   const arc = (name, text, r, mm, span, o) => { const W = 1024, H = Math.max(28, Math.round(W * mm / (r * span * D2R))); DEFS[name] = () => at.text(W, H, text, o); };
+  const lab = (name, str, w, h, o) => { DEFS[name] = () => at.text(Math.round(w * 22), Math.round(h * 22), str, o || {}); };
+  const SERIF = 'Georgia, "Times New Roman", serif', LT = '#e9eaed';
+  lab('cSony', 'SONY', 26, 5.6, { color: LT, weight: 700, font: SERIF, spacing: 2 });
+  lab('cAlpha', 'α', 9, 10, { color: LT, weight: 'italic 700', font: SERIF, spacing: 0 });
+  lab('cEmount', 'E-mount', 15, 3.8, { color: '#40424a', weight: 700 });
+  lab('rC3', 'C3', 5, 3, { color: LT, weight: 700 }); lab('rMenu', 'MENU', 7.5, 3, { color: LT, weight: 800, spacing: 1 }); lab('rAfon', 'AF-ON', 6, 2.6, { color: LT, weight: 800, spacing: 0.5 });
+  lab('rAel', 'AEL', 5.5, 3, { color: LT, weight: 800 }); lab('rFn', 'Fn', 4.4, 3, { color: LT, weight: 700 }); lab('rDisp', 'DISP', 7, 2.4, { color: LT, weight: 800, spacing: 1 }); lab('rC4', 'C4', 5, 3.2, { color: LT, weight: 700 });
+  lab('rSony', 'SONY', 12, 3.2, { color: LT, weight: 700, font: SERIF, spacing: 1.4 }); lab('rAlpha7', 'α7 III', 11, 3.6, { color: LT, weight: 'italic 700', font: SERIF, spacing: 1 });
+  DEFS.c7 = () => at.add(240, 116, (c, W, H) => { c.fillStyle = '#050506'; c.beginPath(); c.roundRect ? c.roundRect(3, 3, W - 6, H - 6, 12) : c.rect(3, 3, W - 6, H - 6); c.fill(); c.strokeStyle = '#8f9096'; c.lineWidth = 5; c.stroke(); c.fillStyle = LT; c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `800 ${H * 0.7}px ${SERIF}`; c.fillText('7', W * 0.38, H * 0.54); c.font = `800 ${H * 0.4}px ${SERIF}`; c.fillText('III', W * 0.7, H * 0.62); });
+  DEFS.iPlay = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = LT; c.lineWidth = 7; c.beginPath(); c.roundRect ? c.roundRect(10, 14, W - 20, H - 28, 10) : c.rect(10, 14, W - 20, H - 28); c.stroke(); c.fillStyle = LT; c.beginPath(); c.moveTo(44, 36); c.lineTo(44, 84); c.lineTo(86, 60); c.closePath(); c.fill(); });
+  DEFS.iTrash = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = LT; c.lineWidth = 7; c.lineJoin = 'round'; c.beginPath(); c.moveTo(34, 40); c.lineTo(86, 40); c.lineTo(80, 96); c.lineTo(40, 96); c.closePath(); c.moveTo(28, 40); c.lineTo(92, 40); c.moveTo(48, 40); c.lineTo(48, 28); c.lineTo(72, 28); c.lineTo(72, 40); c.stroke(); });
+  DEFS.sens = () => at.add(512, 352, (c, W, H) => { const g = c.createLinearGradient(0, 0, W, H * 0.35); g.addColorStop(0, '#8a5ba0'); g.addColorStop(0.3, '#5b5f98'); g.addColorStop(0.55, '#3c7a8c'); g.addColorStop(1, '#3f7a62'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.strokeStyle = '#6fe0a6'; c.lineWidth = 6; c.strokeRect(3, 3, W - 6, H - 6); });
+  DEFS.vf = () => at.add(256, 128, (c, W, H) => { c.fillStyle = '#020303'; c.fillRect(0, 0, W, H); const g = c.createRadialGradient(W * 0.62, H * 0.55, 4, W * 0.62, H * 0.55, 70); g.addColorStop(0, '#d6e84a'); g.addColorStop(0.5, '#4f7a1c'); g.addColorStop(1, 'rgba(0,0,0,0)'); c.fillStyle = g; c.fillRect(0, 0, W, H); c.fillStyle = '#e8f0ff'; c.fillRect(W * 0.36, H * 0.2, 6, 28); });
+  lab('rRode', 'RØDE', 22, 7, { color: '#f4f5f7', weight: 800, spacing: 2 }); lab('rWgo', 'WIRELESS GO II', 24, 2.8, { color: '#eaebee', weight: 700, spacing: 1.2 });
+  DEFS.rxScr = () => at.add(480, 300, (c, W, H) => {                            // the receiver's colour screen
+    c.fillStyle = '#04070a'; c.fillRect(0, 0, W, H); c.fillStyle = '#f2f6fb'; c.textBaseline = 'middle'; c.textAlign = 'left'; c.font = `800 46px ${FONT}`; c.fillText('L', 22, 52); c.fillText('R', 22, 128);
+    for (let r = 0; r < 2; r++) { for (let k = 0; k < 12; k++) { c.fillStyle = k < 7 ? '#dfe9f4' : '#39424d'; c.fillRect(80 + k * 33, r ? 108 : 32, 24, 40); } }
+    c.fillStyle = '#f2f6fb'; c.font = `800 52px ${FONT}`; c.fillText('1', 26, 238); c.fillText('2', 262, 238);
+    c.strokeStyle = '#38a6ff'; c.lineWidth = 7; [[100, 238], [336, 238]].forEach(([x, y]) => { for (let k = 1; k <= 3; k++) { c.beginPath(); c.arc(x, y + 14, 10 + k * 11, -2.2, -0.94); c.stroke(); } });
+    c.strokeStyle = '#38a6ff'; c.lineWidth = 6; [[170, 236], [406, 236]].forEach(([x, y]) => { c.strokeRect(x, y - 16, 44, 30); c.fillStyle = '#38a6ff'; c.fillRect(x + 4, y - 12, 30, 22); });
+  });
+  lab('mbFoot', 'metabones', 24, 5.6, { color: '#f1f1f3', weight: 700, font: '"Trebuchet MS", Helvetica, Arial, sans-serif', spacing: 0.4 });
+  arc('mbRing', 'EF-E mount T', 33.4, 3.2, 52, { color: '#dcdde0', weight: 600, spacing: 4 }); arc('mbBrand', 'metabones', 33.4, 2.8, 36, { color: '#cfd0d4', weight: 600, spacing: 3 });
+  arc('c2', 'CANON ZOOM LENS EF 16-35mm 1:2.8 L II USM', 43.2, 3.4, 170, { color: '#e6e7ea', weight: 600, spacing: 3 });
+  arc('c1635', '16-35mm', 41.8, 5.0, 30, { color: '#f0f0f2', weight: 800, spacing: 4 });
+  arc('cScale', '35     28     24     20     16', 40.6, 3.4, 56, { color: '#e6e7ea', weight: 600, spacing: 6 });
+  DEFS.cWin = () => at.add(768, 288, (c, W, H) => {                               // the distance window (text runs along the barrel)
+    c.fillStyle = '#080909'; c.beginPath(); c.roundRect ? c.roundRect(4, 4, W - 8, H - 8, 22) : c.rect(4, 4, W - 8, H - 8); c.fill(); c.strokeStyle = '#34363a'; c.lineWidth = 8; c.stroke();
+    c.save(); c.translate(0, H); c.rotate(-Math.PI / 2); c.textBaseline = 'middle'; c.textAlign = 'center'; c.font = `700 40px ${FONT}`;
+    const rows = [['ft', 'm'], ['L—∞', ''], ['3', '1'], ['1.5', '0.5']];
+    rows.forEach((r, k) => { const yc = W * (0.14 + k * 0.24); c.fillStyle = k === 0 ? '#79c98a' : '#79c98a'; c.fillText(r[0], H * 0.3, yc); c.fillStyle = '#eceef0'; c.fillText(r[1], H * 0.7, yc); });
+    c.restore();
+  });
+  DEFS.cAFMF = () => at.add(260, 200, (c, W, H) => { c.fillStyle = '#0c0d0e'; c.beginPath(); c.roundRect ? c.roundRect(4, 4, W - 8, H - 8, 18) : c.rect(4, 4, W - 8, H - 8); c.fill(); c.fillStyle = '#e8e9ec'; c.fillRect(30, 90, 100, 22); c.font = `800 44px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('AF', 150, 62); c.fillText('MF', 150, 144); });
   arc('z2470', '70        50        35        28        24', 36.6, 3.2, 70, { color: '#e2e3e6', weight: 600, spacing: 6 });
   arc('i2470', 'A     22     16     11     8     5.6     4', 35.8, 2.8, 70, { color: '#e2e3e6', weight: 600, spacing: 5 });
   arc('lock2470', '▲ IRIS LOCK', 30, 2.8, 36, { color: '#e2e3e6', weight: 600, spacing: 3 });
@@ -520,7 +562,7 @@ function makeAtlas() {
     c.fillRect(W * 0.62, H * 0.38, 12, H * 0.24); c.fillText('MF', W * 0.6, H * 0.82);
   });
   DEFS.panel = () => at.add(1024, 334, (c, W, H) => {                                    // the white switch panel (text runs along the barrel)
-    c.fillStyle = '#e4e0d2'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 30) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#b8b3a2'; c.lineWidth = 5; c.stroke();
+    c.fillStyle = '#d3c9ae'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 30) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#a79d83'; c.lineWidth = 5; c.stroke();
     c.save(); c.translate(0, H); c.rotate(-Math.PI / 2);                            // x' runs along the barrel, y' around it
     const rows = [['AF  ❘  MF'], ['FULL TIME DMF', 'ON  ❘  OFF'], ['FULL  ❘  ∞-3m'], ['OSS', 'ON  ❘  OFF'], ['MODE', '1 2 3'], ['◂ IRIS LOCK']];
     rows.forEach((ln, k) => {
@@ -532,7 +574,7 @@ function makeAtlas() {
     c.restore();
   });
   DEFS.rode = () => at.text(512, 150, 'RØDE', { color: '#eceef0', weight: 800, spacing: 18 });
-  DEFS.kf3 = () => at.add(1024, 44, (c, W, H) => { c.fillStyle = '#c9cbd0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.62}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND2-ND32', W / 2, H * 0.52, 5, W * 0.97); });
+  DEFS.kf3 = () => at.add(1024, 44, (c, W, H) => { c.fillStyle = '#c9cbd0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.62}px ${FONT}`; spaced(c, 'True Color Variable ND2-32&CPL', W / 2, H * 0.52, 3, W * 0.97); });
   DEFS.lcdRx = () => at.add(512, 256, (c, W, H) => {                                    // the receiver's little screen
     c.fillStyle = '#06080a'; c.fillRect(0, 0, W, H); c.fillStyle = '#e6f1ff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.2}px "Courier New", monospace`;
     c.fillText('TX1', W * 0.06, H * 0.2); c.fillText('TX2', W * 0.06, H * 0.58);
@@ -589,109 +631,130 @@ function lensSpec(kind, L) {
       roundButton(sc, mk.wfront, 0, mk.wfront.y0 + 10.65, 8.4, MT.whiteB, MT.whiteB);
       sc.rbox(30, 16, 10, 2.5, MT.whiteB, I3, [0, 42, 43]); sc.rbox(30, 30, 9, 2.5, MT.whiteB, rotX(0.75), [0, 56, 52]);      // the tripod foot: neck, plate and knob
       sc.rbox(34, 62, 7, 2.5, MT.whiteB, I3, [0, 76, 62]);
+      { const hp = [{ r: 45.0, y: 0, f: 0.3, m: M.plastic }, { r: 45.4, y: 14, f: 0, m: M.plastic }, { r: 55.5, y: 54, f: 0.8, m: M.plastic }, { r: 54.5, y: 54, f: 0.4, m: M.felt }, { r: 44.3, y: 14, f: 0, m: M.felt }, { r: 44.3, y: 0, f: 0.3, m: M.felt }];
+        sc.lathe(hp, { seg: 128, pet: { y0: 36, amp: 0.3 } }, rotX(Math.PI), [0, 184, 0]); }                // the hood, reversed and seated over the focus ring
       const kp = new Prof(); kp.start(10.5, MT.whiteRib); kp.band(10.5, 6, MT.whiteRib, { cnt: 40, ft: 0.8, fb: 0.3 }); sc.lathe(kp.p, { seg: 48 }, rotZ(-Math.PI / 2), [15, 34, 48]);
     }]
   };
-  return {                                                                              // canon1635
-    flange: 31, flangeH: 2.6, rim: 44.3, rimIn: 40.8, depth: 15, dome: 9,
-    bands: [{ id: 'rear', r: 42.4, h: 24, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 0.8, r: 40.8 }, { id: 'zoom', r: 44.2, h: 38, m: M.rubber, cnt: 90 }, { g: 0.8, r: 41.5 }, { id: 'red', r: 44.4, h: 2.3, m: M.red, fb: 0.2, ft: 0.2 }, { g: 0.6, r: 41.5 }, { id: 'focus', r: 44.2, h: 14, m: M.rubberF, cnt: 130 }, { id: 'front', r: 44.3, h: 28, m: M.barrel, ft: 0.6 }],
-    labels: [{ on: 'front', y0: 10, y1: 15, a0: -22, a1: 22, rect: 'canon', mat: MT.decal }, { on: 'front', y0: 5.6, y1: 8, a0: -28, a1: 28, rect: 'canon4' }, { on: 'focus', y0: 3.2, y1: 6.8, a0: 12, a1: 132, rect: 'canon2' }, { on: 'focus', y0: 8.2, y1: 10.6, a0: -30, a1: 30, rect: 'canon3' }, { on: 'zoom', y0: 17, y1: 20, a0: -28, a1: 28, rect: 'scaleC' }]
+  return {                                                                              // canon1635, from the reference photo
+    flange: 31, flangeH: 2.6, rimIn: 40.6, depth: 14, dome: 9,
+    bands: [{ id: 'rear', r: 40.6, h: 14, m: M.barrel, fb: 0.9, ft: 0.4 }, { g: 0.8, r: 39.0 }, { id: 'zoom', r: 41.4, h: 16.5, m: M.rubber, cnt: 88 }, { g: 0.8, r: 39.4 },
+      { id: 'mid', r: 41.8, h: 24, m: M.barrel }, { g: 0.8, r: 40 }, { id: 'focus', r: 42.8, h: 26, m: M.rubberF, cnt: 100 },
+      { id: 'tband', r: 43.2, h: 7, m: M.barrel }, { id: 'red', r: 44.2, h: 3, m: M.red, fb: 0.3, ft: 0.3 }, { id: 'front', r: 44.3, h: 16, m: M.barrel, ft: 0.6 }],
+    labels: [
+      { on: 'tband', y0: 1.8, y1: 5.2, a0: -85, a1: 85, rect: 'c2' }, { on: 'mid', y0: 11, y1: 16, a0: 40, a1: 70, rect: 'c1635' },
+      { on: 'mid', y0: 6, y1: 18, a0: -22, a1: 22, rect: 'cWin', mat: MT.decal }, { on: 'mid', y0: 2, y1: 11.5, a0: 26, a1: 36, rect: 'cAFMF', mat: MT.decal },
+      { on: 'rear', y0: 5.2, y1: 8.6, a0: -28, a1: 28, rect: 'cScale' }, { on: 'rear', y0: 2.6, y1: 10.4, a0: -0.6, a1: 0.6, rect: 'white', mat: MT.decal }],
+    extra: [(sc, mk) => roundButton(sc, mk.rear, 28, mk.rear.y0 + 6, 1.7, MT.red, MT.red)]
   };
 }
 
-/* ---------- the Sony A7 III body ---------- */
+/* ---------- the Sony A7 III body (front and back, from the reference photos) ---------- */
 function buildBody(L) {
-  const sc = new Scene(), M = MT, bodyMat = n => (n[1] > 0.85 ? M.topplate : M.leather);
-  sc.rbox(127, 78, 43, 5, bodyMat, I3, [0, 0, -9.5]);                                       // main body
-  sc.rbox(29, 78, 62.7, 10, bodyMat, I3, [-49, 0, 0]);                                    // the grip
-  sc.rbox(56, 19, 38, 5.5, bodyMat, I3, [3, 45.5, -12]);                                    // the finder hump
-  sc.rbox(36, 13, 9, 4, M.rubber, I3, [3, 46, -34.2]);                                      // eyecup
-  sc.rbox(22, 1.6, 19, 0.6, M.metal, I3, [3, 55.8, -6]);                                    // hot shoe
-  [[-5, -4.2], [-1.7, -4.2], [1.7, -4.2], [5, -4.2]].forEach(([x]) => sc.rbox(1.2, 0.5, 4, 0.2, M.brushed, I3, [3 + x * 1.6, 56.7, -3]));
-  const dial = (x, y, z, r, h, cap, cnt, m) => {                                          // a knurled dial standing on the top plate
-    const p = new Prof(); p.start(r, m); p.band(r, h, m, { cnt, fb: 0.2, ft: 0.5 }); p.at(r - 1.0, h, cap, 0.3); p.at(r - 1.0, h - 0.6, cap, 0); p.at(0, h - 0.6, cap, 0);
-    sc.lathe(p.p, { seg: 72 }, I3, [x, y, z]);
-  };
-  const KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.36, fx: 1 };
-  dial(45, 39, -12, 10.5, 7.5, M.brushed, 64, KN);                                           // mode dial
-  dial(-30, 39, -12, 9, 5.2, M.brushed, 56, KN);                                              // exposure dial
-  { const p = new Prof(); p.start(6.4, M.metal); p.band(6.4, 1.6, M.metal, { ft: 0.3 }); p.at(5.0, 1.6, M.plastic, 0.2); p.at(4.7, 3.8, M.plastic, 1.6); p.at(0, 4.2, M.plastic); sc.lathe(p.p, { seg: 48 }, I3, [-48, 39, 12]); }   // shutter button
-  { const p = new Prof(); p.start(2.4, M.red); p.band(2.4, 1.2, M.red, { ft: 0.5 }); sc.lathe(p.p, { seg: 24 }, I3, [-54, 39, -6]); }                                                                   // movie button
-  sc.rbox(4.2, 9.5, 10, 1.1, M.brushed, I3, [65, 24, -10]); sc.rbox(4.2, 9.5, 10, 1.1, M.brushed, I3, [-64.6, 24, -10]);   // strap lugs
-  // the lens mount (axis pointing forward): a silver ring, a dark throat, the sensor
-  sc.lathe([{ r: 31.0, y: -4, f: 0, m: M.brushed }, { r: 31.0, y: 3.4, f: 0.6, m: M.brushed }, { r: 25.2, y: 3.4, f: 0.5, m: M.void }, { r: 25.2, y: -6, f: 0, m: M.void }, { r: 0, y: -6, f: 0, m: M.void }], { seg: 96 }, rotX(Math.PI / 2), [0, 1, 12.0]);
-  sc.rbox(40, 28, 0.5, 0.6, M.anod, I3, [0, 1, 7.2]);                                       // the sensor frame
-  sc.rbox(35.8, 23.9, 0.6, 0.2, M.glass, I3, [0, 1, 7.6]);                                   // the sensor, with its colourful sheen
-  [[-22, 12], [22, 12], [0, -23.5]].forEach(([x, y]) => sc.rbox(5, 4.5, 2, 0.5, M.brushed, I3, [x, y + 1, 14.3]));   // bayonet tabs
-  { const p = new Prof(); p.start(3.6, M.metal); p.band(3.6, 2.0, M.brushed, { ft: 0.7 }); sc.lathe(p.p, { seg: 32 }, rotX(Math.PI / 2), [38.5, 11, 12]); }      // lens release
-  { const p = new Prof(); p.start(1.6, M.plastic); p.band(1.6, 0.6, MTW, { ft: 0.3 }); sc.lathe(p.p, { seg: 16 }, rotX(Math.PI / 2), [-26, 27, 12]); }
-  sc.decalQuad(26, 6.2, L.sonyTxt, MT.decalM, I3, [3, 45.2, 7.06]);                           // SONY on the finder hump
-  // the back: the screen and its bezel, the control wheel, joystick and buttons
-  sc.rbox(79, 55, 2.4, 2.2, n => (n[2] < -0.7 ? M.screen : M.plastic), I3, [14, 3.5, -32]);
-  { const p = new Prof(); p.start(15.5, KN); p.band(15.5, 3.2, KN, { cnt: 90, fb: 0.4, ft: 0.8 }); p.at(11, 3.2, M.plastic, 0.4); p.at(11, 2.4, M.plastic); p.at(0, 2.4, M.plastic); sc.lathe(p.p, { seg: 72 }, rotX(-Math.PI / 2), [-40, 12, -31.5]); }
-  { const p = new Prof(); p.start(7.6, M.brushed); p.band(7.6, 3.6, M.brushed, { ft: 1.2 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-40, 12, -31.5]); }
-  { const p = new Prof(); p.start(4.4, KN); p.band(4.4, 4.2, KN, { cnt: 24, fb: 0.2, ft: 1.4 }); sc.lathe(p.p, { seg: 36 }, rotX(-Math.PI / 2), [-30, -9, -31.5]); }                  // joystick
-  [[-49, -17, 3.6], [-36, -20, 3.6], [-55, -4, 3.2], [-52, 29, 3.4]].forEach(([x, y, r]) => { const p = new Prof(); p.start(r, M.plastic); p.band(r, 2.2, M.plastic, { ft: 0.8 }); sc.lathe(p.p, { seg: 28 }, rotX(-Math.PI / 2), [x, y, -31.5]); });
-  sc.rbox(20, 6, 4.2, 2.5, M.rubber, I3, [-45, 33, -32.5]);                                  // thumb rest
+  const sc = new Scene(), M = MT, blk = M.leather, KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.4, fx: 1 }, R180 = rotY(Math.PI);
+  const MX = 13, MY = 3.6, MZ = 12;                                                        // the lens mount's centre, and the front face of the body
+  sc.rbox(127, 73, 43, 5, n => (n[1] > 0.85 ? M.topplate : blk), I3, [0, 0, -9.5]);           // main body
+  sc.rbox(36.5, 73, 62.7, 8, blk, I3, [-45.4, 0, 0]);                                         // the grip
+  sc.rbox(48.6, 10.5, 38, 2.5, blk, I3, [13.2, 41.5, -12]); sc.rbox(37, 8.6, 34, 2.5, blk, I3, [13.2, 51, -12]);   // the finder hump
+  sc.rbox(25.7, 4.3, 19, 0.8, M.plastic, I3, [14.6, 57.5, -8]); sc.rbox(18, 0.5, 12, 0.2, M.brushed, I3, [14.6, 59.7, -8]);   // hot shoe
+  sc.decalQuad(26, 5.6, L.cSony, MT.decal, I3, [12.9, 48.2, 5.06]);                          // SONY on the finder
+  const dial = (x, y, z, r, h, cnt, rm) => { const p = new Prof(); p.start(r, rm); p.band(r, h, rm, { cnt, fb: 0.2, ft: 0.5 }); p.at(r - 1.0, h, M.plastic, 0.3); p.at(0, h, M.plastic); sc.lathe(p.p, { seg: 72 }, I3, [x, y, z]); };
+  dial(-21.1, 36.5, -8, 9.8, 8.1, 64, KN); dial(-54, 36.5, -14, 8.4, 4.6, 56, KN);               // mode dial, exposure dial
+  { const p = new Prof(); p.start(8.2, M.plastic); p.band(8.2, 2.6, M.plastic, { ft: 0.8 }); p.band(5.6, 2.2, M.plastic, { ft: 1.1 }); p.at(0, p.y, M.brushed); sc.lathe(p.p, { seg: 48 }, I3, [-41.8, 36.5, 18]); }   // shutter button
+  { const p = new Prof(); p.start(6.8, KN); p.band(6.8, 17.9, KN, { cnt: 56, fb: 0.3, ft: 0.3 }); sc.lathe(p.p, { seg: 40 }, rotZ(-Math.PI / 2), [-53.3, 22.7, 26]); }   // front command dial
+  { const p = new Prof(); p.start(2.7, M.brushed); p.band(2.7, 0.9, M.brushed, { ft: 0.3 }); p.at(1.7, 0.9, M.glass, 0.2); sc.lathe(p.p, { seg: 24 }, rotX(Math.PI / 2), [-20.4, 32.9, MZ]); }    // AF lamp
+  [-1, 1].forEach(k => sc.rbox(7, 8, 2.2, 1.1, M.brushed, I3, [k * 66.8, 31.8, -4]));       // strap eyelets
+  // the lens mount: orange rim, silver ring with six screws, the dark throat, the sensor with its colour sheen, contacts
+  sc.lathe([{ r: 29.8, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 1.0, f: 0.3, m: M.orangeR }, { r: 29.8, y: 1.0, f: 0, m: M.orangeR }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ - 0.2]);
+  sc.lathe([{ r: 30.7, y: 0, f: 0, m: M.brushed }, { r: 30.7, y: 3.4, f: 0.6, m: M.brushed }, { r: 24.3, y: 3.4, f: 0.5, m: M.brushed }, { r: 24.3, y: -18, f: 0, m: M.void }, { r: 0, y: -18, f: 0, m: M.void }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ]);
+  sc.rbox(43, 31, 0.6, 0.5, M.void, I3, [MX, MY, MZ + 3.4 - 18 + 0.4]);
+  sc.decalQuad(36.8, 25, L.sens, MT.decalG, I3, [MX, MY, MZ + 3.4 - 18 + 0.74]);
+  [[26.8, 0], [-26.8, 0], [18.9, 18.9], [-18.9, 18.9], [18.9, -18.9], [-18.9, -18.9]].forEach(([dx, dy]) => {                  // six screws
+    const p = new Prof(); p.start(1.9, M.metal); p.band(1.9, 0.5, M.metal, { ft: 0.25 }); sc.lathe(p.p, { seg: 20 }, rotX(Math.PI / 2), [MX + dx, MY + dy, MZ + 3.4]);
+    sc.rbox(3.0, 0.45, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]); sc.rbox(0.45, 3.0, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]);
+  });
+  { const p = new Prof(); p.start(1.0, M.snow); p.band(1.0, 0.4, M.snow, { ft: 0.2 }); sc.lathe(p.p, { seg: 16 }, rotX(Math.PI / 2), [MX + 15.6, MY + 21.8, MZ + 3.4]); }   // the white index dot
+  sc.decalQuad(15, 3.8, L.cEmount, MT.decal, I3, [MX, MY + 27.4, MZ + 3.46]);                                                      // "E-mount"
+  for (let k = 0; k < 10; k++) { const a = (-38 + k * 76 / 9) * D2R; sc.rbox(1.3, 1.3, 0.8, 0.3, M.gold, I3, [MX + 22.8 * Math.sin(a), MY - 22.8 * Math.cos(a), MZ + 3.4 - 2.2]); }   // gold contacts
+  [[-15.5, 16, 0.8], [15, 9, -0.9], [0, -24, 0]].forEach(([dx, dy, ro]) => sc.rbox(10, 3, 1.4, 0.6, M.brushed, rotZ(ro), [MX + dx, MY + dy, MZ + 3.4 - 1.4]));   // bayonet lugs
+  sc.rbox(11, 8, 2.6, 2.4, M.plastic, rotZ(0.75), [-16.8, -15.3, MZ + 1.3]);                                             // lens release button
+  sc.decalQuad(9, 10, L.cAlpha, MT.decal, I3, [49.3, 28.6, MZ + 0.06]); sc.decalQuad(10.4, 5, L.c7, MT.decal, I3, [49, 21.4, MZ + 0.06]);   // α and "7 III"
+  // ---- the back
+  const Z = -31, btn = (x, y, r, m, h) => { const p = new Prof(); p.start(r, m); p.band(r, h || 1.8, m, { ft: 0.7 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [x, y, Z - 0.5]); };
+  const lbl = (name, w, h, x, y, zz) => sc.decalQuad(w, h, L[name], MT.decal, R180, [x, y, zz === undefined ? Z - 2.4 : zz]);
+  sc.rbox(78.5, 55, 2.4, 2.2, M.plastic, I3, [17.9, -5.2, Z - 1.2]); sc.rbox(62, 46, 0.5, 0.6, M.screen, I3, [17.9, -5.2, Z - 2.65]);   // screen
+  lbl('rSony', 12, 3.2, 17.9, -30.4, Z - 2.46); lbl('rAlpha7', 11, 3.6, 51.4, 33.4, Z - 0.06);
+  sc.rbox(46, 24, 10, 5, M.rubber, I3, [11.5, 44, Z - 4.4]); sc.rbox(28, 15, 0.6, 2, M.screen, I3, [11.5, 44.5, Z - 9.5]); sc.decalQuad(26, 13, L.vf, MT.decalG, R180, [11.5, 44.5, Z - 9.84]);   // eyecup and finder
+  sc.rbox(19, 56, 2.5, 4, blk, I3, [-49.5, -5, Z - 1.2]);                                       // the rear thumb grip
+  btn(40.4 - 0, 28, 0.01, M.plastic); sc.rbox(10, 4.6, 2.2, 2, M.plastic, I3, [40.4, 28, Z - 1.1]); lbl('rMenu', 7.5, 3, 40.4, 28, Z - 2.24);
+  [[52.5, 28, 3.3, 'rC3', 5, 3], [-26.6, 28, 3.5, 'rAfon', 6, 2.6], [-50, 28, 3.5, 'rAel', 5.5, 3], [-29.4, 2.5, 3.9, 'rFn', 4.4, 3]].forEach(([x, y, r, nm, w, h]) => { btn(x, y, r, M.plastic, 2); lbl(nm, w, h, x, y, Z - 2.55); });
+  btn(-13.3, 30, 3.1, M.plastic, 2); btn(-13.3, 30, 1.5, M.red, 2.6);                             // the record button
+  { const p = new Prof(); p.start(5.2, KN); p.band(5.2, 2.2, KN, { cnt: 30, fb: 0.2, ft: 0.8 }); p.at(3.6, 2.2, M.plastic, 0.3); p.at(0, 1.8, M.plastic); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-30, 14.7, Z - 0.5]); }   // multi-selector
+  { const p = new Prof(); p.start(9.8, KN); p.band(9.8, 2.6, KN, { cnt: 42, fb: 0.3, ft: 0.7 }); p.at(6.6, 2.6, M.plastic, 0.4); p.at(6.6, 2.1, M.plastic); p.at(0, 2.1, M.plastic); sc.lathe(p.p, { seg: 64 }, rotX(-Math.PI / 2), [-33.8, -13, Z - 0.5]); }
+  { const p = new Prof(); p.start(5.4, M.brushed); p.band(5.4, 3.0, M.brushed, { ft: 1.1 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-33.8, -13, Z - 0.5]); }
+  lbl('rDisp', 7, 2.4, -33.8, -1.5, Z - 2.1); lbl('rC4', 5, 3.2, -44.5, -24.9, Z - 2.1);
+  btn(-29.4, -29.8, 4.2, M.plastic, 2); sc.decalQuad(5, 5, L.iPlay, MT.decal, R180, [-29.4, -29.8, Z - 2.55]); btn(-41.6, -29.8, 4.2, M.plastic, 2); sc.decalQuad(5, 5, L.iTrash, MT.decal, R180, [-41.6, -29.8, Z - 2.55]);
   return sc;
 }
 
-/* ---------- the Metabones adapter ---------- */
+/* ---------- the Metabones adapter (from the reference photo) ---------- */
 function buildAdapter(L) {
-  const sc = new Scene(), M = MT, p = new Prof();
-  p.start(30.6, M.brushed); p.band(30.6, 3.4, M.brushed, { ft: 0.4 }); p.band(33.6, 16.6, M.anod, { fb: 0.8, ft: 0.8 }); p.band(33.0, 0.8, M.felt, { fb: 0.1, ft: 0.1 }); p.band(32.6, 5.2, M.brushed, { fb: 0.4, ft: 0.5 });
-  const top = p.y; p.at(28.6, top, M.brushed, 0.5); p.at(28.6, top - 4.0, M.felt); p.at(0, top - 4.0, M.felt);
+  const sc = new Scene(), M = MT, p = new Prof(), R = 33.4;
+  p.start(31.2, M.brushed); p.band(31.2, 3.0, M.brushed, { ft: 0.3 });                              // the camera-side flange
+  p.band(R - 0.4, 5.0, M.rodeBlk, { fb: 0.5, ft: 0.4 }); p.band(R, 14.2, M.rubberF, { cnt: 230, fb: 0.5, ft: 0.4 });   // smooth band, then the finely ribbed ring
+  p.band(R + 0.2, 3.8, M.brushed, { fb: 0.4, ft: 0.5 });                                             // the silver lens-side ring
+  const top = p.y; p.at(24.4, top, M.brushed, 0.5); p.at(24.4, top - 9, M.void); p.at(0, top - 9, M.void);
   sc.lathe(p.p, { seg: 128 });
-  { const dp = new Prof(); dp.start(1.4, M.red); dp.band(1.4, 0.5, M.red, { ft: 0.2 }); sc.lathe(dp.p, { seg: 24 }, I3, [0, top - 0.3, 30.7]); }     // the red alignment dot
-  const rr = 33.6, yy = 3.4 + 8.3;
-  sc.decalArc(rr, yy - 2.4, yy + 2.4, -35, 35, L.meta, MT.decal);
-  sc.decalArc(rr, yy - 6.8, yy - 3.8, -28, 28, L.meta2, MT.decal);
-  sc.decalArc(rr, yy - 6.8, yy - 3.8, 128, 172, L.meta3, MT.decal);
-  { const a = 62 * D2R; sc.rbox(8.4, 5, 7.6, 1.3, M.brushed, rotY(a), [Math.sin(a) * 35.0, 3.4 + 12, Math.cos(a) * 35.0]); }   // the lens release button
+  for (let k = 0; k < 6; k++) { const a = (20 + k * 60) * D2R, x = Math.sin(a) * 29, z = Math.cos(a) * 29;                   // six screws
+    const sp = new Prof(); sp.start(1.8, M.metal); sp.band(1.8, 0.45, M.metal, { ft: 0.2 }); sc.lathe(sp.p, { seg: 18 }, I3, [x, top - 0.05, z]);
+    sc.rbox(3.0, 0.4, 0.3, 0.1, M.void, rotY(a), [x, top + 0.42, z]); sc.rbox(0.3, 0.4, 3.0, 0.1, M.void, rotY(a), [x, top + 0.42, z]); }
+  { const a = -22 * D2R, dp = new Prof(); dp.start(1.3, M.red); dp.band(1.3, 0.4, M.red, { ft: 0.2 }); sc.lathe(dp.p, { seg: 20 }, I3, [Math.sin(a) * 26.8, top - 0.05, Math.cos(a) * 26.8]); }   // red dot
+  for (let k = 0; k < 8; k++) { const a = (180 + (-30 + k * 60 / 7)) * D2R; sc.rbox(1.3, 0.8, 1.3, 0.3, M.gold, rotY(a), [Math.sin(a) * 22.6, top - 7.5, Math.cos(a) * 22.6]); }   // gold contacts
+  { const pp = new Prof(); pp.start(1.4, M.metal); pp.band(1.4, 2.0, M.metal, { ft: 0.5 }); sc.lathe(pp.p, { seg: 16 }, rotZ(-Math.PI / 2), [R + 0.2, 3.0 + 5 + 8, 0]); }   // the lock pin
+  sc.rbox(32, 21, 9, 1.4, M.rodeBlk, I3, [0, 3 + 9, -(R + 3.6)]);                                   // the tripod foot
+  sc.decalQuad(24, 5.6, L.mbFoot, MT.decal, rotY(Math.PI), [0, 3 + 9, -(R + 8.12)]);
+  sc.decalArc(R + 0.02, 3.0 + 5 + 8.2, 3.0 + 5 + 11.4, 20, 72, L.mbRing, MT.decal);
+  sc.decalArc(R + 0.02, 3.0 + 5 + 1.2, 3.0 + 5 + 4.0, -18, 18, L.mbBrand, MT.decal);
   return sc;
 }
 
-/* ---------- the K&F Concept variable ND filter ---------- */
+/* ---------- the K&F Concept True Color variable ND + CPL filter (from the reference photo) ---------- */
 function buildND(L) {
   const sc = new Scene(), M = MT, KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.36, fx: 1 }, X = rotX(Math.PI / 2);
-  // the outer frame: a knurled grip ring, a silver edge, the inner wall
   const fr = new Prof(); fr.p.push({ r: 36.0, y: -3.5, f: 0, m: M.anod }); fr.p.push({ r: 41.8, y: -3.5, f: 0.7, m: KN, cnt: 190 }); fr.p.push({ r: 41.8, y: 2.0, f: 0.7, m: KN, cnt: 190 }); fr.p.push({ r: 40.6, y: 2.0, f: 0.3, m: M.anod });
-  fr.p.push({ r: 40.6, y: 3.4, f: 0.5, m: M.anod }); fr.p.push({ r: 36.8, y: 3.4, f: 0.3, m: M.brushed }); fr.p.push({ r: 36.8, y: 3.0, f: 0, m: M.brushed }); fr.p.push({ r: 36.2, y: 3.0, f: 0, m: M.anod }); fr.p.push({ r: 36.2, y: -3.5, f: 0, m: M.anod });
+  fr.p.push({ r: 40.6, y: 3.4, f: 0.5, m: M.anod }); fr.p.push({ r: 36.8, y: 3.4, f: 0.3, m: M.rodeBlk }); fr.p.push({ r: 36.8, y: 3.0, f: 0, m: M.rodeBlk }); fr.p.push({ r: 36.2, y: 3.0, f: 0, m: M.anod }); fr.p.push({ r: 36.2, y: -3.5, f: 0, m: M.anod });
   sc.lathe(fr.p, { seg: 144 }, X);
   const gl = (y, up) => { const pts = up ? [{ r: 36.4, y, f: 0, m: M.glassND }, { r: 0, y, f: 0, m: M.glassND }] : [{ r: 0, y, f: 0, m: M.glassND }, { r: 36.4, y, f: 0, m: M.glassND }]; sc.lathe(pts, { seg: 96 }, X); };
   gl(1.4, true); gl(-1.4, false);
-  // printed on the front ring (the top of the ring reads the right way up)
-  sc.decalDisc(38.3, 40.4, 3.4 - 0.0, 158, 202, 1, L.kf, MT.decal, X);
-  sc.decalDisc(37.0, 38.2, 3.4, 150, 210, 1, L.ticks, MT.decal, X);
-  sc.decalDisc(38.5, 40.2, 3.4, 215, 330, 1, L.kf3, MT.decal, X);
-  // the dark-chrome tab on the outer ring: the lever that turns the filter from ND2 to ND32
-  const a = 0.95; sc.rbox(10, 7.6, 6.0, 1.6, M.dchrome, rotZ(-a), [Math.sin(a) * 45.4, Math.cos(a) * 45.4, -0.6]);
-  sc.rbox(7, 1.0, 6.3, 0.3, M.void, rotZ(-a), [Math.sin(a) * 47.0, Math.cos(a) * 47.0, -0.6]);
+  sc.decalDisc(37.6, 40.2, 3.4, 40, 150, 1, L.kf3, MT.decal, X);                                  // "True Color Variable ND2-32&CPL"
+  [0.95, 0.95 + Math.PI].forEach(a => {                                                          // the two orange tabs
+    sc.rbox(13, 7.4, 6.0, 1.8, M.dchrome, rotZ(-a), [Math.sin(a) * 45.4, Math.cos(a) * 45.4, -0.6]);
+    sc.rbox(6, 1.0, 6.3, 0.3, M.void, rotZ(-a), [Math.sin(a) * 47.2, Math.cos(a) * 47.2, -0.6]);
+    const sp = new Prof(); sp.start(1.3, M.metal); sp.band(1.3, 0.5, M.metal, { ft: 0.2 }); sc.lathe(sp.p, { seg: 16 }, rotX(Math.PI / 2), [Math.sin(a) * 44.2, Math.cos(a) * 44.2, 2.4]);
+  });
   return sc;
 }
 
-/* ---------- the RØDE Wireless GO II: two transmitters with furry wind screens, and the receiver ---------- */
+/* ---------- the RØDE Wireless GO II: two transmitters with furry wind screens, and the receiver (from the reference photo) ---------- */
 function buildMic(L) {
-  const sc = new Scene(), M = MT, blk = M.rodeBlk, lcdM = Object.assign({}, MT.decal, { e: 1, r: 0.12 });
-  const unit = (x, z, ang, rx) => {
+  const sc = new Scene(), M = MT, blk = M.rodeBlk;
+  const unit = (x, z, ang, rx, led) => {
     const R = rotY(ang), F = mmul(R, rotX(Math.PI / 2)), P = (a, b, c) => { const v = mv(R, [a, b, c]); return [x + v[0], v[1], z + v[2]]; };
-    sc.rbox(44, 46, 18, 2.2, blk, R, P(0, 0, 0));
-    sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11));                                           // the clip on the back
-    sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));
-    sc.rbox(1.8, 6, 5, 0.6, M.brushed, R, P(22.4, 8, 0));                                      // a side button
-    sc.decalQuad(19, 5.6, L.rode, MT.decalM, R, P(0, -14, 9.06));
-    { const p = new Prof(); p.start(1.3, M.led); p.band(1.3, 0.5, M.led, { ft: 0.4 }); sc.lathe(p.p, { seg: 16 }, F, P(-14, -8, 8.8)); }   // status LED
+    sc.rbox(44.5, 45, 18.5, 3.0, blk, R, P(0, 0, 0));
+    sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11)); sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));         // the clip on the back
+    { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 0, 22.2, 4)); }   // the round power button, on the top edge
+    { const lp = new Prof(); lp.start(1.5, led); lp.band(1.5, 0.4, led, { ft: 0.2 }); sc.lathe(lp.p, { seg: 16 }, rotX(0) && mmul(R, I3), P(-17, 22.3, 4)); }   // a status light (blinks)
+    sc.decalQuad(22, 7, L.rRode, MT.decal, R, P(0, rx ? 6 : 5, 9.31));
+    sc.decalQuad(24, 2.8, L.rWgo, MT.decal, R, P(0, rx ? -1 : -14, 9.31));
+    { const gp = new Prof(); gp.start(1.5, M.gold); gp.band(1.5, 0.4, M.gold, { ft: 0.2 }); sc.lathe(gp.p, { seg: 16 }, F, P(0, rx ? 0.5 : -5, 9.25)); }   // the gold dot
     if (rx) {
-      sc.rbox(34, 19, 1, 1.6, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, 9, 9.2));
-      sc.decalQuad(30, 15, L.lcdRx, lcdM, R, P(0, 9, 9.78));
-      sc.rbox(8, 3, 1.4, 0.7, M.brushed, R, P(-9, -6, 9.2)); sc.rbox(8, 3, 1.4, 0.7, M.brushed, R, P(9, -6, 9.2));
-      const cab = []; for (let k = 0; k <= 30; k++) { const t = k / 30, q = P(-22 - 26 * t, -16 - 6 * t + Math.sin(t * 7) * 3, 4 + 10 * Math.sin(t * Math.PI)); cab.push(q); }
-      sc.tube(cab, 1.1, M.rubber, 10);
+      sc.rbox(30, 18, 0.8, 1.6, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -14, 9.4)); sc.decalQuad(27, 16, L.rxScr, MT.decal, R, P(0, -14, 13));
+      sc.rbox(1.2, 5, 3, 0.6, M.void, R, P(-22.3, -2, 0));                                                     // the mic input
     } else {
-      sc.fur([0, 0, 0], [12.5, 9.5, 7.4], 3.0, 14, R, P(0, 23 + 1.6, 0.5));                    // a furry wind screen sitting on top of the capsule
+      sc.fur([0, 0, 0], [12.5, 9.5, 7.4], 3.0, 14, R, P(0, 22.5 + 1.6, 0.5));                                      // a furry wind screen sitting on top of the capsule
     }
   };
-  unit(-34, 16, 0.32, false); unit(34, 16, -0.32, false); unit(0, -22, 0, true);
+  unit(-36, -10, 0.12, false, M.ledB); unit(36, -10, -0.12, false, M.ledB2); unit(0, 14, 0, true, M.ledB3);
   return sc;
 }
 
