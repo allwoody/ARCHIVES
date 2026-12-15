@@ -12,8 +12,8 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const MT = {
   plastic:  { c: [0.150, 0.153, 0.165], m: 0,   r: 0.40, fx: 0 },
   barrel:   { c: [0.125, 0.128, 0.140], m: 0,   r: 0.44, fx: 7 },
-  whiteB:   { c: [0.80, 0.80, 0.77],    m: 0,   r: 0.42, fx: 7 },
-  orange:   { c: [0.95, 0.36, 0.05],    m: 0,   r: 0.38, fx: 0 },
+  whiteB:   { c: [0.80, 0.755, 0.64],   m: 0,   r: 0.46, fx: 7 },
+  dchrome:  { c: [0.36, 0.37, 0.40],    m: 1,   r: 0.2,  fx: 0 },
   rodeBlk:  { c: [0.062, 0.064, 0.070], m: 0,   r: 0.46, fx: 7 },
   fur:      { c: [0.20, 0.20, 0.215],   m: 0,   r: 0.95, fx: 8 },
   rubber:   { c: [0.070, 0.070, 0.078], m: 0,   r: 0.72, fx: 1 },
@@ -179,6 +179,22 @@ Scene.prototype.decalQuad = function (w, h, rect, mat, M, t) {                  
   mesh.i.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
 };
+Scene.prototype.fur = function (c, rad, len, layers, M, t) {          // a furry ellipsoid: a dark core plus shells of hair
+  const mesh = this.m, from = mesh.v.length / 16, SEG = 56, RNG = 32;
+  for (let l = 0; l < layers; l++) {
+    const tt = l / (layers - 1), base = mesh.v.length / 16;
+    for (let i = 0; i <= RNG; i++) {
+      const ph = Math.PI * i / RNG;
+      for (let j = 0; j <= SEG; j++) {
+        const th = TAU * j / SEG, d = [Math.sin(ph) * Math.sin(th), Math.cos(ph), Math.sin(ph) * Math.cos(th)];
+        const n = nrm([d[0] / rad[0], d[1] / rad[1], d[2] / rad[2]]);
+        mesh.vert([d[0] * rad[0] + n[0] * len * tt, d[1] * rad[1] + n[1] * len * tt, d[2] * rad[2] + n[2] * len * tt], n, { c: d, m: 0, r: 0.85, fx: 9 }, tt, 0);
+      }
+    }
+    for (let i = 0; i < RNG; i++) for (let j = 0; j < SEG; j++) { const a = base + i * (SEG + 1) + j, b = a + SEG + 1; mesh.i.push(a, b, a + 1, a + 1, b, b + 1); }
+  }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
 Scene.prototype.bounds = function () {
   let ymin = 1e9, ymax = -1e9, rad = 0, v = this.m.v;
   for (let k = 0; k < v.length; k += 16) { ymin = Math.min(ymin, v[k + 1]); ymax = Math.max(ymax, v[k + 1]); rad = Math.max(rad, Math.hypot(v[k], v[k + 2])); }
@@ -212,11 +228,12 @@ Atlas.prototype.text = function (w, h, str, o) {
 /* ---------- the renderer ---------- */
 const VS = `#version 300 es
 in vec3 aPos; in vec3 aNrm; in vec3 aCol; in vec3 aMat; in vec2 aUV; in vec2 aFx;
-uniform float uAng, uTilt, uD, uF, uAsp, uCy;
+uniform float uAng, uTilt, uD, uF, uAsp, uCy, uRoll;
 out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vM; out vec2 vUV; out vec2 vFx; out vec3 vL;
 void main() {
   float ca = cos(uAng), sa = sin(uAng);
-  mat3 R = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
+  float cr = cos(uRoll), sr = sin(uRoll);
+  mat3 R = mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0) * mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
   vec3 w = R * (aPos - vec3(0.0, uCy, 0.0));
   vW = w; vN = R * aNrm; vC = aCol; vM = aMat; vUV = aUV; vFx = aFx; vL = aPos;
   float ct = cos(uTilt), st = sin(uTilt);
@@ -277,16 +294,26 @@ void main() {
   if (fx > 0.5 && fx < 1.5) {                                       // ribbed rubber: ridges around the ring
     float ph = vUV.x * cnt, fw = fwidth(ph), h = 0.5 + 0.5 * sin(ph * 6.2831853);
     float fade = 1.0 - smoothstep(0.09, 0.3, fw);
-    N = bump(N, vW, h, 0.55 * fade); ao = mix(0.86, mix(0.55, 1.0, h), fade); rough = mix(rough, 0.45, h * fade * 0.5);
+    N = bump(N, vW, h, 1.1 * fade); ao = mix(0.86, mix(0.55, 1.0, h), fade); rough = mix(rough, 0.45, h * fade * 0.5);
   } else if (fx > 2.5 && fx < 3.5) {                                // leatherette: fine pebbling
-    float fw = length(fwidth(vL)), k = 1.0 - smoothstep(0.25, 0.9, fw);
+    float fw = length(fwidth(vL)), k = 1.0 - smoothstep(0.4, 1.4, fw);
     float h = vnoise(vL * 2.2) * 0.65 + vnoise(vL * 4.6) * 0.35;
-    N = bump(N, vW, h, 0.16 * k); ao = mix(0.9, mix(0.8, 1.0, h), k);
+    N = bump(N, vW, h, 0.4 * k); ao = mix(0.9, mix(0.75, 1.0, h), k);
   } else if (fx > 6.5 && fx < 7.5) {                                // bead-blasted / satin finish
-    float h = vnoise(vL * 5.0); rough = clamp(rough + (h - 0.5) * 0.10, 0.05, 1.0);
-  } else if (fx > 7.5) {                                            // a furry wind screen
+    float h = vnoise(vL * 2.6) * 0.75 + vnoise(vL * 6.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
+    N = bump(N, vW, h, 0.2 * k); rough = clamp(rough + (h - 0.5) * 0.16, 0.05, 1.0); ao = mix(1.0, mix(0.88, 1.0, h), k);
+  } else if (fx < 0.5) {                                            // moulded plastic: a fine grain
+    float h = vnoise(vL * 3.0) * 0.75 + vnoise(vL * 7.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
+    N = bump(N, vW, h, 0.14 * k); rough = clamp(rough + (h - 0.5) * 0.14, 0.05, 1.0);
+  } else if (fx > 7.5 && fx < 8.5) {                                            // a furry wind screen
     float h = vnoise(vL * 2.6) * 0.55 + vnoise(vL * 7.0) * 0.45;
     N = bump(N, vW, h, 0.7); albedo *= 0.55 + 0.9 * h; ao = mix(0.7, 1.0, h);
+  }
+  if (fx > 8.5) {                                                   // fur: strands standing out of the surface, shell by shell
+    float t = vUV.x; vec3 p = vC * 26.0, id = floor(p), f = fract(p) - 0.5;
+    if (t > 0.001) { if (hash(id + 2.0) < t * 0.9 || length(f) > 0.4 * (1.0 - 0.75 * t)) discard; }
+    albedo = mix(vec3(0.012), vec3(0.20, 0.20, 0.215), t) * (0.7 + 0.6 * hash(id + 5.0));
+    ao = mix(0.22, 1.0, t); rough = 0.85;
   }
   float grime = 0.0, dust = 0.0;                                    // handling: smudges, a few fingerprints and specks of dust
   if (fx < 3.5 || fx > 4.5) {
@@ -299,11 +326,12 @@ void main() {
     float print = step(0.70, hash(cid + 7.3)) * smoothstep(0.34, 0.14, d);
     float ridges = 0.5 + 0.5 * sin(d * 85.0 + vnoise(vL * 0.35) * 5.0);
     float kf = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
-    grime = clamp(smudge * 0.55 + print * (0.5 + 0.5 * ridges), 0.0, 1.0) * mix(0.6, 1.0, kf);
+    grime = clamp(smudge * 0.8 + print * (0.7 + 0.5 * ridges), 0.0, 1.0) * mix(0.6, 1.0, kf);
+    N = bump(N, vW, ridges * print, 0.3 * kf);
     float dk = 1.0 - smoothstep(0.25, 0.7, length(fwidth(vL)) * 2.5);
     dust = step(0.9935, hash(floor(vL * 2.6) + vec3(5.0))) * dk;
-    rough = clamp(rough + grime * 0.26, 0.02, 1.0);
-    albedo += dust * 0.16;
+    rough = clamp(rough + grime * 0.42, 0.02, 1.0);
+    albedo += dust * 0.14;
   }
   if (fx > 3.5 && fx < 4.5) {                                       // a printed label
     vec4 t = texture(uAtlas, vUV); if (t.a < 0.02) discard;
@@ -327,7 +355,7 @@ void main() {
     spec = env(R, 0.05) * (0.07 + 0.93 * fr) * 1.05 + env(R, 0.05) * 0.06; diff = albedo * 0.8;
   } else {
     spec = env(R, rough) * F * (1.0 + (1.0 - metal) * 0.3);
-    if (fx > 7.5) spec += pow(1.0 - NV, 2.5) * albedo * 0.9;
+    if (fx > 8.5) spec += pow(1.0 - NV, 2.2) * vec3(0.5, 0.5, 0.55) * 0.55;
     diff = albedo * (1.0 - metal) * irradiance(N) * ao * (1.0 - F0.r * 0.6) * 1.25;
     spec *= mix(0.55, 1.0, ao);
   }
@@ -345,7 +373,7 @@ function Renderer(canvas, scene, atlasCanvas) {
   const pr = gl.createProgram(); gl.attachShader(pr, compile(gl, gl.VERTEX_SHADER, VS)); gl.attachShader(pr, compile(gl, gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
   this.pr = pr; gl.useProgram(pr);
-  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
+  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), roll: U('uRoll'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
   const mk = (mesh) => {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
@@ -361,7 +389,7 @@ function Renderer(canvas, scene, atlasCanvas) {
   const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.u.atlas, 0);
   const b = scene.bounds(); this.cy = (b.ymin + b.ymax) / 2; this.hy = (b.ymax - b.ymin) / 2; this.rad = b.rad;
-  this.tilt = 11 * D2R; this.fov = 26 * D2R;
+  this.tilt = 11 * D2R; this.fov = 26 * D2R; this.roll = -15 * D2R; this.ref = null;
 }
 Renderer.prototype.resize = function () {
   const c = this.canvas, dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(c.clientWidth * dpr)), h = Math.max(2, Math.round(c.clientHeight * dpr));
@@ -371,12 +399,14 @@ Renderer.prototype.resize = function () {
 Renderer.prototype.draw = function (ang) {
   const gl = this.gl, c = this.canvas; if (!this.asp) this.resize();
   const tf = Math.tan(this.fov / 2), F = 1 / tf, asp = this.asp;
-  const hv = this.hy * Math.cos(this.tilt) + this.rad * Math.sin(this.tilt), wv = this.rad;      // what the model takes up on screen
-  const D = Math.max(hv * 1.12 / tf, wv * 1.1 / (tf * asp)) + this.rad;                           // far enough away that all of it fits
+  const hy = this.ref ? this.ref.hy : this.hy, rad = this.ref ? this.ref.rad : this.rad;                     // lenses share one scale, so their real sizes compare
+  const hv0 = hy * Math.cos(this.tilt) + rad * Math.sin(this.tilt), wv0 = rad, cr = Math.cos(this.roll), sr = Math.abs(Math.sin(this.roll));
+  const hv = hv0 * cr + wv0 * sr, wv = wv0 * cr + hv0 * sr;                                        // what the model takes up on screen, leaning over
+  const D = Math.max(hv * 1.1 / tf, wv * 1.1 / (tf * asp)) + rad;                           // far enough away that all of it fits
   gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(this.pr);
-  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy);
+  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy); gl.uniform1f(u.roll, this.roll);
   gl.disable(gl.BLEND); gl.uniform1i(u.pass, 0); gl.bindVertexArray(this.mainM.vao); gl.drawElements(gl.TRIANGLES, this.mainM.n, gl.UNSIGNED_INT, 0);
   if (this.decM) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.pass, 1); gl.bindVertexArray(this.decM.vao); gl.drawElements(gl.TRIANGLES, this.decM.n, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); }
 };
@@ -497,8 +527,8 @@ function lensSpec(kind, L) {
   };
   return {                                                                              // canon1635
     flange: 31, flangeH: 2.6, rim: 44.3, rimIn: 40.8, depth: 15, dome: 9,
-    bands: [{ id: 'rear', r: 42.4, h: 24, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 0.8, r: 40.8 }, { id: 'zoom', r: 44.2, h: 38, m: M.rubber, cnt: 90 }, { g: 0.8, r: 41.5 }, { id: 'red', r: 44.4, h: 2.3, m: M.red, fb: 0.2, ft: 0.2 }, { g: 0.6, r: 41.5 }, { id: 'focus', r: 44.2, h: 14, m: M.rubberF, cnt: 130 }, { id: 'front', r: 44.3, h: 20, m: M.barrel, ft: 0.6 }],
-    labels: [{ on: 'front', y0: 7, y1: 12, a0: -22, a1: 22, rect: 'canon', mat: MT.decal }, { on: 'front', y0: 2.6, y1: 5, a0: -28, a1: 28, rect: 'canon4' }, { on: 'focus', y0: 3.2, y1: 6.8, a0: 12, a1: 132, rect: 'canon2' }, { on: 'focus', y0: 8.2, y1: 10.6, a0: -30, a1: 30, rect: 'canon3' }, { on: 'zoom', y0: 17, y1: 20, a0: -28, a1: 28, rect: 'scaleC' }]
+    bands: [{ id: 'rear', r: 42.4, h: 24, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 0.8, r: 40.8 }, { id: 'zoom', r: 44.2, h: 38, m: M.rubber, cnt: 90 }, { g: 0.8, r: 41.5 }, { id: 'red', r: 44.4, h: 2.3, m: M.red, fb: 0.2, ft: 0.2 }, { g: 0.6, r: 41.5 }, { id: 'focus', r: 44.2, h: 14, m: M.rubberF, cnt: 130 }, { id: 'front', r: 44.3, h: 28, m: M.barrel, ft: 0.6 }],
+    labels: [{ on: 'front', y0: 10, y1: 15, a0: -22, a1: 22, rect: 'canon', mat: MT.decal }, { on: 'front', y0: 5.6, y1: 8, a0: -28, a1: 28, rect: 'canon4' }, { on: 'focus', y0: 3.2, y1: 6.8, a0: 12, a1: 132, rect: 'canon2' }, { on: 'focus', y0: 8.2, y1: 10.6, a0: -30, a1: 30, rect: 'canon3' }, { on: 'zoom', y0: 17, y1: 20, a0: -28, a1: 28, rect: 'scaleC' }]
   };
 }
 
@@ -567,9 +597,9 @@ function buildND(L) {
   sc.decalDisc(38.3, 40.4, 3.4 - 0.0, 158, 202, 1, L.kf, MT.decal, X);
   sc.decalDisc(37.0, 38.2, 3.4, 150, 210, 1, L.ticks, MT.decal, X);
   sc.decalDisc(38.5, 40.2, 3.4, 215, 330, 1, L.kf3, MT.decal, X);
-  // the orange tab on the outer ring: the lever that turns the filter from ND2 to ND32
-  const a = 0.95; sc.rbox(11, 11, 6.2, 1.8, M.orange, rotZ(-a), [Math.sin(a) * 46.5, Math.cos(a) * 46.5, -0.6]);
-  sc.rbox(8, 1.2, 6.5, 0.4, M.void, rotZ(-a), [Math.sin(a) * 49.3, Math.cos(a) * 49.3, -0.6]);
+  // the dark-chrome tab on the outer ring: the lever that turns the filter from ND2 to ND32
+  const a = 0.95; sc.rbox(10, 7.6, 6.0, 1.6, M.dchrome, rotZ(-a), [Math.sin(a) * 45.4, Math.cos(a) * 45.4, -0.6]);
+  sc.rbox(7, 1.0, 6.3, 0.3, M.void, rotZ(-a), [Math.sin(a) * 47.0, Math.cos(a) * 47.0, -0.6]);
   return sc;
 }
 
@@ -578,7 +608,7 @@ function buildMic(L) {
   const sc = new Scene(), M = MT, blk = M.rodeBlk, lcdM = Object.assign({}, MT.decal, { e: 1, r: 0.12 });
   const unit = (x, z, ang, rx) => {
     const R = rotY(ang), F = mmul(R, rotX(Math.PI / 2)), P = (a, b, c) => { const v = mv(R, [a, b, c]); return [x + v[0], v[1], z + v[2]]; };
-    sc.rbox(44, 46, 18, 6.5, blk, R, P(0, 0, 0));
+    sc.rbox(44, 46, 18, 2.2, blk, R, P(0, 0, 0));
     sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11));                                           // the clip on the back
     sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));
     sc.rbox(1.8, 6, 5, 0.6, M.brushed, R, P(22.4, 8, 0));                                      // a side button
@@ -591,9 +621,7 @@ function buildMic(L) {
       const cab = []; for (let k = 0; k <= 30; k++) { const t = k / 30, q = P(-22 - 26 * t, -16 - 6 * t + Math.sin(t * 7) * 3, 4 + 10 * Math.sin(t * Math.PI)); cab.push(q); }
       sc.tube(cab, 1.1, M.rubber, 10);
     } else {
-      // a furry wind screen over the built-in capsule
-      const q = [], R0 = 12.5; for (let k = 0; k <= 28; k++) { const t = Math.PI * k / 28; q.push({ r: R0 * Math.sin(t), y: R0 * (1 - Math.cos(t)), f: 0, m: M.fur }); }
-      sc.lathe(q, { seg: 48 }, F, P(0, 13, -5.5));
+      sc.fur([0, 0, 0], [12.5, 9.5, 7.4], 3.0, 14, R, P(0, 23 + 1.6, 0.5));                    // a furry wind screen sitting on top of the capsule
     }
   };
   unit(-34, 16, 0.32, false); unit(34, 16, -0.32, false); unit(0, -22, 0, true);
@@ -612,7 +640,7 @@ function build(item, L) {
 function mountAll(list) {                                       // list: [{canvas, item}]
   const L = makeAtlas(), scenes = list.map(e => build(e.item, L));
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, scenes[i], L.rectOf.cv); } catch (err) { console.warn('3D unavailable', err); return null; }
+    let R = null; try { R = new Renderer(e.canvas, scenes[i], L.rectOf.cv); if (!e.item.model || e.item.model === 'lens') { R.ref = { hy: 104, rad: 46 }; R.cy = scenes[i].bounds().ymin + R.ref.hy; } } catch (err) { console.warn('3D unavailable', err); return null; }
     return { draw: a => R.draw(a), resize: () => R.resize(), r: R };
   });
 }
