@@ -1156,6 +1156,32 @@
   @keyframes hintIn { to { opacity: 1; } }
   @media (max-width: 720px) { .nav-hint { display: none !important; } .jump-arrow { display: none; } }
 
+
+  /* ---------- equipment: rotating 3D models of the gear, with a description under each ---------- */
+  #view-equip { padding-right: 0; }
+  #view-equip.on { display: flex; flex-direction: column; }
+  body:has(#view-equip.on) #dotLayer { animation-play-state: paused !important; }
+  #eqHead .mag-desc { margin-top: 20px; }
+  .eq-grid { flex: 1; display: grid; gap: 4px 18px; min-height: 460px; height: calc(100vh - 250px); padding-right: 36px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); }
+  .eq-item { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
+  .eq-model { flex: 1 1 0; min-height: 0; position: relative; }
+  .eq-fit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
+  .eq-spin { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+  .eq-p { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
+  .eq-p .f { position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-color: hsl(var(--h) calc(var(--s) * 1%) calc(var(--l) * 1%)); }
+  @supports (width: calc(1px * cos(1deg))) {
+    .eq-p .f {                                                   /* light from the upper left front: faces brighten and darken as the model turns */
+      --dot: calc(((var(--nx) * cos(var(--rot)) + var(--nz) * sin(var(--rot))) * -0.45) + (var(--ny) * -0.62) + ((var(--nz) * cos(var(--rot)) - var(--nx) * sin(var(--rot))) * 0.64));
+      --col: hsl(var(--h) calc(var(--s) * 1%) calc(var(--l) * (0.62 + 0.72 * max(0, var(--dot))) * 1%));
+      background-color: var(--col);
+    }
+  }
+  .eq-text { flex: none; text-align: center; padding: 10px 6px 0; }
+  .eq-name { margin: 0; font-size: calc(var(--efs, 1) * 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
+  .eq-kind { margin: 4px 0 0; font-size: calc(var(--efs, 1) * 11px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .eq-desc { margin: 8px auto 0; max-width: 40ch; font-size: calc(var(--efs, 1) * 13px); line-height: 1.55; letter-spacing: 0.02em; color: #fff; }
+  @media (max-width: 720px) { .eq-grid { height: auto; grid-template-columns: 1fr; grid-template-rows: none; padding-right: 20px; } .eq-model { flex: none; height: 300px; } }
+
   /* ---------- video tapes: a shelf of VHS tapes (same page layout as the Look Books) ---------- */
   #view-tapes { padding-right: 0; }
   #view-tapes.on { display: flex; flex-direction: column; }
@@ -1483,6 +1509,12 @@
     </div>
   </section>
 
+  <!-- equipment -->
+  <section class="view" id="view-equip">
+    <div class="mag-head" id="eqHead"><h1>Equipment</h1><p class="mag-desc">The gear behind the photos.</p></div>
+    <div class="eq-grid" id="eqGrid"></div>
+  </section>
+
   <!-- video tapes -->
   <section class="view" id="view-tapes">
     <div class="mag-head" id="tpHead"><h1>Video Tapes</h1><p class="mag-desc">Collections of my video projects, each kept on its own tape.</p></div>
@@ -1533,6 +1565,7 @@
 <script src="events.js"></script>
 <!-- the Etcetera page (optional: the page just says 'nothing here yet' without it) -->
 <script src="etc.js" onerror="void 0"></script>
+<script src="equipment.js" onerror="void 0"></script>
 <!-- map tools for the globe (loaded from a public CDN) -->
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
@@ -1561,7 +1594,7 @@ const pad = n => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const nav = $('nav'), grid = $('grid'), track = $('track'), marquee = $('marquee');
-const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'tapes', 'etc'];
+const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'tapes', 'etc', 'equip'];
 const homeOn = () => $('view-home').classList.contains('on');
 const globeOn = () => $('view-globe').classList.contains('on');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -1784,7 +1817,7 @@ function buildNav() {
     link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index'); 
   const projects = link('#favorites', 'favorites', 'Look Books', '', 'gold') + BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
   const videos = link('#tapes', 'tapes', 'Video Tapes', '', 'gold'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
-  const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
+  const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#equipment', 'equipment', 'Equipment', 'My cameras and lenses') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
   nav.innerHTML =
@@ -3515,6 +3548,154 @@ function tapeOpen(t) {
   tapeLockTimer = setTimeout(tapeHideLock, 3400);
 }
 
+
+/* ---------- Equipment: rotating 3D models built from flat faces (no libraries), content lives in equipment.js ---------- */
+const equip = (function () {
+  const SVG_GLASS = 'radial-gradient(circle at 34% 30%, rgba(190,150,255,0.65) 0, rgba(70,40,130,0.85) 22%, #0b0716 55%, #020204 100%)';
+  let spinners = [], raf = 0, t0 = 0, ro = null;
+  const f = (parent, o) => {                                    // one flat face of a model
+    const e = document.createElement('div'); e.className = 'f';
+    const n = o.n || [0, 0, 1], c = o.c || [220, 6, 25];
+    e.style.cssText = `width:${o.w.toFixed(2)}px;height:${o.h.toFixed(2)}px;left:${(-o.w / 2).toFixed(2)}px;top:${(-o.h / 2).toFixed(2)}px;transform:${o.t};--nx:${n[0].toFixed(3)};--ny:${n[1].toFixed(3)};--nz:${n[2].toFixed(3)};--h:${c[0]};--s:${c[1]};--l:${c[2]};` + (o.css || '');
+    if (o.text) { e.textContent = o.text; }
+    parent.appendChild(e); return e;
+  };
+  const part = (parent, x, y, z, tf) => { const p = document.createElement('div'); p.className = 'eq-p'; p.style.transform = `translate3d(${x}px,${y}px,${z}px)${tf || ''}`; parent.appendChild(p); return p; };
+  const LEATHER = 'background-image:radial-gradient(rgba(255,255,255,0.09) 0.55px, transparent 0.8px);background-size:3.2px 3.2px;';
+  function box(parent, o) {                                     // a box: front, back, left, right, top (the bottom is never seen)
+    const p = part(parent, o.x || 0, o.y || 0, o.z || 0), w = o.w, h = o.h, d = o.d, c = o.c, css = o.css || '';
+    f(p, { w, h, c, n: [0, 0, 1], t: `translateZ(${d / 2}px)`, css: o.front === undefined ? css : o.front });
+    f(p, { w, h, c, n: [0, 0, -1], t: `rotateY(180deg) translateZ(${d / 2}px)`, css: o.back === undefined ? css : o.back });
+    f(p, { w: d, h, c, n: [1, 0, 0], t: `rotateY(90deg) translateZ(${w / 2}px)`, css });
+    f(p, { w: d, h, c, n: [-1, 0, 0], t: `rotateY(-90deg) translateZ(${w / 2}px)`, css });
+    f(p, { w, h: d, c, n: [0, -1, 0], t: `rotateX(90deg) translateZ(${h / 2}px)`, css: o.topcss === undefined ? css : o.topcss });
+    return p;
+  }
+  function cyl(parent, o) {                                     // a cylinder; axis "y" stands up, axis "z" points at the viewer
+    const N = o.N || 30, r = o.r, h = o.h, c = o.c, css = o.css || '', seg = 2 * Math.PI * r / N * 1.03;
+    const p = part(parent, o.x || 0, o.y || 0, o.z || 0, o.axis === 'z' ? ' rotateX(-90deg)' : '');   // lying down for z: the stack's up becomes the front
+    for (let i = 0; i < N; i++) {
+      const a = i * 360 / N, rad = a * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
+      const n = o.axis === 'z' ? [sn, cs, 0] : [sn, 0, cs];      // normals in the room's frame (a lying cylinder is turned a quarter turn)
+      f(p, { w: seg, h, c, n, t: `rotateY(${a}deg) translateZ(${r}px)`, css });
+      if (o.inner) f(p, { w: seg, h, c: o.inner, n: o.axis === 'z' ? [-sn, -cs, 0] : [-sn, 0, -cs], t: `rotateY(${a}deg) translateZ(${o.rin}px) rotateY(180deg)`, css: '' });
+    }
+    if (o.cap !== false) {                                       // the end facing up (or toward the viewer)
+      const up = o.axis === 'z' ? [0, 0, 1] : [0, -1, 0];       // a lying cylinder's end faces the viewer
+      if (o.ring) f(p, { w: 2 * r, h: 2 * r, c: o.capc || c, n: up, t: `rotateX(90deg) translateZ(${h / 2}px)`, css: `border-radius:50%;-webkit-mask:radial-gradient(circle closest-side, transparent ${(o.ring * 100 - 0.4).toFixed(1)}%, #000 ${(o.ring * 100).toFixed(1)}%);mask:radial-gradient(circle closest-side, transparent ${(o.ring * 100 - 0.4).toFixed(1)}%, #000 ${(o.ring * 100).toFixed(1)}%);` });
+      else f(p, { w: 2 * r, h: 2 * r, c: o.capc || c, n: up, t: `rotateX(90deg) translateZ(${h / 2}px)`, css: 'border-radius:50%;' + (o.capcss || '') });
+    }
+    return p;
+  }
+  const RIB = 'background-image:repeating-linear-gradient(90deg, rgba(255,255,255,0.13) 0 1.4px, rgba(0,0,0,0.18) 1.4px 3.4px);';
+  const BLACK = [220, 6, 31], DARK = [220, 7, 20], METAL = [214, 8, 64], GREY = [220, 5, 42];
+
+  function buildBody() {
+    const root = document.createElement('div'); root.className = 'eq-p'; const W = 127, H = 78, D = 46, Z0 = -31.35 + D / 2;
+    // main body, the grip (on the left from the front), the finder hump on top
+    box(root, { x: 0, y: 0, z: Z0 + 0, w: W, h: H, d: D, c: BLACK, css: LEATHER, front: LEATHER, back: LEATHER });
+    box(root, { x: -46.5, y: 0, z: 0, w: 34, h: H - 1, d: 62.7, c: BLACK, css: LEATHER });
+    box(root, { x: 3, y: -(H / 2 + 8.5), z: -12.35, w: 52, h: 17, d: 38, c: BLACK, css: LEATHER });
+    box(root, { x: 3, y: -(H / 2 + 8.5) - 1, z: -31.35 - 4, w: 38, h: 12, d: 8, c: DARK });            // eyecup
+    box(root, { x: 3, y: -(H / 2 + 17) - 1.2, z: -3, w: 22, h: 2.4, d: 18, c: METAL });                 // hot shoe
+    // top plate: mode dial, shutter button, two small dials
+    cyl(root, { x: -47, y: -(H / 2) - 3.5, z: -14, r: 10.5, h: 7, N: 24, c: METAL, css: 'background-image:repeating-linear-gradient(90deg, rgba(0,0,0,0.35) 0 1px, transparent 1px 2.6px);', capc: GREY });
+    cyl(root, { x: -48, y: -(H / 2) - 1.8, z: 18, r: 6, h: 3.6, N: 18, c: GREY });
+    cyl(root, { x: 44, y: -(H / 2) - 2.2, z: -14, r: 8.5, h: 4.4, N: 22, c: METAL, css: 'background-image:repeating-linear-gradient(90deg, rgba(0,0,0,0.3) 0 1px, transparent 1px 2.4px);', capc: GREY });
+    // strap lugs
+    box(root, { x: 65, y: -22, z: -12, w: 4, h: 9, d: 9, c: METAL });
+    box(root, { x: -65, y: -22, z: -12, w: 4, h: 9, d: 9, c: METAL });
+    // lens mount: a silver ring, a dark opening and a glimpse of the sensor
+    const mz = Z0 + D / 2 + 4.5;
+    cyl(root, { axis: 'z', x: 0, y: 0, z: mz, r: 34, h: 9, N: 40, c: METAL, capc: METAL, ring: 0.82 });
+    cyl(root, { axis: 'z', x: 0, y: 0, z: mz - 3, r: 29, h: 8, N: 40, c: [220, 10, 6], capc: [220, 10, 5], capcss: 'background-image:radial-gradient(circle at 40% 38%, rgba(120,140,200,0.25) 0, transparent 40%), radial-gradient(circle closest-side, rgba(40,60,110,0.0) 0 55%, rgba(0,0,0,0.5) 100%);' });
+    f(part(root, 0, 0, mz - 4.2), { w: 40, h: 26, c: [215, 20, 12], n: [0, 0, 1], t: 'translateZ(0)', css: 'background:linear-gradient(135deg, rgba(150,170,230,0.4), rgba(40,60,120,0.25) 60%, rgba(0,0,0,0.6));border-radius:3px;' });
+    // badge on the front of the finder side and the screen on the back
+    f(part(root, 3, -(H / 2) - 8.5, -12.35 + 19.2), { w: 30, h: 7, c: [0, 0, 0], n: [0, 0, 1], t: 'translateZ(0)', text: 'SONY', css: 'background:none;color:#c9c9cd;font:700 7px/7px "Helvetica Neue",Arial,sans-serif;letter-spacing:2.2px;text-align:center;' });
+    f(part(root, 0, 3, -31.35 - 0.4), { w: 88, h: 56, c: [215, 25, 6], n: [0, 0, -1], t: 'rotateY(180deg)', css: 'background:linear-gradient(150deg,#1a1d24 0,#07080b 60%);border-radius:2px;box-shadow:0 0 0 2px #090a0c inset;' });
+    return { el: root, R: Math.hypot(W / 2 + 4, H / 2 + 18, 34) };
+  }
+
+  function buildLens(o) {
+    const root = document.createElement('div'); root.className = 'eq-p'; const L = o.len, r = o.dia / 2, tele = o.shape === 'tele';
+    // [kind, share of the length, radius scale]  from the mount (bottom) to the front
+    const parts = tele
+      ? [['mount', 0.035, 0.84], ['body', 0.27, 1], ['zoom', 0.27, 1.015], ['body', 0.05, 1], ['focus', 0.11, 1.01], ['body', 0.265, 0.965]]
+      : [['mount', 0.07, 0.86], ['body', 0.22, 1], ['zoom', 0.42, 1.015], ['body', 0.1, 0.95], ['body', 0.19, 0.9]];
+    let y = L / 2, lastTop = null;
+    parts.forEach(([k, share, rs], i) => {
+      const h = L * share, rr = r * rs; y -= h;
+      const last = i === parts.length - 1;
+      const c = k === 'mount' ? METAL : k === 'focus' ? [220, 6, 27] : k === 'zoom' ? [220, 6, 26] : BLACK;
+      const css = k === 'zoom' || k === 'focus' ? RIB : 'background-image:linear-gradient(90deg, transparent 0 48%, rgba(255,255,255,0.05) 48% 52%, transparent 52%);';
+      cyl(root, { x: 0, y: y + h / 2, z: 0, r: rr, h, N: 30, c, css, capc: last ? DARK : c, ring: last ? 0.8 : 0 });
+      if (i === 3) {         // a thin silver accent ring
+        cyl(root, { x: 0, y: y + h / 2 - h * 0.5 + 1, z: 0, r: rr + 0.3, h: 1.6, N: 30, c: METAL, cap: false });
+      }
+      lastTop = { y, r: rr };
+    });
+    // front glass: a dark disc with coating reflections, sitting a little inside the front ring
+    const gr = lastTop.r * 0.78;
+    f(part(root, 0, lastTop.y + 2.5, 0), { w: gr * 2, h: gr * 2, c: [260, 30, 8], n: [0, -1, 0], t: 'rotateX(90deg)', css: `border-radius:50%;background-image:${SVG_GLASS};box-shadow:0 0 0 1.5px rgba(255,255,255,0.12) inset;` });
+    f(part(root, 0, lastTop.y + 2.2, 0), { w: gr * 1.1, h: gr * 1.1, c: [260, 30, 8], n: [0, -1, 0], t: 'rotateX(90deg)', css: 'border-radius:50%;background:radial-gradient(circle at 60% 40%, rgba(0,0,0,0.8), rgba(60,40,110,0.35) 70%, transparent);' });
+    let Rtop = L / 2;
+    if (o.hood) {                                                // a petal-free round hood standing a little over the front
+      const hh = L * 0.2, hr = lastTop.r * 1.12;
+      cyl(root, { x: 0, y: lastTop.y - hh / 2 + 4, z: 0, r: hr, h: hh, N: 36, c: [220, 6, 24], css: 'background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 6px);', capc: [220, 6, 24], ring: 0.9, inner: [220, 8, 12], rin: hr - 1.8 });
+      Rtop = L / 2 + hh;
+    }
+    root.dataset.h = String(Rtop);
+    return { el: root, R: Math.hypot(r * 1.15, (L + (o.hood ? L * 0.2 : 0)) / 2), shift: o.hood ? L * 0.1 : 0 };
+  }
+
+  function layout(grid, n) {
+    const w = grid.clientWidth, narrow = window.innerWidth <= 720;
+    let cols = narrow ? 1 : n <= 4 ? n : Math.min(6, Math.ceil(n / 2));
+    const rows = Math.ceil(n / cols);
+    grid.style.setProperty('--cols', cols); grid.style.setProperty('--rows', rows);
+    grid.style.setProperty('--efs', String(Math.max(0.72, Math.min(1, 1.45 / Math.sqrt(Math.max(1, n / 2))) * (cols > 3 ? 0.9 : 1))));
+    return cols;
+  }
+  function fit() {
+    spinners.forEach(s => {
+      const w = s.box.clientWidth, h = s.box.clientHeight; if (!w || !h) return;
+      const sc = 0.94 * Math.min(w, h) / (2 * s.R);
+      s.fit.style.transform = `translateY(${(s.shift * sc).toFixed(1)}px) scale(${sc.toFixed(4)}) rotateX(-20deg)`;
+      s.box.style.perspective = Math.max(400, 11 * s.R * sc).toFixed(0) + 'px';
+    });
+  }
+  function frame(t) {
+    raf = 0;
+    if (!$('view-equip').classList.contains('on')) return;       // not on this page: stop (render() starts it again)
+    if (!t0) t0 = t;
+    const base = (t - t0) / 1000 * 22;                           // degrees per second
+    spinners.forEach((s, i) => { const a = (base * s.dir + s.off) % 360; s.spin.style.transform = `rotateY(${a.toFixed(2)}deg)`; s.spin.style.setProperty('--rot', a.toFixed(2) + 'deg'); });
+    raf = requestAnimationFrame(frame);
+  }
+  function render() {
+    const grid = $('eqGrid'), list = Array.isArray(window.EQUIPMENT) ? window.EQUIPMENT : [];
+    cancelAnimationFrame(raf); raf = 0; t0 = 0; spinners = [];
+    grid.innerHTML = '';
+    list.forEach((it, i) => {
+      const m = it.model === 'body' ? buildBody() : buildLens(it);
+      const cell = document.createElement('div'); cell.className = 'eq-item';
+      cell.innerHTML = `<div class="eq-model"><div class="eq-fit"><div class="eq-spin"></div></div></div><div class="eq-text"><h2 class="eq-name">${esc(it.name || '')}</h2><p class="eq-kind">${esc(it.kind || '')}</p><p class="eq-desc">${esc(it.desc || '')}</p></div>`;
+      const spin = cell.querySelector('.eq-spin'); spin.appendChild(m.el);
+      grid.appendChild(cell);
+      const off = reduceMotion ? 28 : (i * 47) % 360;
+      spin.style.transform = `rotateY(${off}deg)`; spin.style.setProperty('--rot', off + 'deg');
+      spinners.push({ box: cell.querySelector('.eq-model'), fit: cell.querySelector('.eq-fit'), spin, R: m.R, shift: m.shift || 0, dir: 1, off });
+    });
+    layout(grid, list.length); fit();
+    if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { const g = $('eqGrid'); layout(g, spinners.length); fit(); }); ro.observe($('eqGrid')); }
+    window.addEventListener('resize', fit);
+    if (!reduceMotion) raf = requestAnimationFrame(frame);
+    setTimeout(fit, 60);
+  }
+  return { render };
+})();
+function renderEquip() { equip.render(); }
+
 /* ---------- routing ---------- */
 function animTitle(sel) { const el = document.querySelector(sel); if (!el) return; chalkTitle(el, el.dataset.t || (el.dataset.t = el.textContent.trim())); }
 function route() {
@@ -3533,6 +3714,7 @@ function route() {
   else if (target === 'tapes') { showView('tapes'); renderTapes(); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
   else if (target === 'etc') { renderEtc(); showView('etc'); }
+  else if (target === 'equipment') { showView('equip'); renderEquip(); animTitle('#eqHead h1'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }
   else if (target === 'index') { sxLoad(qi < 0 ? '' : raw.slice(qi + 1)); renderIndex(); showView('index'); animTitle('#view-index .ch-title'); }
   else if (coll) { renderCollection(coll, qi < 0 ? '' : new URLSearchParams(raw.slice(qi + 1)).get('photo')); showView('collection'); }
