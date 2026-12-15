@@ -12,8 +12,9 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const MT = {
   plastic:  { c: [0.150, 0.153, 0.165], m: 0,   r: 0.40, fx: 0 },
   barrel:   { c: [0.125, 0.128, 0.140], m: 0,   r: 0.44, fx: 7 },
-  whiteB:   { c: [0.80, 0.755, 0.64],   m: 0,   r: 0.46, fx: 7 },
-  dchrome:  { c: [0.36, 0.37, 0.40],    m: 1,   r: 0.2,  fx: 0 },
+  whiteB:   { c: [0.82, 0.79, 0.70],    m: 0,   r: 0.44, fx: 7 },
+  dchrome:  { c: [0.78, 0.30, 0.07],    m: 0.8, r: 0.24, fx: 0 },
+  whiteRib: { c: [0.82, 0.79, 0.70],    m: 0,   r: 0.5,  fx: 1 },
   rodeBlk:  { c: [0.062, 0.064, 0.070], m: 0,   r: 0.46, fx: 7 },
   fur:      { c: [0.20, 0.20, 0.215],   m: 0,   r: 0.95, fx: 8 },
   rubber:   { c: [0.070, 0.070, 0.078], m: 0,   r: 0.72, fx: 1 },
@@ -202,12 +203,12 @@ Scene.prototype.bounds = function () {
 };
 
 /* ---------- the label atlas (all printed text is drawn once on a canvas) ---------- */
-function Atlas() { this.cv = document.createElement('canvas'); this.cv.width = 2048; this.cv.height = 2048; this.cx = this.cv.getContext('2d'); this.x = 0; this.y = 0; this.rowH = 0; }
+function Atlas() { this.cv = document.createElement('canvas'); this.cv.width = 2048; this.cv.height = 1024; this.cx = this.cv.getContext('2d'); this.x = 0; this.y = 0; this.rowH = 0; }
 Atlas.prototype.add = function (w, h, draw) {                 // w,h in atlas pixels; returns the rect as [u0,v0,u1,v1]
   if (this.x + w > 2048) { this.x = 0; this.y += this.rowH + 4; this.rowH = 0; }
   const x = this.x, y = this.y; this.x += w + 4; this.rowH = Math.max(this.rowH, h);
   const c = this.cx; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); draw(c, w, h); c.restore();
-  return [x / 2048, y / 2048, (x + w) / 2048, (y + h) / 2048];
+  return [x / 2048, y / 1024, (x + w) / 2048, (y + h) / 1024];
 };
 const FONT = '"Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif';
 function spaced(c, str, cx, cy, spacing, maxW) {              // centred text with letter spacing, shrunk to fit maxW
@@ -248,9 +249,10 @@ uniform sampler2D uAtlas; uniform float uTilt, uD; uniform int uPass; uniform fl
 out vec4 oCol;
 const float PI = 3.14159265;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float hash2(vec3 p) { return fract(sin(dot(p, vec3(12.9898, 78.233, 37.719))) * 43758.5453); }
 float vnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
-  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
-             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+  return mix(mix(mix(hash2(i), hash2(i + vec3(1,0,0)), f.x), mix(hash2(i + vec3(0,1,0)), hash2(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash2(i + vec3(0,0,1)), hash2(i + vec3(1,0,1)), f.x), mix(hash2(i + vec3(0,1,1)), hash2(i + vec3(1,1,1)), f.x), f.y), f.z); }
 // a studio: dim room, a big soft box up-left, a tall strip on each side and a light overhead, so shiny parts show long reflections as they turn
 float rect(vec3 d, vec3 c, vec3 up, vec2 hs, float soft) {
   float dc = dot(d, c); if (dc < 0.04) return 0.0;
@@ -298,13 +300,13 @@ void main() {
   } else if (fx > 2.5 && fx < 3.5) {                                // leatherette: fine pebbling
     float fw = length(fwidth(vL)), k = 1.0 - smoothstep(0.4, 1.4, fw);
     float h = vnoise(vL * 2.2) * 0.65 + vnoise(vL * 4.6) * 0.35;
-    N = bump(N, vW, h, 0.4 * k); ao = mix(0.9, mix(0.75, 1.0, h), k);
+    N = bump(N, vW, h, 0.2 * k); ao = mix(0.92, mix(0.85, 1.0, h), k);
   } else if (fx > 6.5 && fx < 7.5) {                                // bead-blasted / satin finish
     float h = vnoise(vL * 2.6) * 0.75 + vnoise(vL * 6.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
-    N = bump(N, vW, h, 0.2 * k); rough = clamp(rough + (h - 0.5) * 0.16, 0.05, 1.0); ao = mix(1.0, mix(0.88, 1.0, h), k);
+    N = bump(N, vW, h, 0.08 * k); rough = clamp(rough + (h - 0.5) * 0.08, 0.05, 1.0); ao = mix(1.0, mix(0.94, 1.0, h), k);
   } else if (fx < 0.5) {                                            // moulded plastic: a fine grain
     float h = vnoise(vL * 3.0) * 0.75 + vnoise(vL * 7.0) * 0.25, k = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
-    N = bump(N, vW, h, 0.14 * k); rough = clamp(rough + (h - 0.5) * 0.14, 0.05, 1.0);
+    N = bump(N, vW, h, 0.05 * k); rough = clamp(rough + (h - 0.5) * 0.07, 0.05, 1.0);
   } else if (fx > 7.5 && fx < 8.5) {                                            // a furry wind screen
     float h = vnoise(vL * 2.6) * 0.55 + vnoise(vL * 7.0) * 0.45;
     N = bump(N, vW, h, 0.7); albedo *= 0.55 + 0.9 * h; ao = mix(0.7, 1.0, h);
@@ -326,12 +328,12 @@ void main() {
     float print = step(0.70, hash(cid + 7.3)) * smoothstep(0.34, 0.14, d);
     float ridges = 0.5 + 0.5 * sin(d * 85.0 + vnoise(vL * 0.35) * 5.0);
     float kf = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
-    grime = clamp(smudge * 0.8 + print * (0.7 + 0.5 * ridges), 0.0, 1.0) * mix(0.6, 1.0, kf);
-    N = bump(N, vW, ridges * print, 0.3 * kf);
+    grime = clamp(smudge * 0.5 + print * (0.45 + 0.4 * ridges), 0.0, 1.0) * mix(0.6, 1.0, kf);
+    N = bump(N, vW, ridges * print, 0.14 * kf);
     float dk = 1.0 - smoothstep(0.25, 0.7, length(fwidth(vL)) * 2.5);
-    dust = step(0.9935, hash(floor(vL * 2.6) + vec3(5.0))) * dk;
-    rough = clamp(rough + grime * 0.42, 0.02, 1.0);
-    albedo += dust * 0.14;
+    dust = step(0.997, hash2(floor(vL * 2.6) + vec3(5.0))) * dk;
+    rough = clamp(rough + grime * 0.3, 0.02, 1.0);
+    albedo += dust * 0.08;
   }
   if (fx > 3.5 && fx < 4.5) {                                       // a printed label
     vec4 t = texture(uAtlas, vUV); if (t.a < 0.02) discard;
@@ -400,9 +402,9 @@ Renderer.prototype.draw = function (ang) {
   const gl = this.gl, c = this.canvas; if (!this.asp) this.resize();
   const tf = Math.tan(this.fov / 2), F = 1 / tf, asp = this.asp;
   const hy = this.ref ? this.ref.hy : this.hy, rad = this.ref ? this.ref.rad : this.rad;                     // lenses share one scale, so their real sizes compare
-  const hv0 = hy * Math.cos(this.tilt) + rad * Math.sin(this.tilt), wv0 = rad, cr = Math.cos(this.roll), sr = Math.abs(Math.sin(this.roll));
-  const hv = hv0 * cr + wv0 * sr, wv = wv0 * cr + hv0 * sr;                                        // what the model takes up on screen, leaning over
-  const D = Math.max(hv * 1.1 / tf, wv * 1.1 / (tf * asp)) + rad;                           // far enough away that all of it fits
+  const radV = this.ref ? this.ref.radV : rad, hv0 = hy * Math.cos(this.tilt) + radV * Math.sin(this.tilt), wv0 = rad, cr = Math.cos(this.roll), sr = Math.abs(Math.sin(this.roll));
+  const hv = hv0 * cr + radV * sr, wv = wv0 * cr + hv0 * sr;                                        // what the model takes up on screen, leaning over
+  const D = Math.max(hv * 0.95 / tf, wv * 0.95 / (tf * asp)) + rad;                           // far enough away that all of it fits
   gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(this.pr);
@@ -432,6 +434,7 @@ function buildLens(S, spec, atlasRects) {
   const marks = {};
   spec.bands.forEach(b => {
     if (b.g) { p.band(b.r, b.g, MT.felt, { fb: 0.1, ft: 0.1 }); return; }
+    if (b.cone) { p.at(b.r, p.y + b.cone, b.m, b.f === undefined ? 0.4 : b.f); return; }
     const y0 = p.y; p.band(b.r, b.h, b.m, { cnt: b.cnt, fb: b.fb, ft: b.ft }); marks[b.id || ('b' + y0)] = { y0, y1: p.y, r: b.r };
   });
   const top = p.y, rimR = spec.rim;
@@ -464,66 +467,130 @@ function buildLens(S, spec, atlasRects) {
 
 /* ---------- labels ---------- */
 function makeAtlas() {
-  const at = new Atlas(), L = {};
-  const arc = (name, text, r, mm, span, o) => { const W = 1024, H = Math.max(28, Math.round(W * mm / (r * span * D2R))); L[name] = at.text(W, H, text, o); return L[name]; };
-  L.rectOf = at;
+  const at = new Atlas(), DEFS = {}, made = {};
+  const L = new Proxy(made, { get(t, k) { if (k === 'rectOf') return at; if (!(k in t) && DEFS[k]) t[k] = DEFS[k](); return t[k]; } });   // each label is drawn only when a model asks for it
+  const arc = (name, text, r, mm, span, o) => { const W = 1024, H = Math.max(28, Math.round(W * mm / (r * span * D2R))); DEFS[name] = () => at.text(W, H, text, o); };
+  arc('z2470', '70        50        35        28        24', 36.6, 3.2, 70, { color: '#e2e3e6', weight: 600, spacing: 6 });
+  arc('i2470', 'A     22     16     11     8     5.6     4', 35.8, 2.8, 70, { color: '#e2e3e6', weight: 600, spacing: 5 });
+  arc('lock2470', '▲ IRIS LOCK', 30, 2.8, 36, { color: '#e2e3e6', weight: 600, spacing: 3 });
+  arc('emt2470', 'E-mount ●', 30, 2.8, 34, { color: '#e2e3e6', weight: 600, spacing: 3 });
+  arc('fe2470', 'FE 2.8/24-70 GM', 30, 2.8, 36, { color: '#a9abb1', weight: 600, spacing: 3 });
+  arc('i200', 'A     22     16     11     8     5.6', 41.7, 2.6, 60, { color: '#2a2b2f', weight: 600, spacing: 5 });
+  arc('emt200', 'E-mount ●', 29.3, 2.8, 34, { color: '#2a2b2f', weight: 600, spacing: 3 });
   arc('sony2470', 'FE 24-70mm F2.8 GM', 43.2, 4.6, 70, { color: '#ecedf0', size: 0, weight: 600, spacing: 5 });
   arc('sony2470b', 'ø82    MADE IN THAILAND', 42.6, 2.4, 66, { color: '#a9abb1', weight: 600, spacing: 3 });
   arc('sony70200', 'FE 70-200mm F2.8 GM OSS', 40.6, 4.6, 76, { color: '#222327', weight: 600, spacing: 5 });
   arc('sony70200b', 'ø77    MADE IN THAILAND', 40.6, 2.4, 64, { color: '#4a4c52', weight: 600, spacing: 3 });
-  L.sonyD = at.text(600, 140, 'SONY', { color: '#2b2c2f', weight: 800, spacing: 40 });
-  L.gm = at.add(640, 190, (c, W, H) => {                                        // the gold G MASTER badge
+  DEFS.sonyD = () => at.text(600, 140, 'SONY', { color: '#2b2c2f', weight: 800, spacing: 40 });
+  DEFS.gm = () => at.add(640, 190, (c, W, H) => {                                        // the gold G MASTER badge
     c.fillStyle = '#0b0b0c'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 14) : c.rect(2, 2, W - 4, H - 4); c.fill();
     const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#9a6a12'); g.addColorStop(0.35, '#ffe27a'); g.addColorStop(0.6, '#e0a620'); g.addColorStop(1, '#fff0a8');
     c.strokeStyle = g; c.lineWidth = 5; c.beginPath(); c.roundRect ? c.roundRect(6, 6, W - 12, H - 12, 12) : c.rect(6, 6, W - 12, H - 12); c.stroke();
     c.fillStyle = g; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${H * 0.5}px ${FONT}`; spaced(c, 'G MASTER', W / 2, H / 2 + 3, H * 0.09, W * 0.86);
   });
-  L.switch = at.add(256, 110, (c, W, H) => { c.fillStyle = '#17181b'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 20) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#4a4c52'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#c9cace'; c.font = `700 ${H * 0.36}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AF  MF', W / 2, H / 2); });
+  DEFS.switch = () => at.add(256, 110, (c, W, H) => { c.fillStyle = '#17181b'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 20) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#4a4c52'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#c9cace'; c.font = `700 ${H * 0.36}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AF  MF', W / 2, H / 2); });
   arc('scale', '24     28     35     50     70', 43.6, 3.0, 60, { color: '#d8d8dc', weight: 500, spacing: 10 });
-  arc('scale2', '70      100      135      200', 43.8, 3.0, 66, { color: '#d8d8dc', weight: 500, spacing: 10 });
-  const sw = (name, text) => { L[name] = at.add(256, 110, (c, W, H) => { c.fillStyle = '#17181b'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 20) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#6a6c72'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#d4d5d9'; c.font = `700 ${H * 0.34}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H / 2); }); };
+  arc('scale2', '70        100        135        200', 41.7, 3.0, 66, { color: '#2a2b2f', weight: 600, spacing: 6 });
+  const sw = (name, text) => { DEFS[name] = () => at.add(256, 110, (c, W, H) => { c.fillStyle = '#17181b'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 20) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#6a6c72'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#d4d5d9'; c.font = `700 ${H * 0.34}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(text, W / 2, H / 2); }); };
   sw('swRange', 'FULL  3m-∞'); sw('swOSS', 'OSS ON  OFF');
   arc('canon', 'CANON', 44.2, 5.0, 44, { color: '#f0f0f2', weight: 700, spacing: 12 });
   arc('canon2', 'ZOOM LENS EF 16-35mm 1:2.8 L II USM', 44.2, 3.6, 120, { color: '#e2e3e6', weight: 600, spacing: 3 });
   arc('canon3', 'ULTRASONIC    ø82', 44.2, 2.4, 60, { color: '#d2ac55', weight: 600, spacing: 4 });
   arc('canon4', 'MADE IN JAPAN', 44.3, 2.4, 56, { color: '#a9abb0', weight: 600, spacing: 3 });
   arc('scaleC', '16        20        24        28        35', 44.2, 3.0, 56, { color: '#e2e3e6', weight: 500, spacing: 8 });
-  arc('meta', 'METABONES', 36.2, 5.4, 70, { color: '#e6e7ea', weight: 700, spacing: 10 });
-  arc('meta2', 'Smart Adapter T', 36.2, 3.4, 56, { color: '#a9abb0', weight: 500, spacing: 6 });
-  arc('meta3', 'EF - E mount', 36.2, 3.4, 44, { color: '#a9abb0', weight: 500, spacing: 6 });
-  L.kf = at.add(1024, 150, (c, W, H) => { c.fillStyle = '#d9dade'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${H * 0.52}px ${FONT}`; spaced(c, 'K&F CONCEPT', W / 2, H * 0.5, H * 0.12, W * 0.95); });
-  L.kf2 = at.add(1024, 100, (c, W, H) => { c.fillStyle = '#b9bbc0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * 0.48}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND', W / 2, H * 0.5, H * 0.12, W * 0.95); });
-  L.ticks = at.add(1024, 100, (c, W, H) => { c.strokeStyle = '#c4c6ca'; c.lineWidth = 4; for (let i = 0; i <= 18; i++) { const x = 30 + (W - 60) * i / 18, h = i % 3 === 0 ? 62 : 34; c.beginPath(); c.moveTo(x, H - 8); c.lineTo(x, H - 8 - h); c.stroke(); } });
-  L.sonyTxt = at.text(600, 140, 'SONY', { color: '#dedfe3', weight: 800, spacing: 40 });
-  L.rode = at.text(512, 150, 'RØDE', { color: '#eceef0', weight: 800, spacing: 18 });
-  L.kf3 = at.add(1024, 44, (c, W, H) => { c.fillStyle = '#c9cbd0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.62}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND2-ND32', W / 2, H * 0.52, 5, W * 0.97); });
-  L.lcdRx = at.add(512, 256, (c, W, H) => {                                    // the receiver's little screen
+  arc('meta', 'METABONES', 33.6, 4.8, 70, { color: '#e6e7ea', weight: 700, spacing: 10 });
+  arc('meta2', 'Smart Adapter T', 33.6, 3.0, 56, { color: '#a9abb0', weight: 500, spacing: 6 });
+  arc('meta3', 'EF - E mount', 33.6, 3.0, 44, { color: '#a9abb0', weight: 500, spacing: 6 });
+  DEFS.kf = () => at.add(1024, 150, (c, W, H) => { c.fillStyle = '#d9dade'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${H * 0.52}px ${FONT}`; spaced(c, 'K&F CONCEPT', W / 2, H * 0.5, H * 0.12, W * 0.95); });
+  DEFS.kf2 = () => at.add(1024, 100, (c, W, H) => { c.fillStyle = '#b9bbc0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * 0.48}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND', W / 2, H * 0.5, H * 0.12, W * 0.95); });
+  DEFS.ticks = () => at.add(1024, 100, (c, W, H) => { c.strokeStyle = '#c4c6ca'; c.lineWidth = 4; for (let i = 0; i <= 18; i++) { const x = 30 + (W - 60) * i / 18, h = i % 3 === 0 ? 62 : 34; c.beginPath(); c.moveTo(x, H - 8); c.lineTo(x, H - 8 - h); c.stroke(); } });
+  DEFS.sonyTxt = () => at.text(600, 140, 'SONY', { color: '#dedfe3', weight: 800, spacing: 40 });
+  DEFS.gBadge = () => at.add(256, 256, (c, W, H) => {                                   // the orange G badge
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#f0642a'); g.addColorStop(1, '#cf3f10');
+    c.fillStyle = '#7a2a0c'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 34) : c.rect(2, 2, W - 4, H - 4); c.fill();
+    c.fillStyle = g; c.beginPath(); c.roundRect ? c.roundRect(10, 10, W - 20, H - 20, 28) : c.rect(10, 10, W - 20, H - 20); c.fill();
+    c.fillStyle = '#fbfaf8'; c.font = `800 ${H * 0.74}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('G', W / 2, H * 0.54);
+  });
+  DEFS.sw24 = () => at.add(360, 420, (c, W, H) => {                                      // the AF / MF slider and its label
+    c.fillStyle = '#0d0e10'; c.beginPath(); c.roundRect ? c.roundRect(6, 6, W * 0.5, H - 12, 26) : c.rect(6, 6, W * 0.5, H - 12); c.fill();
+    c.strokeStyle = '#3d3f45'; c.lineWidth = 6; c.stroke();
+    c.fillStyle = '#26272b'; c.beginPath(); c.roundRect ? c.roundRect(24, 30, W * 0.5 - 36, H * 0.46, 18) : c.rect(24, 30, W * 0.5 - 36, H * 0.46); c.fill();
+    c.fillStyle = '#9a9ca2'; c.fillRect(24, 30 + H * 0.23 - 3, W * 0.5 - 36, 6);
+    c.fillStyle = '#dcdde0'; c.font = `700 62px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('AF', W * 0.6, H * 0.2);
+    c.fillRect(W * 0.62, H * 0.38, 12, H * 0.24); c.fillText('MF', W * 0.6, H * 0.82);
+  });
+  DEFS.panel = () => at.add(1024, 334, (c, W, H) => {                                    // the white switch panel (text runs along the barrel)
+    c.fillStyle = '#e4e0d2'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 30) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#b8b3a2'; c.lineWidth = 5; c.stroke();
+    c.save(); c.translate(0, H); c.rotate(-Math.PI / 2);                            // x' runs along the barrel, y' around it
+    const rows = [['AF  ❘  MF'], ['FULL TIME DMF', 'ON  ❘  OFF'], ['FULL  ❘  ∞-3m'], ['OSS', 'ON  ❘  OFF'], ['MODE', '1 2 3'], ['◂ IRIS LOCK']];
+    rows.forEach((ln, k) => {
+      const yc = (k + 0.5) * W / rows.length; c.fillStyle = '#1b1c1f'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 36px ${FONT}`;
+      ln.forEach((t, i) => c.fillText(t, H * 0.5, yc - 34 + i * 38 - (ln.length > 1 ? 0 : -8)));
+      c.fillStyle = '#25272b'; c.beginPath(); c.roundRect ? c.roundRect(H * 0.5 - 90, yc + 28, 180, 34, 8) : c.rect(H * 0.5 - 90, yc + 28, 180, 34); c.fill();
+      c.fillStyle = '#c9c6ba'; c.fillRect(H * 0.5 - 6 + (k % 2 ? 40 : -40), yc + 30, 12, 30);
+    });
+    c.restore();
+  });
+  DEFS.rode = () => at.text(512, 150, 'RØDE', { color: '#eceef0', weight: 800, spacing: 18 });
+  DEFS.kf3 = () => at.add(1024, 44, (c, W, H) => { c.fillStyle = '#c9cbd0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.62}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND2-ND32', W / 2, H * 0.52, 5, W * 0.97); });
+  DEFS.lcdRx = () => at.add(512, 256, (c, W, H) => {                                    // the receiver's little screen
     c.fillStyle = '#06080a'; c.fillRect(0, 0, W, H); c.fillStyle = '#e6f1ff'; c.textAlign = 'left'; c.textBaseline = 'middle'; c.font = `700 ${H * 0.2}px "Courier New", monospace`;
     c.fillText('TX1', W * 0.06, H * 0.2); c.fillText('TX2', W * 0.06, H * 0.58);
     c.fillStyle = '#9ad7ff'; for (let r = 0; r < 2; r++) for (let k = 0; k < 8; k++) c.fillRect(W * 0.3 + k * W * 0.075, H * (r ? 0.5 : 0.12), W * 0.05, H * 0.16);
     c.strokeStyle = '#e6f1ff'; c.lineWidth = 5; c.strokeRect(W * 0.8, H * 0.78, W * 0.14, H * 0.14); c.fillStyle = '#e6f1ff'; c.fillRect(W * 0.8, H * 0.78, W * 0.1, H * 0.14);
   });
-  L.white = at.add(8, 8, (c, W, H) => { c.fillStyle = '#f2f2f4'; c.fillRect(0, 0, W, H); });
-  L.red = at.add(8, 8, (c, W, H) => { c.fillStyle = '#d4281f'; c.fillRect(0, 0, W, H); });
+  DEFS.white = () => at.add(8, 8, (c, W, H) => { c.fillStyle = '#f2f2f4'; c.fillRect(0, 0, W, H); });
+  DEFS.red = () => at.add(8, 8, (c, W, H) => { c.fillStyle = '#d4281f'; c.fillRect(0, 0, W, H); });
   return L;
 }
 const MTE = Object.assign({}, MT.decal, { e: 1 });
 const MTW = Object.assign({}, MT.decal, { r: 0.35 });
 
 /* ---------- the lens models ---------- */
+
+// a round button standing on a cylinder at an angle (0 = facing +z)
+function roundButton(sc, mk, ang, yc, r, ringM, faceM) {
+  const a = ang * D2R, R = rotY(a), F = mmul(R, rotX(Math.PI / 2)), v = mv(R, [0, 0, mk.r - 0.5]), p = new Prof();
+  p.start(r, ringM); p.band(r, 1.3, ringM, { fb: 0.2, ft: 0.6 }); p.at(r - 1.4, 1.3, faceM, 0.4); p.at(r - 1.4, 1.0, faceM); p.at(0, 1.0, faceM);
+  sc.lathe(p.p, { seg: 48 }, F, [v[0], yc, v[2]]);
+}
 function lensSpec(kind, L) {
   const M = MT;
-  if (kind === 'gm2470') return {
-    flange: 30.8, flangeH: 3.6, rim: 42.6, rimIn: 39.4, depth: 6, dome: 3.4,
-    bands: [{ id: 'rear', r: 41.7, h: 21, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 1.0, r: 40.8 }, { id: 'zoom', r: 43.6, h: 48, m: M.rubber, cnt: 104 }, { g: 1.0, r: 40.8 }, { id: 'mid', r: 43.2, h: 14, m: M.barrel }, { g: 1.0, r: 40.8 }, { id: 'focus', r: 43.6, h: 19, m: M.rubberF, cnt: 140 }, { g: 1.0, r: 40.8 }, { id: 'front', r: 42.6, h: 26, m: M.barrel, ft: 0.6 }],
-    labels: [{ on: 'front', y0: 9, y1: 13.6, a0: -35, a1: 35, rect: 'sony2470' }, { on: 'front', y0: 4.2, y1: 6.6, a0: -33, a1: 33, rect: 'sony2470b' }, { on: 'front', y0: 17, y1: 20.4, a0: -9.8, a1: 9.8, rect: 'sonyTxt' }, { on: 'mid', y0: 4.2, y1: 9.7, a0: -8.5, a1: 8.5, rect: 'gm', mat: MT.decalM }, { on: 'zoom', y0: 22, y1: 25, a0: -30, a1: 30, rect: 'scale' }, { on: 'mid', y0: 4.4, y1: 9.4, a0: 28, a1: 36.5, rect: 'switch' }]
+  if (kind === 'gm2470') return {                                                       // profile measured from the reference photo (narrow at the mount, widest at the front)
+    flange: 27.5, flangeH: 3.6, rimIn: 40.0, depth: 7, dome: 3.0, rimM: M.plastic,
+    bands: [
+      { id: 'base', r: 30.0, h: 11.6, m: M.barrel, fb: 0.6, ft: 0.3 }, { cone: 7.8, r: 35.4, m: M.barrel },
+      { id: 'irisnum', r: 35.8, h: 4.2, m: M.barrel, fb: 0.3, ft: 0.2 }, { id: 'iris', r: 36.2, h: 5, m: M.rubberF, cnt: 240, fb: 0.2, ft: 0.3 },
+      { id: 'scale', r: 36.6, h: 11, m: M.barrel, fb: 0.3, ft: 0.3 }, { id: 'zoom', r: 38.4, h: 13.1, m: M.rubber, cnt: 92, fb: 0.6, ft: 0.4 },
+      { id: 'mid', r: 38.4, h: 17.5, m: M.barrel, fb: 0.3, ft: 0.3 }, { g: 1.0, r: 37.2 },
+      { id: 'focusB', r: 38.4, h: 9.5, m: M.rubber, cnt: 92 }, { id: 'focusA', r: 39.5, h: 16.5, m: M.rubber, cnt: 95 },
+      { id: 'step', r: 39.5, h: 5, m: M.barrel }, { id: 'front', r: 43.9, h: 14, m: M.barrel, fb: 0.5, ft: 0.6 }],
+    labels: [
+      { on: 'scale', y0: 4, y1: 7.2, a0: -35, a1: 35, rect: 'z2470' }, { on: 'irisnum', y0: 0.7, y1: 3.5, a0: -35, a1: 35, rect: 'i2470' },
+      { on: 'base', y0: 7.6, y1: 10.4, a0: -18, a1: 18, rect: 'lock2470' }, { on: 'base', y0: 1.2, y1: 4.0, a0: -50, a1: -16, rect: 'emt2470' }, { on: 'base', y0: 4.6, y1: 7.4, a0: 36, a1: 72, rect: 'fe2470' },
+      { on: 'mid', y0: 4.75, y1: 12.75, a0: 20, a1: 31.6, rect: 'gBadge', mat: MT.decal }, { on: 'mid', y0: 1.75, y1: 15.75, a0: -35, a1: -17.1, rect: 'sw24', mat: MT.decal }],
+    extra: [(sc, mk) => { roundButton(sc, mk.mid, 0, mk.mid.y0 + 8.75, 7.8, MT.anod, MT.plastic); sc.rbox(5.6, 4.4, 1.4, 0.6, MT.anod, I3, [0, mk.base.y0 + 5.5, 30.0 + 0.2]); }]
   };
-  if (kind === 'gm70200') return {                                                      // the white (original) version
-    flange: 30.8, flangeH: 3.8, rim: 40.6, rimIn: 37.2, depth: 6, dome: 3.2, rimM: M.plastic,
-    bands: [{ id: 'rear', r: 42.3, h: 44, m: M.whiteB, fb: 0.9, ft: 0.9 }, { g: 1.0, r: 40.8 }, { id: 'zoom', r: 43.8, h: 62, m: M.rubber, cnt: 100 }, { g: 1.0, r: 40.8 }, { id: 'mid', r: 43.3, h: 14, m: M.whiteB }, { g: 1.0, r: 40.8 }, { id: 'focus', r: 43.8, h: 26, m: M.rubberF, cnt: 140 }, { g: 1.0, r: 40.8 }, { id: 'front1', r: 42.0, h: 14, m: M.whiteB }, { id: 'front', r: 40.6, h: 36, m: M.whiteB, ft: 0.6 }],
-    labels: [{ on: 'front', y0: 14, y1: 18.6, a0: -38, a1: 38, rect: 'sony70200' }, { on: 'front', y0: 9.4, y1: 11.8, a0: -32, a1: 32, rect: 'sony70200b' }, { on: 'front', y0: 22, y1: 25.4, a0: -10.3, a1: 10.3, rect: 'sonyD' },
-      { on: 'mid', y0: 4.2, y1: 9.7, a0: -8.5, a1: 8.5, rect: 'gm', mat: MT.decalM }, { on: 'zoom', y0: 28, y1: 31, a0: -33, a1: 33, rect: 'scale2' }, { on: 'mid', y0: 4.4, y1: 9.4, a0: 28, a1: 36.5, rect: 'switch' },
-      { on: 'rear', y0: 24, y1: 29, a0: 28, a1: 36.5, rect: 'swRange' }, { on: 'rear', y0: 24, y1: 29, a0: 42, a1: 50.5, rect: 'swOSS' }]
+  if (kind === 'gm70200') return {                                                      // the white version, from the reference photo (with its tripod foot)
+    flange: 24, flangeH: 3.5, rimIn: 40.4, depth: 8, dome: 3.4, rimM: M.plastic,
+    bands: [
+      { id: 'base', r: 29.3, h: 19.5, m: M.whiteB, fb: 0.5, ft: 0.3 }, { cone: 15.5, r: 39.2, m: M.whiteB, f: 0.6 },
+      { id: 'collar', r: 39.2, h: 9.5, m: M.whiteB, fb: 0.3, ft: 0.3 }, { id: 'sw', r: 40.4, h: 22.8, m: M.whiteB, fb: 0.4, ft: 0.3 },
+      { id: 'iris', r: 41.6, h: 12.2, m: M.whiteRib, cnt: 220, fb: 0.3, ft: 0.3 }, { id: 'scale', r: 41.7, h: 9.5, m: M.whiteB, fb: 0.3, ft: 0.3 },
+      { id: 'gap', r: 41.8, h: 2.8, m: M.whiteB }, { id: 'zoom', r: 42.3, h: 26.4, m: M.rubber, cnt: 130, fb: 0.5, ft: 0.5 },
+      { id: 'wfront', r: 42.8, h: 21.3, m: M.whiteB, fb: 0.4, ft: 0.4 }, { id: 'focus', r: 44, h: 40, m: M.rubberF, cnt: 160, fb: 0.5, ft: 0.4 },
+      { id: 'front', r: 44, h: 16, m: M.barrel, fb: 0.2, ft: 0.6 }],
+    labels: [
+      { on: 'sw', y0: 0.6, y1: 22.2, a0: -47, a1: 47, rect: 'panel', mat: MT.decal },
+      { on: 'scale', y0: 5.2, y1: 8.2, a0: -33, a1: 33, rect: 'scale2' }, { on: 'scale', y0: 1.2, y1: 3.8, a0: -30, a1: 30, rect: 'i200' },
+      { on: 'base', y0: 2.0, y1: 4.8, a0: -50, a1: -16, rect: 'emt200' },
+      { on: 'wfront', y0: 5.65, y1: 15.65, a0: 20, a1: 33.4, rect: 'gBadge', mat: MT.decal }],
+    extra: [(sc, mk) => {
+      roundButton(sc, mk.wfront, 0, mk.wfront.y0 + 10.65, 8.4, MT.whiteB, MT.whiteB);
+      sc.rbox(30, 16, 10, 2.5, MT.whiteB, I3, [0, 42, 43]); sc.rbox(30, 30, 9, 2.5, MT.whiteB, rotX(0.75), [0, 56, 52]);      // the tripod foot: neck, plate and knob
+      sc.rbox(34, 62, 7, 2.5, MT.whiteB, I3, [0, 76, 62]);
+      const kp = new Prof(); kp.start(10.5, MT.whiteRib); kp.band(10.5, 6, MT.whiteRib, { cnt: 40, ft: 0.8, fb: 0.3 }); sc.lathe(kp.p, { seg: 48 }, rotZ(-Math.PI / 2), [15, 34, 48]);
+    }]
   };
   return {                                                                              // canon1635
     flange: 31, flangeH: 2.6, rim: 44.3, rimIn: 40.8, depth: 15, dome: 9,
@@ -572,15 +639,15 @@ function buildBody(L) {
 /* ---------- the Metabones adapter ---------- */
 function buildAdapter(L) {
   const sc = new Scene(), M = MT, p = new Prof();
-  p.start(33.2, M.brushed); p.band(33.2, 4.6, M.brushed, { ft: 0.5 }); p.band(36.2, 33, M.anod, { fb: 0.9, ft: 0.9 }); p.band(35.6, 1.2, M.felt, { fb: 0.1, ft: 0.1 }); p.band(35.4, 8.2, M.brushed, { fb: 0.4, ft: 0.5 });
-  const top = p.y; p.at(30.4, top, M.brushed, 0.5); p.at(30.4, top - 5.5, M.felt); p.at(0, top - 5.5, M.felt);
+  p.start(30.6, M.brushed); p.band(30.6, 3.4, M.brushed, { ft: 0.4 }); p.band(33.6, 16.6, M.anod, { fb: 0.8, ft: 0.8 }); p.band(33.0, 0.8, M.felt, { fb: 0.1, ft: 0.1 }); p.band(32.6, 5.2, M.brushed, { fb: 0.4, ft: 0.5 });
+  const top = p.y; p.at(28.6, top, M.brushed, 0.5); p.at(28.6, top - 4.0, M.felt); p.at(0, top - 4.0, M.felt);
   sc.lathe(p.p, { seg: 128 });
-  { const dp = new Prof(); dp.start(1.5, M.red); dp.band(1.5, 0.5, M.red, { ft: 0.2 }); sc.lathe(dp.p, { seg: 24 }, I3, [0, top - 0.3, 32.9]); }     // the red alignment dot
-  const rr = 36.2, yy = 4.6 + 16.5;
-  sc.decalArc(rr, yy - 2.7, yy + 2.7, -35, 35, L.meta, MT.decal);
-  sc.decalArc(rr, yy - 9.2, yy - 5.8, -28, 28, L.meta2, MT.decal);
-  sc.decalArc(rr, yy - 9.2, yy - 5.8, 128, 172, L.meta3, MT.decal);
-  { const a = 62 * D2R; sc.rbox(9, 5.6, 8.4, 1.4, M.brushed, rotY(a), [Math.sin(a) * 37.6, 4.6 + 20, Math.cos(a) * 37.6]); }   // the release lever
+  { const dp = new Prof(); dp.start(1.4, M.red); dp.band(1.4, 0.5, M.red, { ft: 0.2 }); sc.lathe(dp.p, { seg: 24 }, I3, [0, top - 0.3, 30.7]); }     // the red alignment dot
+  const rr = 33.6, yy = 3.4 + 8.3;
+  sc.decalArc(rr, yy - 2.4, yy + 2.4, -35, 35, L.meta, MT.decal);
+  sc.decalArc(rr, yy - 6.8, yy - 3.8, -28, 28, L.meta2, MT.decal);
+  sc.decalArc(rr, yy - 6.8, yy - 3.8, 128, 172, L.meta3, MT.decal);
+  { const a = 62 * D2R; sc.rbox(8.4, 5, 7.6, 1.3, M.brushed, rotY(a), [Math.sin(a) * 35.0, 3.4 + 12, Math.cos(a) * 35.0]); }   // the lens release button
   return sc;
 }
 
@@ -638,9 +705,9 @@ function build(item, L) {
   return buildLens(null, spec, L);
 }
 function mountAll(list) {                                       // list: [{canvas, item}]
-  const L = makeAtlas(), scenes = list.map(e => build(e.item, L));
+  const made = list.map(e => { const L = makeAtlas(); return { sc: build(e.item, L), cv: L.rectOf.cv }; });   // every model gets a small atlas of its own
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, scenes[i], L.rectOf.cv); if (!e.item.model || e.item.model === 'lens') { R.ref = { hy: 104, rad: 46 }; R.cy = scenes[i].bounds().ymin + R.ref.hy; } } catch (err) { console.warn('3D unavailable', err); return null; }
+    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else R.tilt = 22 * D2R; if (m === 'lens') { R.ref = { hy: 101, rad: 70, radV: 47 }; R.cy = made[i].sc.bounds().ymin + R.ref.hy; } } catch (err) { console.warn('3D unavailable', err); return null; }
     return { draw: a => R.draw(a), resize: () => R.resize(), r: R };
   });
 }
