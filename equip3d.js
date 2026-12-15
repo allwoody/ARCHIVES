@@ -1,0 +1,583 @@
+/* ============================================================
+   equip3d.js  -  the Equipment page's 3D models.
+   A small WebGL renderer written for this site (no libraries): smooth surfaces of revolution for the lenses, rounded boxes for the
+   bodies, and a studio-lit, reflective material model, so the glossy parts catch real reflections as they turn.
+   ============================================================ */
+(function () {
+'use strict';
+const TAU = Math.PI * 2, D2R = Math.PI / 180;
+
+/* ---------- materials: colour, metalness, roughness, emission, texture kind (fx) ---------- */
+// fx: 0 plain, 1 ribbed rubber, 2 knurl, 3 leatherette, 4 decal (a printed label), 5 glass, 6 screen, 7 bead-blasted metal
+const MT = {
+  plastic:  { c: [0.150, 0.153, 0.165], m: 0,   r: 0.28, fx: 0 },
+  barrel:   { c: [0.125, 0.128, 0.140], m: 0,   r: 0.34, fx: 7 },
+  rubber:   { c: [0.070, 0.070, 0.078], m: 0,   r: 0.66, fx: 1 },
+  rubberF:  { c: [0.075, 0.075, 0.083], m: 0,   r: 0.64, fx: 1 },
+  void:     { c: [0.004, 0.004, 0.005], m: 0, r: 0.9, fx: 0 },
+  felt:     { c: [0.020, 0.020, 0.023], m: 0,   r: 0.95, fx: 0 },
+  metal:    { c: [0.86, 0.87, 0.90],    m: 1,   r: 0.16, fx: 0 },
+  brushed:  { c: [0.74, 0.75, 0.78],    m: 1,   r: 0.34, fx: 7 },
+  anod:     { c: [0.150, 0.155, 0.170], m: 0.85, r: 0.40, fx: 7 },
+  gold:     { c: [1.00, 0.76, 0.32],    m: 1,   r: 0.26, fx: 0 },
+  red:      { c: [0.72, 0.035, 0.03],   m: 0.6, r: 0.30, fx: 0 },
+  glass:    { c: [0.01, 0.01, 0.02],    m: 0,   r: 0.03, fx: 5 },
+  glassND:  { c: [0.02, 0.06, 0.06],    m: 0,   r: 0.03, fx: 5 },
+  screen:   { c: [0.008, 0.008, 0.011], m: 0,   r: 0.04, fx: 6 },
+  leather:  { c: [0.105, 0.108, 0.118], m: 0,   r: 0.56, fx: 3 },
+  topplate: { c: [0.130, 0.133, 0.147], m: 0.1, r: 0.32, fx: 7 },
+  decal:    { c: [1, 1, 1],             m: 0,   r: 0.5,  fx: 4 },
+  decalM:   { c: [1, 1, 1],             m: 0.6, r: 0.28, fx: 4 },
+  led:      { c: [0.1, 1.0, 0.3],       m: 0,   r: 0.3,  fx: 0, e: 1 }
+};
+
+/* ---------- geometry: a mesh is a flat list of 16-float vertices ---------- */
+// pos3 nrm3 col3 (metal, rough, emissive)3 uv2 (rib count, fx kind)2
+function Mesh() { this.v = []; this.i = []; }
+Mesh.prototype.vert = function (p, n, mat, u, w, cnt) {
+  this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], mat.c[0], mat.c[1], mat.c[2], mat.m, mat.r, mat.e || 0, u, w, cnt || 0, mat.fx);
+  return this.v.length / 16 - 1;
+};
+const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
+const rotY = a => { const c = Math.cos(a), s = Math.sin(a); return [c, 0, s, 0, 1, 0, -s, 0, c]; };
+const rotZ = a => { const c = Math.cos(a), s = Math.sin(a); return [c, -s, 0, s, c, 0, 0, 0, 1]; };
+const mmul = (A, B) => { const R = []; for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) R.push(A[i * 3] * B[j] + A[i * 3 + 1] * B[3 + j] + A[i * 3 + 2] * B[6 + j]); return R; };
+const mv = (M, p) => [M[0] * p[0] + M[1] * p[1] + M[2] * p[2], M[3] * p[0] + M[4] * p[1] + M[5] * p[2], M[6] * p[0] + M[7] * p[1] + M[8] * p[2]];
+const nrm = v => { const l = Math.hypot(v[0], v[1], v[2]) || 1; return [v[0] / l, v[1] / l, v[2] / l]; };
+const cross = (a, b) => [a[1] * b[2] - a[2] * b[1], a[2] * b[0] - a[0] * b[2], a[0] * b[1] - a[1] * b[0]];
+const sub = (a, b) => [a[0] - b[0], a[1] - b[1], a[2] - b[2]];
+
+// A "Scene" collects meshes; every shape is placed with a rotation matrix + translation as it is added.
+function Scene() { this.m = new Mesh(); this.d = new Mesh(); this.atlas = null; }
+Scene.prototype.place = function (mesh, from, to, M, t) {      // copy vertices [from..to) transformed
+  const v = mesh.v;
+  for (let k = from; k < to; k++) {
+    const o = k * 16, p = mv(M, [v[o], v[o + 1], v[o + 2]]), n = mv(M, [v[o + 3], v[o + 4], v[o + 5]]);
+    v[o] = p[0] + t[0]; v[o + 1] = p[1] + t[1]; v[o + 2] = p[2] + t[2]; v[o + 3] = n[0]; v[o + 4] = n[1]; v[o + 5] = n[2];
+  }
+};
+const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+
+/* A profile is a list of {r, y, f, m} points (radius, height, fillet radius at that corner, material of the piece that follows). Corners with a
+   fillet are rounded; sharp corners stay sharp (the normals split there), so a lens barrel gets crisp edges and softly rounded ones where wanted. */
+function roundPath(pts0) {
+  const pts = []; pts0.forEach(P => { const L = pts[pts.length - 1]; if (L && Math.hypot(L.r - P.r, L.y - P.y) < 1e-5) { L.m = L.m || P.m; L.f = Math.max(L.f || 0, P.f || 0); L.cnt = L.cnt || P.cnt; } else pts.push(Object.assign({}, P)); });   // no zero-length pieces
+  const out = [];
+  pts.forEach((P, i) => {
+    if (!(P.f > 0) || i === 0 || i === pts.length - 1) { out.push({ r: P.r, y: P.y, m: P.m, cnt: P.cnt, hard: !!P.hard }); return; }
+    const A = pts[i - 1], B = pts[i + 1];
+    let ax = A.r - P.r, ay = A.y - P.y, bx = B.r - P.r, by = B.y - P.y;
+    const la = Math.hypot(ax, ay), lb = Math.hypot(bx, by);
+    const t = Math.min(P.f, la * 0.48, lb * 0.48); ax /= la; ay /= la; bx /= lb; by /= lb;
+    const K = 6;
+    for (let k = 0; k <= K; k++) {
+      const m = k <= K / 2 ? (A.m || P.m) : (P.m || A.m), s = k / K, u = 1 - s, x0 = P.r + ax * t, y0 = P.y + ay * t, x1 = P.r + bx * t, y1 = P.y + by * t;
+      out.push({ r: u * u * x0 + 2 * u * s * P.r + s * s * x1, y: u * u * y0 + 2 * u * s * P.y + s * s * y1, m, cnt: P.cnt });
+    }
+  });
+  return out;
+}
+/* surface of revolution about the y axis (theta 0 faces +z). o: seg, a0/a1 (angle range), pet {y0, amp} (scalloped top for hoods) */
+Scene.prototype.lathe = function (pts, o, M, t) {
+  o = o || {}; const S = o.seg || 96, a0 = o.a0 === undefined ? 0 : o.a0, a1 = o.a1 === undefined ? TAU : o.a1;
+  const P = roundPath(pts), n = P.length, mesh = this.m, from = mesh.v.length / 16;
+  // segment normals (outward = to the right of the direction of travel)
+  const sn = []; for (let k = 0; k < n - 1; k++) { const dr = P[k + 1].r - P[k].r, dy = P[k + 1].y - P[k].y, l = Math.hypot(dr, dy); sn.push(l < 1e-6 ? null : [dy / l, -dr / l]); }
+  const rows = []; let dist = 0;
+  for (let k = 0; k < n; k++) {
+    const prev = sn[k - 1], next = sn[k];
+    if (k > 0 && sn[k - 1]) dist += Math.hypot(P[k].r - P[k - 1].r, P[k].y - P[k - 1].y);
+    let split = false; if (prev && next && !P[k].hard) split = prev[0] * next[0] + prev[1] * next[1] < Math.cos(28 * D2R);
+    if (P[k].hard) split = true;
+    const mk = (nn) => ({ r: P[k].r, y: P[k].y, n: nn || [0, 1], m: P[k].m, d: dist, cnt: P[k].cnt });
+    if (split && prev && next) { rows.push(mk(prev)); rows.push(mk(next)); }
+    else if (split) rows.push(mk(prev || next));
+    else if (prev && next) rows.push(mk(nrm2([prev[0] + next[0], prev[1] + next[1]])));
+    else rows.push(mk(prev || next));
+  }
+  // material of a row = the material of the piece that follows it (or the one before, at the end)
+  let cur = null; for (let k = rows.length - 1; k >= 0; k--) { if (rows[k].m) cur = rows[k].m; else rows[k].m = cur; }
+  cur = null; rows.forEach(r => { if (r.m) cur = r.m; else r.m = cur; });
+  const idx = [];
+  for (let k = 0; k < rows.length; k++) {
+    const R = rows[k], base = mesh.v.length / 16; idx.push(base);
+    for (let s = 0; s <= S; s++) {
+      const th = a0 + (a1 - a0) * s / S, sn_ = Math.sin(th), cs = Math.cos(th);
+      let y = R.y; if (o.pet && R.y > o.pet.y0) y = o.pet.y0 + (R.y - o.pet.y0) * (1 - o.pet.amp * 0.5 * (1 - Math.cos(2 * th)));
+      mesh.vert([R.r * sn_, y, R.r * cs], [R.n[0] * sn_, R.n[1], R.n[0] * cs], R.m, s / S, R.d, R.cnt);
+    }
+  }
+  for (let k = 0; k < rows.length - 1; k++) {
+    const b0 = idx[k], b1 = idx[k + 1];
+    for (let s = 0; s < S; s++) mesh.i.push(b0 + s, b1 + s, b0 + s + 1, b0 + s + 1, b1 + s, b1 + s + 1);
+  }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
+const nrm2 = v => { const l = Math.hypot(v[0], v[1]) || 1; return [v[0] / l, v[1] / l]; };
+
+/* rounded box, centred at the origin. matFn(normal) picks the material per face. */
+const axisCoords = (e, r, nIn, K) => {
+  const a = [-e, e]; for (let i = 0; i <= nIn; i++) a.push(-(e - r) + 2 * (e - r) * i / nIn);
+  for (let k = 1; k <= K; k++) { const d = r * Math.tan(k / K * Math.PI / 4); a.push(e - r + d, -(e - r) - d); }
+  a.sort((x, y) => x - y); return a.filter((v, i) => i === 0 || v - a[i - 1] > 1e-6);
+};
+Scene.prototype.rbox = function (w, h, d, r, mat, M, t) {
+  const mesh = this.m, from = mesh.v.length / 16, ex = [w / 2, h / 2, d / 2], inner = ex.map(e => Math.max(0, e - r));
+  const co = ex.map(e => axisCoords(e, Math.min(r, e * 0.99), 4, 5));
+  for (let a = 0; a < 3; a++) for (const sg of [1, -1]) {
+    const u = (a + 1) % 3, v = (a + 2) % 3, cu = co[u], cv = co[v], base = mesh.v.length / 16, mfn = typeof mat === 'function' ? mat : () => mat;
+    for (let i = 0; i < cu.length; i++) for (let j = 0; j < cv.length; j++) {
+      const p = [0, 0, 0]; p[a] = sg * ex[a]; p[u] = cu[i]; p[v] = cv[j];
+      const cl = p.map((x, k) => Math.max(-inner[k], Math.min(inner[k], x))), n = nrm(sub(p, cl));
+      mesh.vert([cl[0] + n[0] * r, cl[1] + n[1] * r, cl[2] + n[2] * r], n, mfn(n), p[(a + 1) % 3] * 0.7 + 50, p[(a + 2) % 3] * 0.7 + 50, 0);
+    }
+    const nv = cv.length, flip = (sg > 0) === (a !== 1) ? 0 : 1;      // winding is not important (two-sided), kept consistent anyway
+    for (let i = 0; i < cu.length - 1; i++) for (let j = 0; j < nv - 1; j++) { const A = base + i * nv + j, B = A + 1, C = A + nv, D = C + 1; mesh.i.push(A, B, C, B, D, C); }
+  }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
+/* a tube along a curve (cables, antennas) */
+Scene.prototype.tube = function (pts, rad, mat, seg, caps) {
+  const mesh = this.m, S = seg || 12, n = pts.length; let prevN = null;
+  const rows = [];
+  for (let k = 0; k < n; k++) {
+    const t = nrm(sub(pts[Math.min(n - 1, k + 1)], pts[Math.max(0, k - 1)]));
+    let a = prevN ? prevN : (Math.abs(t[1]) < 0.9 ? [0, 1, 0] : [1, 0, 0]);
+    let b = nrm(cross(t, a)); a = nrm(cross(b, t)); prevN = a;
+    const base = mesh.v.length / 16;
+    for (let s = 0; s <= S; s++) { const th = s / S * TAU, c = Math.cos(th), sn = Math.sin(th), nn = [a[0] * c + b[0] * sn, a[1] * c + b[1] * sn, a[2] * c + b[2] * sn]; mesh.vert([pts[k][0] + nn[0] * rad, pts[k][1] + nn[1] * rad, pts[k][2] + nn[2] * rad], nn, mat, s / S, k, 0); }
+    rows.push(base);
+  }
+  for (let k = 0; k < n - 1; k++) for (let s = 0; s < S; s++) mesh.i.push(rows[k] + s, rows[k + 1] + s, rows[k] + s + 1, rows[k] + s + 1, rows[k + 1] + s, rows[k + 1] + s + 1);
+};
+/* printed labels: patches that hug a surface, textured from the label atlas.  rect = [u0, v0, u1, v1] in the atlas */
+Scene.prototype.decalArc = function (r, y0, y1, a0, a1, rect, mat, M, t) {      // on the side of a cylinder (angles in degrees, 0 faces +z)
+  const mesh = this.d, from = mesh.v.length / 16, S = Math.max(6, Math.round(Math.abs(a1 - a0) / 3)), base = from;
+  for (let s = 0; s <= S; s++) for (let j = 0; j <= 1; j++) {
+    const th = (a0 + (a1 - a0) * s / S) * D2R, y = j ? y1 : y0;
+    mesh.vert([(r + 0.06) * Math.sin(th), y, (r + 0.06) * Math.cos(th)], [Math.sin(th), 0, Math.cos(th)], mat || MT.decal, rect[0] + (rect[2] - rect[0]) * s / S, rect[3] + (rect[1] - rect[3]) * j, 0);
+  }
+  for (let s = 0; s < S; s++) { const A = base + s * 2; mesh.i.push(A, A + 1, A + 2, A + 1, A + 3, A + 2); }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
+Scene.prototype.decalDisc = function (r0, r1, y, a0, a1, up, rect, mat, M, t) {       // on a flat ring (annulus) facing +y (up=1) or -y
+  const mesh = this.d, from = mesh.v.length / 16, S = Math.max(6, Math.round(Math.abs(a1 - a0) / 3)), base = from;
+  for (let s = 0; s <= S; s++) for (let j = 0; j <= 1; j++) {
+    const th = (a0 + (a1 - a0) * s / S) * D2R, r = j ? r1 : r0;
+    mesh.vert([r * Math.sin(th), y + 0.05 * up, r * Math.cos(th)], [0, up, 0], mat || MT.decal, rect[0] + (rect[2] - rect[0]) * s / S, rect[1] + (rect[3] - rect[1]) * (j ? 0 : 1), 0);
+  }
+  for (let s = 0; s < S; s++) { const A = base + s * 2; mesh.i.push(A, A + 1, A + 2, A + 1, A + 3, A + 2); }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
+Scene.prototype.decalQuad = function (w, h, rect, mat, M, t) {                         // a flat label facing +z
+  const mesh = this.d, from = mesh.v.length / 16, base = from;
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([x, y]) => mesh.vert([x * w / 2, y * h / 2, 0], [0, 0, 1], mat || MT.decal, x < 0 ? rect[0] : rect[2], y < 0 ? rect[3] : rect[1], 0));
+  mesh.i.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
+Scene.prototype.bounds = function () {
+  let ymin = 1e9, ymax = -1e9, rad = 0, v = this.m.v;
+  for (let k = 0; k < v.length; k += 16) { ymin = Math.min(ymin, v[k + 1]); ymax = Math.max(ymax, v[k + 1]); rad = Math.max(rad, Math.hypot(v[k], v[k + 2])); }
+  return { ymin, ymax, rad };
+};
+
+/* ---------- the label atlas (all printed text is drawn once on a canvas) ---------- */
+function Atlas() { this.cv = document.createElement('canvas'); this.cv.width = 2048; this.cv.height = 1024; this.cx = this.cv.getContext('2d'); this.x = 0; this.y = 0; this.rowH = 0; }
+Atlas.prototype.add = function (w, h, draw) {                 // w,h in atlas pixels; returns the rect as [u0,v0,u1,v1]
+  if (this.x + w > 2048) { this.x = 0; this.y += this.rowH + 4; this.rowH = 0; }
+  const x = this.x, y = this.y; this.x += w + 4; this.rowH = Math.max(this.rowH, h);
+  const c = this.cx; c.save(); c.translate(x, y); c.beginPath(); c.rect(0, 0, w, h); c.clip(); draw(c, w, h); c.restore();
+  return [x / 2048, y / 1024, (x + w) / 2048, (y + h) / 1024];
+};
+const FONT = '"Helvetica Neue", Helvetica, Arial, "Segoe UI", sans-serif';
+function spaced(c, str, cx, cy, spacing, maxW) {              // centred text with letter spacing, shrunk to fit maxW
+  const chars = [...str]; let tw = 0; const ws = chars.map(ch => { const w = c.measureText(ch).width; tw += w + spacing; return w; }); tw -= spacing;
+  let k = tw > maxW ? maxW / tw : 1; c.save(); c.translate(cx, cy); c.scale(k, 1);
+  let x = -tw / 2; chars.forEach((ch, i) => { c.fillText(ch, x + ws[i] / 2, 0); x += ws[i] + spacing; }); c.restore();
+}
+Atlas.prototype.text = function (w, h, str, o) {
+  o = o || {};
+  return this.add(w, h, (c, W, H) => {
+    if (o.bg) { c.fillStyle = o.bg; if (o.round) { c.beginPath(); c.roundRect ? c.roundRect(0, 0, W, H, o.round) : c.rect(0, 0, W, H); c.fill(); } else c.fillRect(0, 0, W, H); }
+    c.fillStyle = o.color || '#e8e8ec'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `${o.weight || 600} ${o.size || Math.round(H * 0.62)}px ${o.font || FONT}`;
+    spaced(c, str, W / 2, H / 2 + (o.dy || 0), o.spacing === undefined ? (o.size || H * 0.62) * 0.08 : o.spacing, W * 0.94);
+  });
+};
+
+/* ---------- the renderer ---------- */
+const VS = `#version 300 es
+in vec3 aPos; in vec3 aNrm; in vec3 aCol; in vec3 aMat; in vec2 aUV; in vec2 aFx;
+uniform float uAng, uTilt, uD, uF, uAsp, uCy;
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vM; out vec2 vUV; out vec2 vFx; out vec3 vL;
+void main() {
+  float ca = cos(uAng), sa = sin(uAng);
+  mat3 R = mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
+  vec3 w = R * (aPos - vec3(0.0, uCy, 0.0));
+  vW = w; vN = R * aNrm; vC = aCol; vM = aMat; vUV = aUV; vFx = aFx; vL = aPos;
+  float ct = cos(uTilt), st = sin(uTilt);
+  vec3 q = vec3(w.x, w.y * ct - w.z * st, w.y * st + w.z * ct - uD);
+  float n = 20.0, f = 4000.0;
+  gl_Position = vec4(q.x * uF / uAsp, q.y * uF, (f + n) / (n - f) * q.z + 2.0 * f * n / (n - f), -q.z);
+}`;
+const FS = `#version 300 es
+precision highp float;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vM; in vec2 vUV; in vec2 vFx; in vec3 vL;
+uniform sampler2D uAtlas; uniform float uTilt, uD; uniform int uPass; uniform float uTime;
+out vec4 oCol;
+const float PI = 3.14159265;
+float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
+float vnoise(vec3 x) { vec3 i = floor(x), f = fract(x); f = f * f * (3.0 - 2.0 * f);
+  return mix(mix(mix(hash(i), hash(i + vec3(1,0,0)), f.x), mix(hash(i + vec3(0,1,0)), hash(i + vec3(1,1,0)), f.x), f.y),
+             mix(mix(hash(i + vec3(0,0,1)), hash(i + vec3(1,0,1)), f.x), mix(hash(i + vec3(0,1,1)), hash(i + vec3(1,1,1)), f.x), f.y), f.z); }
+// a studio: dim room, a big soft box up-left, a tall strip on each side and a light overhead, so shiny parts show long reflections as they turn
+float rect(vec3 d, vec3 c, vec3 up, vec2 hs, float soft) {
+  float dc = dot(d, c); if (dc < 0.04) return 0.0;
+  vec3 r = normalize(cross(up, c)); vec3 u = cross(c, r);
+  vec2 p = vec2(dot(d, r), dot(d, u)) / dc, q = abs(p) - hs;
+  return smoothstep(soft, -soft, max(q.x, q.y)) * smoothstep(0.04, 0.2, dc);
+}
+vec3 env(vec3 d, float rough) {
+  float soft = 0.02 + rough * rough * 1.1, dim = 1.0 / (1.0 + rough * 3.5);
+  vec3 col = mix(vec3(0.02, 0.02, 0.024), vec3(0.2, 0.205, 0.225), smoothstep(-0.5, 0.95, d.y));
+  col += vec3(0.07, 0.062, 0.055) * smoothstep(0.05, -0.9, d.y);
+  col += vec3(1.0, 0.975, 0.94) * 3.4 * dim * rect(d, normalize(vec3(-0.55, 0.62, 0.56)), vec3(0, 1, 0), vec2(0.62, 0.4), soft);
+  col += vec3(0.78, 0.88, 1.0) * 2.6 * dim * rect(d, normalize(vec3(0.95, 0.12, 0.25)), vec3(0, 1, 0), vec2(0.09, 0.8), soft);
+  col += vec3(1.0, 0.94, 0.88) * 1.9 * dim * rect(d, normalize(vec3(-0.92, 0.08, -0.3)), vec3(0, 1, 0), vec2(0.07, 0.85), soft);
+  col += vec3(1.0, 1.0, 1.0) * 1.6 * dim * rect(d, normalize(vec3(0.1, 1.0, -0.1)), vec3(0, 0, 1), vec2(0.5, 0.36), soft);
+  col += vec3(0.9, 0.95, 1.0) * 1.3 * dim * rect(d, normalize(vec3(0.25, 0.3, -0.9)), vec3(0, 1, 0), vec2(0.5, 0.06), soft);
+  return col;
+}
+vec3 irradiance(vec3 n) {
+  vec3 a = mix(vec3(0.045, 0.045, 0.052), vec3(0.2, 0.205, 0.225), n.y * 0.5 + 0.5);
+  a += vec3(1.0, 0.97, 0.92) * 1.15 * max(dot(n, normalize(vec3(-0.55, 0.65, 0.55))), 0.0);
+  a += vec3(0.55, 0.65, 0.85) * 0.5 * max(dot(n, normalize(vec3(0.9, 0.1, 0.3))), 0.0);
+  a += vec3(0.8, 0.8, 0.85) * 0.35 * max(dot(n, normalize(vec3(0.2, 0.4, -0.9))), 0.0);
+  return a;
+}
+vec3 bump(vec3 N, vec3 p, float h, float amp) {
+  vec3 dpx = dFdx(p), dpy = dFdy(p); float hx = dFdx(h), hy = dFdy(h);
+  vec3 r1 = cross(dpy, N), r2 = cross(N, dpx); float det = dot(dpx, r1);
+  vec3 g = sign(det) * (hx * r1 + hy * r2); return normalize(abs(det) * N - amp * g);
+}
+vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
+void main() {
+  vec3 N = normalize(vN);
+  float cy = cos(uTilt), sy = sin(uTilt);
+  vec3 camPos = vec3(0.0, uD * sy, uD * cy);
+  vec3 V = normalize(camPos - vW);
+  if (dot(N, V) < 0.0 && uPass == 0) N = -N;                    // two-sided
+  vec3 albedo = pow(vC, vec3(2.2));
+  float metal = vM.x, rough = vM.y, emis = vM.z, alpha = 1.0, fx = vFx.y, cnt = vFx.x, ao = 1.0;
+  vec3 extra = vec3(0.0);
+  if (fx > 0.5 && fx < 1.5) {                                       // ribbed rubber: ridges around the ring
+    float ph = vUV.x * cnt, fw = fwidth(ph), h = 0.5 + 0.5 * sin(ph * 6.2831853);
+    float fade = 1.0 - smoothstep(0.09, 0.3, fw);
+    N = bump(N, vW, h, 0.55 * fade); ao = mix(0.86, mix(0.55, 1.0, h), fade); rough = mix(rough, 0.45, h * fade * 0.5);
+  } else if (fx > 2.5 && fx < 3.5) {                                // leatherette: fine pebbling
+    float fw = length(fwidth(vL)), k = 1.0 - smoothstep(0.25, 0.9, fw);
+    float h = vnoise(vL * 2.2) * 0.65 + vnoise(vL * 4.6) * 0.35;
+    N = bump(N, vW, h, 0.16 * k); ao = mix(0.9, mix(0.8, 1.0, h), k);
+  } else if (fx > 6.5) {                                            // bead-blasted / satin finish
+    float h = vnoise(vL * 5.0); rough = clamp(rough + (h - 0.5) * 0.08, 0.05, 1.0);
+  }
+  if (fx > 3.5 && fx < 4.5) {                                       // a printed label
+    vec4 t = texture(uAtlas, vUV); if (t.a < 0.02) discard;
+    albedo = pow(t.rgb / max(t.a, 0.001), vec3(2.2)); alpha = t.a; if (emis > 0.5) emis = 1.0;
+    ao = 1.0;
+  }
+  float NV = max(dot(N, V), 0.0);
+  vec3 R = reflect(-V, N);
+  vec3 F0 = mix(vec3(0.06), albedo, metal);
+  float fr = pow(1.0 - NV, 5.0);
+  vec3 F = F0 + (max(vec3(1.0 - rough), F0) - F0) * fr;
+  vec3 spec, diff;
+  if (fx > 4.5 && fx < 5.5) {                                       // glass with a coating: dark, a purple-green sheen that shifts with the angle, and strong reflections
+    float ang = 1.0 - NV;
+    vec3 sheen = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + ang * 1.35 + 0.1));
+    vec3 tint = albedo + sheen * (0.012 + 0.16 * pow(ang, 1.6)) * vec3(0.8, 0.5, 1.0) * (1.0 - 0.8 * step(0.04, albedo.g));
+    spec = env(R, 0.04) * (0.04 + 0.6 * fr + 0.05);
+    diff = tint;
+    spec *= 0.55 + 0.45 * smoothstep(0.0, 0.5, NV);
+  } else if (fx > 5.5 && fx < 6.5) {                                // the screen
+    spec = env(R, 0.05) * (0.07 + 0.93 * fr) * 1.05 + env(R, 0.05) * 0.06; diff = albedo * 0.8;
+  } else {
+    spec = env(R, rough) * F * (1.0 + (1.0 - metal) * 0.9);
+    diff = albedo * (1.0 - metal) * irradiance(N) * ao * (1.0 - F0.r * 0.6) * 1.25;
+    spec *= mix(0.55, 1.0, ao);
+  }
+  vec3 col = diff + spec + albedo * emis * 1.6;
+  col = aces(col * 0.95);
+  col = pow(col, vec3(1.0 / 2.2));
+  oCol = vec4(col * alpha, alpha);
+}`;
+
+function compile(gl, type, src) { const s = gl.createShader(type); gl.shaderSource(s, src); gl.compileShader(s); if (!gl.getShaderParameter(s, gl.COMPILE_STATUS)) throw new Error(gl.getShaderInfoLog(s)); return s; }
+function Renderer(canvas, scene, atlasCanvas) {
+  const gl = canvas.getContext('webgl2', { antialias: true, alpha: true, premultipliedAlpha: true });
+  if (!gl) throw new Error('no webgl2');
+  this.gl = gl; this.canvas = canvas; this.scene = scene;
+  const pr = gl.createProgram(); gl.attachShader(pr, compile(gl, gl.VERTEX_SHADER, VS)); gl.attachShader(pr, compile(gl, gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
+  if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
+  this.pr = pr; gl.useProgram(pr);
+  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
+  const mk = (mesh) => {
+    const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
+    const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
+    const ib = gl.createBuffer(); gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER, ib); gl.bufferData(gl.ELEMENT_ARRAY_BUFFER, new Uint32Array(mesh.i), gl.STATIC_DRAW);
+    [['aPos', 3, 0], ['aNrm', 3, 3], ['aCol', 3, 6], ['aMat', 3, 9], ['aUV', 2, 12], ['aFx', 2, 14]].forEach(([nm, sz, off]) => { const l = gl.getAttribLocation(pr, nm); gl.enableVertexAttribArray(l); gl.vertexAttribPointer(l, sz, gl.FLOAT, false, 64, off * 4); });
+    return { vao, n: mesh.i.length };
+  };
+  this.mainM = mk(scene.m); this.decM = scene.d.i.length ? mk(scene.d) : null;
+  const tex = gl.createTexture(); gl.bindTexture(gl.TEXTURE_2D, tex);
+  gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL, false);
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA, gl.RGBA, gl.UNSIGNED_BYTE, atlasCanvas);
+  gl.generateMipmap(gl.TEXTURE_2D); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR_MIPMAP_LINEAR); gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+  const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
+  gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.u.atlas, 0);
+  const b = scene.bounds(); this.cy = (b.ymin + b.ymax) / 2; this.hy = (b.ymax - b.ymin) / 2; this.rad = b.rad;
+  this.tilt = 11 * D2R; this.fov = 26 * D2R;
+}
+Renderer.prototype.resize = function () {
+  const c = this.canvas, dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(c.clientWidth * dpr)), h = Math.max(2, Math.round(c.clientHeight * dpr));
+  if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
+  this.asp = w / h;
+};
+Renderer.prototype.draw = function (ang) {
+  const gl = this.gl, c = this.canvas; if (!this.asp) this.resize();
+  const tf = Math.tan(this.fov / 2), F = 1 / tf, asp = this.asp;
+  const hv = this.hy * Math.cos(this.tilt) + this.rad * Math.sin(this.tilt), wv = this.rad;      // what the model takes up on screen
+  const D = Math.max(hv * 1.12 / tf, wv * 1.1 / (tf * asp)) + this.rad;                           // far enough away that all of it fits
+  gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
+  gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
+  gl.useProgram(this.pr);
+  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy);
+  gl.disable(gl.BLEND); gl.uniform1i(u.pass, 0); gl.bindVertexArray(this.mainM.vao); gl.drawElements(gl.TRIANGLES, this.mainM.n, gl.UNSIGNED_INT, 0);
+  if (this.decM) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.pass, 1); gl.bindVertexArray(this.decM.vao); gl.drawElements(gl.TRIANGLES, this.decM.n, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); }
+};
+
+/* ---------- profile helper: stack rings from the mount (bottom) to the front, like turning a lens on a lathe ---------- */
+function Prof() { this.p = []; this.y = 0; this.r = 0; }
+Prof.prototype.start = function (r, m) { this.p.push({ r: 0, y: 0, f: 0, m }); this.p.push({ r, y: 0, f: 0, m }); this.r = r; return this; };
+Prof.prototype.band = function (r, h, m, o) {
+  o = o || {}; const last = this.p[this.p.length - 1];
+  if (r > this.r + 1e-6) last.m = m;                              // stepping out: the flat underside belongs to the new ring (stepping in: it is the old ring's top)
+  this.p.push({ r, y: this.y, f: o.fb === undefined ? 0.35 : o.fb, m, cnt: o.cnt });
+  this.y += h; this.p.push({ r, y: this.y, f: o.ft === undefined ? 0.35 : o.ft, m, cnt: o.cnt }); this.r = r; return this;
+};
+Prof.prototype.at = function (r, y, m, f) { const last = this.p[this.p.length - 1]; last.m = last.m || m; this.p.push({ r, y, f: f || 0, m }); this.r = r; this.y = y; return this; };
+
+/* ---------- the models ---------- */
+const GM = { plastic: MT.plastic };
+function buildLens(S, spec, atlasRects) {
+  const sc = new Scene(), p = new Prof(), A = atlasRects;
+  const rub = (n) => Object.assign({}, MT.rubber), grooveM = MT.felt;
+  p.start(spec.flange, MT.plastic);
+  p.band(spec.flange, spec.flangeH, spec.flangeMat || MT.metal, { ft: 0.3, fb: 0.2 });
+  const marks = {};
+  spec.bands.forEach(b => {
+    if (b.g) { p.band(b.r, b.g, MT.felt, { fb: 0.1, ft: 0.1 }); return; }
+    const y0 = p.y; p.band(b.r, b.h, b.m, { cnt: b.cnt, fb: b.fb, ft: b.ft }); marks[b.id || ('b' + y0)] = { y0, y1: p.y, r: b.r };
+  });
+  const top = p.y, rimR = spec.rim;
+  p.at(spec.rimIn, top, spec.rimM || MT.barrel, 0.25);
+  p.at(spec.rimIn, top - spec.depth, MT.void, 0);
+  p.at(0, top - spec.depth, MT.void, 0);
+  sc.lathe(p.p, { seg: 128 });
+  // the front glass: a slightly domed disc with a coating, sitting down inside the barrel
+  const gy = top - spec.depth + 0.2, gr = spec.rimIn - 0.6, g = [];
+  for (let k = 0; k <= 16; k++) { const s = k / 16, r = gr * (1 - s); g.push({ r, y: gy + spec.dome * (1 - (1 - s) * (1 - s)) * (1 - 0.0), f: 0, m: MT.glass }); }
+  sc.lathe(g, { seg: 96 });
+  // a ring of black around the glass, and a deeper second element
+  const g2 = []; for (let k = 0; k <= 10; k++) { const s = k / 10, r = gr * 0.62 * (1 - s); g2.push({ r, y: gy - 6 + spec.dome * 0.5 * (1 - (1 - s) * (1 - s)), f: 0, m: MT.glass }); }
+  sc.lathe(g2, { seg: 64 });
+  // the hood (flared, with a scalloped top)
+  if (spec.hood) {
+    const h = spec.hood, y0 = top - h.sink, hp = [];
+    hp.push({ r: h.inB, y: y0, f: 0, m: MT.felt }); hp.push({ r: h.inT, y: y0 + h.h, f: 0.6, m: MT.felt });
+    hp.push({ r: h.outT, y: y0 + h.h, f: 1.0, m: MT.plastic }); hp.push({ r: h.outB, y: y0, f: 0, m: MT.plastic });
+    sc.lathe(hp, { seg: 128, pet: { y0: y0 + 5, amp: h.pet } });
+  }
+  // printed text
+  (spec.labels || []).forEach(L => {
+    const mk = marks[L.on]; if (!mk) return;
+    sc.decalArc(mk.r, mk.y0 + L.y0, mk.y0 + L.y1, L.a0, L.a1, A[L.rect], L.mat || MT.decal);
+  });
+  (spec.extra || []).forEach(fn => fn(sc, marks, top));
+  return sc;
+}
+
+/* ---------- labels ---------- */
+function makeAtlas() {
+  const at = new Atlas(), L = {};
+  const arc = (name, text, r, mm, span, o) => { const W = 1024, H = Math.max(28, Math.round(W * mm / (r * span * D2R))); L[name] = at.text(W, H, text, o); return L[name]; };
+  L.rectOf = at;
+  arc('sony2470', 'FE 24-70mm F2.8 GM', 43.2, 4.6, 70, { color: '#ecedf0', size: 0, weight: 600, spacing: 5 });
+  arc('sony70200', 'FE 70-200mm F2.8 GM OSS', 43.3, 4.6, 78, { color: '#ecedf0', weight: 600, spacing: 5 });
+  L.gm = at.add(640, 190, (c, W, H) => {                                        // the gold G MASTER badge
+    c.fillStyle = '#0b0b0c'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 14) : c.rect(2, 2, W - 4, H - 4); c.fill();
+    const g = c.createLinearGradient(0, 0, W, H); g.addColorStop(0, '#9a6a12'); g.addColorStop(0.35, '#ffe27a'); g.addColorStop(0.6, '#e0a620'); g.addColorStop(1, '#fff0a8');
+    c.strokeStyle = g; c.lineWidth = 5; c.beginPath(); c.roundRect ? c.roundRect(6, 6, W - 12, H - 12, 12) : c.rect(6, 6, W - 12, H - 12); c.stroke();
+    c.fillStyle = g; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${H * 0.5}px ${FONT}`; spaced(c, 'G MASTER', W / 2, H / 2 + 3, H * 0.09, W * 0.86);
+  });
+  L.switch = at.add(256, 110, (c, W, H) => { c.fillStyle = '#17181b'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 20) : c.rect(2, 2, W - 4, H - 4); c.fill(); c.strokeStyle = '#4a4c52'; c.lineWidth = 4; c.stroke(); c.fillStyle = '#c9cace'; c.font = `700 ${H * 0.36}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('AF  MF', W / 2, H / 2); });
+  arc('scale', '24   28   35   50   70', 43.4, 3.0, 60, { color: '#d8d8dc', weight: 500, spacing: 10 });
+  arc('scale2', '70    100    135    200', 43.4, 3.0, 66, { color: '#d8d8dc', weight: 500, spacing: 10 });
+  arc('canon', 'CANON', 44.2, 5.0, 44, { color: '#f0f0f2', weight: 700, spacing: 12 });
+  arc('canon2', 'ZOOM LENS EF 16-35mm 1:2.8 L II USM', 44.2, 3.6, 120, { color: '#e2e3e6', weight: 600, spacing: 3 });
+  arc('meta', 'METABONES', 36.2, 5.4, 70, { color: '#e6e7ea', weight: 700, spacing: 10 });
+  arc('meta2', 'Smart Adapter T', 36.2, 3.4, 56, { color: '#a9abb0', weight: 500, spacing: 6 });
+  arc('meta3', 'EF - E mount', 36.2, 3.4, 44, { color: '#a9abb0', weight: 500, spacing: 6 });
+  L.kf = at.add(1024, 150, (c, W, H) => { c.fillStyle = '#d9dade'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `800 ${H * 0.52}px ${FONT}`; spaced(c, 'K&F CONCEPT', W / 2, H * 0.5, H * 0.12, W * 0.95); });
+  L.kf2 = at.add(1024, 100, (c, W, H) => { c.fillStyle = '#b9bbc0'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.font = `600 ${H * 0.48}px ${FONT}`; spaced(c, 'TRUE COLOR VARIABLE ND', W / 2, H * 0.5, H * 0.12, W * 0.95); });
+  L.ticks = at.add(1024, 100, (c, W, H) => { c.strokeStyle = '#c4c6ca'; c.lineWidth = 4; for (let i = 0; i <= 18; i++) { const x = 30 + (W - 60) * i / 18, h = i % 3 === 0 ? 62 : 34; c.beginPath(); c.moveTo(x, H - 8); c.lineTo(x, H - 8 - h); c.stroke(); } });
+  L.sonyTxt = at.text(600, 140, 'SONY', { color: '#dedfe3', weight: 800, spacing: 40 });
+  L.shure = at.text(600, 150, 'SHURE', { color: '#d4d5d9', weight: 800, spacing: 30 });
+  L.lcd = at.add(512, 256, (c, W, H) => {
+    c.fillStyle = '#07151a'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb347'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `700 ${H * 0.3}px "Courier New", monospace`; c.fillText('CH 12', W * 0.3, H * 0.3); c.fillText('G 4', W * 0.78, H * 0.3);
+    c.fillStyle = '#7dff9a'; for (let i = 0; i < 6; i++) c.fillRect(W * 0.12 + i * W * 0.13, H * (0.78 - i * 0.07), W * 0.09, H * (0.1 + i * 0.07));
+  });
+  L.lcd2 = at.add(512, 256, (c, W, H) => {
+    c.fillStyle = '#07151a'; c.fillRect(0, 0, W, H); c.fillStyle = '#ffb347'; c.textAlign = 'center'; c.textBaseline = 'middle';
+    c.font = `700 ${H * 0.34}px "Courier New", monospace`; c.fillText('CH 12', W * 0.5, H * 0.32); c.fillStyle = '#7dff9a'; c.fillRect(W * 0.12, H * 0.66, W * 0.76, H * 0.12);
+  });
+  L.white = at.add(8, 8, (c, W, H) => { c.fillStyle = '#f2f2f4'; c.fillRect(0, 0, W, H); });
+  L.red = at.add(8, 8, (c, W, H) => { c.fillStyle = '#d4281f'; c.fillRect(0, 0, W, H); });
+  return L;
+}
+const MTE = Object.assign({}, MT.decal, { e: 1 });
+const MTW = Object.assign({}, MT.decal, { r: 0.35 });
+
+/* ---------- the lens models ---------- */
+function lensSpec(kind, L) {
+  const M = MT;
+  if (kind === 'gm2470') return {
+    flange: 30.8, flangeH: 3.6, rim: 42.6, rimIn: 39.4, depth: 6, dome: 3.4,
+    bands: [{ id: 'rear', r: 41.7, h: 21, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 1.0, r: 40.8 }, { id: 'zoom', r: 43.6, h: 48, m: M.rubber, cnt: 104 }, { g: 1.0, r: 40.8 }, { id: 'mid', r: 43.2, h: 14, m: M.barrel }, { g: 1.0, r: 40.8 }, { id: 'focus', r: 43.6, h: 19, m: M.rubberF, cnt: 140 }, { g: 1.0, r: 40.8 }, { id: 'front', r: 42.6, h: 26, m: M.barrel, ft: 0.6 }],
+    labels: [{ on: 'front', y0: 9, y1: 13.6, a0: -35, a1: 35, rect: 'sony2470' }, { on: 'mid', y0: 4.2, y1: 9.7, a0: -8.5, a1: 8.5, rect: 'gm', mat: MT.decalM }, { on: 'rear', y0: 9, y1: 12, a0: -30, a1: 30, rect: 'scale' }, { on: 'mid', y0: 4.4, y1: 9.4, a0: 28, a1: 36.5, rect: 'switch' }]
+  };
+  if (kind === 'gm70200') return {
+    flange: 30.8, flangeH: 3.8, rim: 40.6, rimIn: 37.2, depth: 6, dome: 3.2,
+    bands: [{ id: 'rear', r: 42.3, h: 44, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 1.0, r: 40.8 }, { id: 'zoom', r: 43.8, h: 62, m: M.rubber, cnt: 100 }, { g: 1.0, r: 40.8 }, { id: 'mid', r: 43.3, h: 14, m: M.barrel }, { g: 1.0, r: 40.8 }, { id: 'focus', r: 43.8, h: 26, m: M.rubberF, cnt: 140 }, { g: 1.0, r: 40.8 }, { id: 'front1', r: 42.0, h: 14, m: M.barrel }, { id: 'front', r: 40.6, h: 36, m: M.barrel, ft: 0.6 }],
+    labels: [{ on: 'front', y0: 14, y1: 18.6, a0: -38, a1: 38, rect: 'sony70200' }, { on: 'mid', y0: 4.2, y1: 9.7, a0: -8.5, a1: 8.5, rect: 'gm', mat: MT.decalM }, { on: 'rear', y0: 30, y1: 33, a0: -33, a1: 33, rect: 'scale2' }, { on: 'mid', y0: 4.4, y1: 9.4, a0: 28, a1: 36.5, rect: 'switch' }]
+  };
+  return {                                                                              // canon1635
+    flange: 31, flangeH: 2.6, rim: 44.3, rimIn: 40.8, depth: 15, dome: 9,
+    bands: [{ id: 'rear', r: 42.4, h: 24, m: M.barrel, fb: 0.9, ft: 0.9 }, { g: 0.8, r: 40.8 }, { id: 'zoom', r: 44.2, h: 38, m: M.rubber, cnt: 90 }, { g: 0.8, r: 41.5 }, { id: 'red', r: 44.4, h: 2.3, m: M.red, fb: 0.2, ft: 0.2 }, { g: 0.6, r: 41.5 }, { id: 'focus', r: 44.2, h: 14, m: M.rubberF, cnt: 130 }, { id: 'front', r: 44.3, h: 20, m: M.barrel, ft: 0.6 }],
+    labels: [{ on: 'front', y0: 7, y1: 12, a0: -22, a1: 22, rect: 'canon', mat: MT.decal }, { on: 'focus', y0: 3.2, y1: 6.8, a0: 12, a1: 132, rect: 'canon2' }]
+  };
+}
+
+/* ---------- the Sony A7 III body ---------- */
+function buildBody(L) {
+  const sc = new Scene(), M = MT, bodyMat = n => (n[1] > 0.85 ? M.topplate : M.leather);
+  sc.rbox(127, 78, 43, 5, bodyMat, I3, [0, 0, -9.5]);                                       // main body
+  sc.rbox(36, 78, 62.7, 10, bodyMat, I3, [-45.5, 0, 0]);                                    // the grip
+  sc.rbox(56, 19, 38, 5.5, bodyMat, I3, [3, 45.5, -12]);                                    // the finder hump
+  sc.rbox(36, 13, 9, 4, M.rubber, I3, [3, 46, -34.2]);                                      // eyecup
+  sc.rbox(22, 1.6, 19, 0.6, M.metal, I3, [3, 55.8, -6]);                                    // hot shoe
+  [[-5, -4.2], [-1.7, -4.2], [1.7, -4.2], [5, -4.2]].forEach(([x]) => sc.rbox(1.2, 0.5, 4, 0.2, M.brushed, I3, [3 + x * 1.6, 56.7, -3]));
+  const dial = (x, y, z, r, h, cap, cnt, m) => {                                          // a knurled dial standing on the top plate
+    const p = new Prof(); p.start(r, m); p.band(r, h, m, { cnt, fb: 0.2, ft: 0.5 }); p.at(r - 1.0, h, cap, 0.3); p.at(r - 1.0, h - 0.6, cap, 0); p.at(0, h - 0.6, cap, 0);
+    sc.lathe(p.p, { seg: 72 }, I3, [x, y, z]);
+  };
+  const KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.36, fx: 1 };
+  dial(45, 39, -12, 10.5, 7.5, M.brushed, 64, KN);                                           // mode dial
+  dial(-30, 39, -12, 9, 5.2, M.brushed, 56, KN);                                              // exposure dial
+  { const p = new Prof(); p.start(6.4, M.metal); p.band(6.4, 1.6, M.metal, { ft: 0.3 }); p.at(5.0, 1.6, M.plastic, 0.2); p.at(4.7, 3.8, M.plastic, 1.6); p.at(0, 4.2, M.plastic); sc.lathe(p.p, { seg: 48 }, I3, [-48, 39, 12]); }   // shutter button
+  { const p = new Prof(); p.start(2.4, M.red); p.band(2.4, 1.2, M.red, { ft: 0.5 }); sc.lathe(p.p, { seg: 24 }, I3, [-54, 39, -6]); }                                                                   // movie button
+  sc.rbox(4.2, 9.5, 10, 1.1, M.brushed, I3, [65, 24, -10]); sc.rbox(4.2, 9.5, 10, 1.1, M.brushed, I3, [-64.6, 24, -10]);   // strap lugs
+  // the lens mount (axis pointing forward): a silver ring, a dark throat, the sensor
+  sc.lathe([{ r: 34.6, y: -4, f: 0, m: M.brushed }, { r: 34.6, y: 3.4, f: 0.6, m: M.brushed }, { r: 28.4, y: 3.4, f: 0.5, m: M.void }, { r: 28.4, y: -6, f: 0, m: M.void }, { r: 0, y: -6, f: 0, m: M.void }], { seg: 96 }, rotX(Math.PI / 2), [0, 1, 12.0]);
+  sc.rbox(35.8, 23.9, 0.6, 0.2, M.glass, I3, [0, 1, 7.4]);                                   // the sensor, with its colourful sheen
+  [[-24, 14], [24, 14], [0, -26]].forEach(([x, y]) => sc.rbox(5, 4.5, 2, 0.5, M.brushed, I3, [x * 0.99, y + 1, 14.3]));   // bayonet tabs
+  { const p = new Prof(); p.start(3.6, M.metal); p.band(3.6, 2.0, M.brushed, { ft: 0.7 }); sc.lathe(p.p, { seg: 32 }, rotX(Math.PI / 2), [40.5, 11, 12]); }      // lens release
+  { const p = new Prof(); p.start(1.6, M.plastic); p.band(1.6, 0.6, MTW, { ft: 0.3 }); sc.lathe(p.p, { seg: 16 }, rotX(Math.PI / 2), [-26, 27, 12]); }
+  sc.decalQuad(26, 6.2, L.sonyTxt, MT.decalM, I3, [3, 45.2, 7.06]);                           // SONY on the finder hump
+  // the back: the screen and its bezel, the control wheel, joystick and buttons
+  sc.rbox(79, 55, 2.4, 2.2, n => (n[2] < -0.7 ? M.screen : M.plastic), I3, [14, 3.5, -32]);
+  { const p = new Prof(); p.start(15.5, KN); p.band(15.5, 3.2, KN, { cnt: 90, fb: 0.4, ft: 0.8 }); p.at(11, 3.2, M.plastic, 0.4); p.at(11, 2.4, M.plastic); p.at(0, 2.4, M.plastic); sc.lathe(p.p, { seg: 72 }, rotX(-Math.PI / 2), [-40, 12, -31.5]); }
+  { const p = new Prof(); p.start(7.6, M.brushed); p.band(7.6, 3.6, M.brushed, { ft: 1.2 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-40, 12, -31.5]); }
+  { const p = new Prof(); p.start(4.4, KN); p.band(4.4, 4.2, KN, { cnt: 24, fb: 0.2, ft: 1.4 }); sc.lathe(p.p, { seg: 36 }, rotX(-Math.PI / 2), [-30, -9, -31.5]); }                  // joystick
+  [[-49, -17, 3.6], [-36, -20, 3.6], [-55, -4, 3.2], [-52, 29, 3.4]].forEach(([x, y, r]) => { const p = new Prof(); p.start(r, M.plastic); p.band(r, 2.2, M.plastic, { ft: 0.8 }); sc.lathe(p.p, { seg: 28 }, rotX(-Math.PI / 2), [x, y, -31.5]); });
+  sc.rbox(20, 6, 4.2, 2.5, M.rubber, I3, [-45, 33, -32.5]);                                  // thumb rest
+  return sc;
+}
+
+/* ---------- the Metabones adapter ---------- */
+function buildAdapter(L) {
+  const sc = new Scene(), M = MT, p = new Prof();
+  p.start(33.2, M.brushed); p.band(33.2, 4.6, M.brushed, { ft: 0.5 }); p.band(36.2, 33, M.anod, { fb: 0.9, ft: 0.9 }); p.band(35.6, 1.2, M.felt, { fb: 0.1, ft: 0.1 }); p.band(35.4, 8.2, M.brushed, { fb: 0.4, ft: 0.5 });
+  const top = p.y; p.at(30.4, top, M.brushed, 0.5); p.at(30.4, top - 5.5, M.felt); p.at(0, top - 5.5, M.felt);
+  sc.lathe(p.p, { seg: 128 });
+  { const dp = new Prof(); dp.start(1.5, M.red); dp.band(1.5, 0.5, M.red, { ft: 0.2 }); sc.lathe(dp.p, { seg: 24 }, I3, [0, top - 0.3, 32.9]); }     // the red alignment dot
+  const rr = 36.2, yy = 4.6 + 16.5;
+  sc.decalArc(rr, yy - 2.7, yy + 2.7, -35, 35, L.meta, MT.decal);
+  sc.decalArc(rr, yy - 9.2, yy - 5.8, -28, 28, L.meta2, MT.decal);
+  sc.decalArc(rr, yy - 9.2, yy - 5.8, 128, 172, L.meta3, MT.decal);
+  { const a = 62 * D2R; sc.rbox(9, 5.6, 8.4, 1.4, M.brushed, rotY(a), [Math.sin(a) * 37.6, 4.6 + 20, Math.cos(a) * 37.6]); }   // the release lever
+  return sc;
+}
+
+/* ---------- the K&F Concept variable ND filter ---------- */
+function buildND(L) {
+  const sc = new Scene(), M = MT, KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.36, fx: 1 }, X = rotX(Math.PI / 2);
+  // the outer frame: a knurled grip ring, a silver edge, the inner wall
+  const fr = new Prof(); fr.p.push({ r: 36.0, y: -3.5, f: 0, m: M.anod }); fr.p.push({ r: 41.8, y: -3.5, f: 0.7, m: KN, cnt: 190 }); fr.p.push({ r: 41.8, y: 2.0, f: 0.7, m: KN, cnt: 190 }); fr.p.push({ r: 40.6, y: 2.0, f: 0.3, m: M.anod });
+  fr.p.push({ r: 40.6, y: 3.4, f: 0.5, m: M.anod }); fr.p.push({ r: 36.8, y: 3.4, f: 0.3, m: M.brushed }); fr.p.push({ r: 36.8, y: 3.0, f: 0, m: M.brushed }); fr.p.push({ r: 36.2, y: 3.0, f: 0, m: M.anod }); fr.p.push({ r: 36.2, y: -3.5, f: 0, m: M.anod });
+  sc.lathe(fr.p, { seg: 144 }, X);
+  const gl = (y, up) => { const pts = up ? [{ r: 36.4, y, f: 0, m: M.glassND }, { r: 0, y, f: 0, m: M.glassND }] : [{ r: 0, y, f: 0, m: M.glassND }, { r: 36.4, y, f: 0, m: M.glassND }]; sc.lathe(pts, { seg: 96 }, X); };
+  gl(1.4, true); gl(-1.4, false);
+  // printed on the front ring (the top of the ring reads the right way up)
+  sc.decalDisc(38.3, 40.4, 3.4 - 0.0, 158, 202, 1, L.kf, MT.decal, X);
+  sc.decalDisc(37.0, 38.2, 3.4, 150, 210, 1, L.ticks, MT.decal, X);
+  return sc;
+}
+
+/* ---------- the Shure wireless lav kit ---------- */
+function buildMic(L) {
+  const sc = new Scene(), M = MT, shell = { c: [0.06, 0.062, 0.07], m: 0.1, r: 0.33, fx: 7 };
+  const lcdM = Object.assign({}, MT.decal, { e: 1, r: 0.12 });
+  // receiver
+  sc.rbox(58, 92, 22, 4, shell, I3, [-36, 0, 0]);
+  sc.rbox(44, 26, 1.0, 1.2, n => (n[2] > 0.7 ? M.screen : shell), I3, [-36, 20, 11.2]);
+  sc.decalQuad(40, 22, L.lcd, lcdM, I3, [-36, 20, 11.78]);
+  sc.decalQuad(26, 6.4, L.shure, MT.decalM, I3, [-36, -8, 11.06]);
+  sc.rbox(8, 3.4, 1.6, 0.8, M.brushed, I3, [-46, -30, 11.4]); sc.rbox(8, 3.4, 1.6, 0.8, M.brushed, I3, [-26, -30, 11.4]);
+  [[-48, -20], [-36, -20]].forEach(([x, y]) => { const p = new Prof(); p.start(1.4, M.led); p.band(1.4, 0.5, M.led, { ft: 0.4 }); sc.lathe(p.p, { seg: 16 }, rotX(Math.PI / 2), [x, y, 11]); });
+  const ant = (x, z, h, tilt) => { const p = new Prof(); p.start(2.4, shell); p.band(2.4, h, shell, { fb: 0.2, ft: 1.2 }); sc.lathe(p.p, { seg: 24 }, rotZ(tilt), [x, 46, z]); };
+  ant(-46, -3, 62, 0.07); ant(-24, -3, 62, -0.07);
+  // belt-pack transmitter
+  sc.rbox(40, 64, 15, 3.5, shell, I3, [14, -14, 0]);
+  sc.rbox(30, 17, 1.0, 1.0, n => (n[2] > 0.7 ? M.screen : shell), I3, [14, -2, 7.2]);
+  sc.decalQuad(26, 13, L.lcd2, lcdM, I3, [14, -2, 7.78]);
+  sc.decalQuad(20, 4.8, L.shure, MT.decalM, I3, [14, -22, 7.56]);
+  { const p = new Prof(); p.start(3.4, M.brushed); p.band(3.4, 1.4, M.brushed, { ft: 0.5 }); sc.lathe(p.p, { seg: 28 }, rotX(Math.PI / 2), [14, -33, 7.4]); }
+  { const p = new Prof(); p.start(1.4, shell); p.band(1.4, 56, shell, { ft: 1.0 }); sc.lathe(p.p, { seg: 14 }, rotZ(-0.12), [20, 18, 0]); }
+  // the lavalier and its cable, which runs to the transmitter
+  { const p = new Prof(); p.start(3.0, M.brushed); p.band(3.0, 14, M.brushed, { ft: 1.4, fb: 0.4 }); sc.lathe(p.p, { seg: 24 }, rotZ(0.15), [56, -50, 8]); }
+  sc.rbox(8, 12, 1.6, 0.8, M.brushed, rotZ(0.15), [56.6, -44, 4.6]);
+  const cab = []; for (let k = 0; k <= 40; k++) { const s = k / 40; cab.push([56 - 8 * s - 14 * Math.sin(s * Math.PI) * 0.4 + Math.sin(s * 9) * 2, -36 - 4 * s + Math.sin(s * 6) * 4.5, 8 + 9 * Math.sin(s * Math.PI)]); }
+  cab.push([26, -50, 4]); sc.tube(cab, 1.05, M.rubber, 10);
+  return sc;
+}
+
+/* ---------- build everything and hand back drawing handles ---------- */
+function build(item, L) {
+  if (item.model === 'body') return buildBody(L);
+  if (item.model === 'adapter') return buildAdapter(L);
+  if (item.model === 'nd') return buildND(L);
+  if (item.model === 'mic') return buildMic(L);
+  const spec = lensSpec(item.spec, L); spec.labels = (spec.labels || []).map(l => Object.assign({}, l)); 
+  return buildLens(null, spec, L);
+}
+function mountAll(list) {                                       // list: [{canvas, item}]
+  const L = makeAtlas(), scenes = list.map(e => build(e.item, L));
+  return list.map((e, i) => {
+    let R = null; try { R = new Renderer(e.canvas, scenes[i], L.rectOf.cv); } catch (err) { console.warn('3D unavailable', err); return null; }
+    return { draw: a => R.draw(a), resize: () => R.resize(), r: R };
+  });
+}
+window.EQ3D = { mountAll, ok: (function () { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })() };
+})();

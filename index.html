@@ -1165,26 +1165,10 @@
   .eq-grid { flex: 1; display: grid; gap: 4px 18px; min-height: 460px; height: calc(100vh - 250px); padding-right: 36px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); }
   .eq-item { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
   .eq-model { flex: 1 1 0; min-height: 0; position: relative; }
-  .eq-fit { position: absolute; left: 50%; top: 50%; width: 0; height: 0; transform-style: preserve-3d; }
-  .eq-spin { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
-  .eq-p { position: absolute; left: 0; top: 0; width: 0; height: 0; transform-style: preserve-3d; }
-  .eq-p .f { --sp: 0; --gx: 20; --rim: 0; position: absolute; backface-visibility: hidden; -webkit-backface-visibility: hidden; background-color: hsl(var(--h) calc(var(--s) * 1%) calc(var(--l) * 1%)); }
-  @supports (width: calc(1px * cos(1deg))) {
-    .eq-p .f {                                                   /* a key light at the upper left front: faces brighten and darken as the model turns */
-      --nxw: calc(var(--nx) * cos(var(--rot)) + var(--nz) * sin(var(--rot)));
-      --nzw: calc(var(--nz) * cos(var(--rot)) - var(--nx) * sin(var(--rot)));
-      --dot: calc(var(--nxw) * -0.45 + var(--ny) * -0.62 + var(--nzw) * 0.64);
-      --col: hsl(var(--h) calc(var(--s) * 1%) calc(var(--l) * (0.6 + 0.74 * max(0, var(--dot))) * 1%));
-      background-color: var(--col);
-    }
-  }
-  @supports (width: calc(pow(2, 3) * 1px)) {                     /* the gloss: a tight highlight that slides across the shiny parts as they turn, plus a soft edge light */
-    .eq-p .f {
-      --hd: max(0, calc(var(--nxw) * -0.247 + var(--ny) * -0.34 + var(--nzw) * 0.9));
-      --col: hsl(var(--h) calc(var(--s) * 1%) calc(var(--l) * (0.6 + 0.74 * max(0, var(--dot))) * 1% + var(--sp) * pow(var(--hd), var(--gx)) * 1% + var(--rim) * pow(1 - clamp(0, var(--nzw), 1), 3) * 1%));
-      background-color: var(--col);
-    }
-  }
+  .eq-model canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
+  .eq-model canvas:active { cursor: grabbing; }
+  .eq-model::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5), transparent 70%); filter: blur(5px); pointer-events: none; z-index: -1; }
+  .eq-nogl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; padding: 20px; }
   .eq-text { flex: none; text-align: center; padding: 10px 6px 0; }
   .eq-name { margin: 0; font-size: calc(var(--efs, 1) * 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .eq-kind { margin: 4px 0 0; font-size: calc(var(--efs, 1) * 11px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
@@ -1575,6 +1559,7 @@
 <!-- the Etcetera page (optional: the page just says 'nothing here yet' without it) -->
 <script src="etc.js" onerror="void 0"></script>
 <script src="equipment.js" onerror="void 0"></script>
+<script src="equip3d.js" onerror="void 0"></script>
 <!-- map tools for the globe (loaded from a public CDN) -->
 <script src="https://cdn.jsdelivr.net/npm/d3@7"></script>
 <script src="https://cdn.jsdelivr.net/npm/topojson-client@3"></script>
@@ -3558,251 +3543,53 @@ function tapeOpen(t) {
 }
 
 
-/* ---------- Equipment: rotating 3D models built from flat faces (no libraries), content lives in equipment.js ---------- */
+/* ---------- Equipment: rotating 3D models (the models and the little renderer live in equip3d.js; the list of gear in equipment.js) ---------- */
 const equip = (function () {
-  let spinners = [], raf = 0, ro = null, tick = 0;
-  // surface looks: [hue, sat, light]  and gloss [specular strength, tightness, rim light]
-  const PLASTIC = { c: [220, 7, 27], g: [52, 30, 11] }, RUBBER = { c: [220, 5, 20], g: [10, 10, 3] }, METAL = { c: [212, 9, 66], g: [80, 16, 4] },
-        DARKM = { c: [220, 8, 15], g: [50, 22, 6] }, GOLD = { c: [42, 70, 50], g: [60, 12, 3] }, SHELL = { c: [220, 6, 24], g: [20, 22, 5] };
-  const LEATHER = 'background-image:radial-gradient(rgba(255,255,255,0.10) 0.5px, transparent 0.8px);background-size:3px 3px;';
-  const RIB = 'background-image:repeating-linear-gradient(90deg, rgba(255,255,255,0.16) 0 1.3px, rgba(0,0,0,0.28) 1.3px 3.2px);';
-  const FINE = 'background-image:repeating-linear-gradient(90deg, rgba(255,255,255,0.12) 0 0.9px, rgba(0,0,0,0.24) 0.9px 2.2px);';
-  const SHEEN = 'linear-gradient(115deg, transparent 38%, rgba(255,255,255,0.34) 49%, rgba(255,255,255,0.05) 56%, transparent 64%)';
-  const GLASS = 'radial-gradient(circle at 34% 30%, rgba(200,160,255,0.7) 0, rgba(90,50,160,0.8) 18%, rgba(20,10,45,0.95) 48%, #020204 100%), repeating-radial-gradient(circle, transparent 0 7%, rgba(255,255,255,0.05) 7% 8%)';
-  const sheen = (k) => `background-image:${SHEEN}, ${k};background-size:320% 100%, 100% 100%;background-position:calc(50% + sin(var(--rot)) * 120%) 0, 0 0;background-repeat:no-repeat;`;
-
-  const f = (parent, o) => {                                    // one flat face of a model
-    const e = document.createElement('div'); e.className = 'f';
-    const n = o.n || [0, 0, 1], m = o.m || PLASTIC, c = o.c || m.c, g = o.g || m.g;
-    e.style.cssText = `width:${o.w.toFixed(2)}px;height:${o.h.toFixed(2)}px;left:${(-o.w / 2).toFixed(2)}px;top:${(-o.h / 2).toFixed(2)}px;transform:${o.t};--nx:${n[0].toFixed(3)};--ny:${n[1].toFixed(3)};--nz:${n[2].toFixed(3)};--h:${c[0]};--s:${c[1]};--l:${c[2]};--sp:${g[0]};--gx:${g[1]};--rim:${g[2]};` + (o.css || '');
-    if (o.text) e.textContent = o.text;
-    parent.appendChild(e); return e;
-  };
-  const part = (parent, x, y, z, tf) => { const p = document.createElement('div'); p.className = 'eq-p'; p.style.transform = `translate3d(${x}px,${y}px,${z}px)${tf || ''}`; parent.appendChild(p); return p; };
-  function box(parent, o) {                                     // a box: front, back, left, right, top (the bottom is never seen)
-    const p = part(parent, o.x || 0, o.y || 0, o.z || 0), w = o.w, h = o.h, d = o.d, m = o.m || PLASTIC, css = o.css || '';
-    const one = (k, v) => o[k] === undefined ? css : o[k];
-    f(p, { w, h, m, n: [0, 0, 1], t: `translateZ(${d / 2}px)`, css: one('front') });
-    f(p, { w, h, m, n: [0, 0, -1], t: `rotateY(180deg) translateZ(${d / 2}px)`, css: one('back') });
-    f(p, { w: d, h, m, n: [1, 0, 0], t: `rotateY(90deg) translateZ(${w / 2}px)`, css: one('side') });
-    f(p, { w: d, h, m, n: [-1, 0, 0], t: `rotateY(-90deg) translateZ(${w / 2}px)`, css: one('side') });
-    f(p, { w, h: d, m, n: [0, -1, 0], t: `rotateX(90deg) translateZ(${h / 2}px)`, css: one('top') });
-    return p;
-  }
-  function cyl(parent, o) {                                     // a cylinder; axis "y" stands up, axis "z" points at the viewer
-    const N = o.N || 36, r = o.r, h = o.h, m = o.m || PLASTIC, css = o.css || '', seg = 2 * Math.PI * r / N * 1.04, z = o.axis === 'z';
-    const p = part(parent, o.x || 0, o.y || 0, o.z || 0, z ? ' rotateX(-90deg)' : '');   // a lying cylinder is turned a quarter turn (its up becomes the front)
-    for (let i = 0; i < N; i++) {
-      const a = i * 360 / N, rad = a * Math.PI / 180, sn = Math.sin(rad), cs = Math.cos(rad);
-      f(p, { w: seg, h, m, n: z ? [sn, cs, 0] : [sn, 0, cs], t: `rotateY(${a}deg) translateZ(${r}px)`, css });
-      if (o.rin) f(p, { w: seg, h, m: o.im || RUBBER, n: z ? [-sn, -cs, 0] : [-sn, 0, -cs], t: `rotateY(${a}deg) translateZ(${o.rin}px) rotateY(180deg)`, css: '' });
-    }
-    const ends = [];
-    if (o.cap !== false) ends.push(1);
-    if (o.back) ends.push(-1);
-    ends.forEach(sg => {
-      const up = z ? [0, 0, sg] : [0, -sg, 0];
-      const ring = o.ring ? `-webkit-mask:radial-gradient(circle closest-side, transparent ${(o.ring * 100 - 0.5).toFixed(1)}%, #000 ${(o.ring * 100).toFixed(1)}%);mask:radial-gradient(circle closest-side, transparent ${(o.ring * 100 - 0.5).toFixed(1)}%, #000 ${(o.ring * 100).toFixed(1)}%);` : '';
-      f(p, { w: 2 * r, h: 2 * r, m: o.cm || m, n: up, t: `rotateX(${90 * sg}deg) translateZ(${h / 2}px)`, css: `border-radius:50%;${ring}${o.capcss || ''}` });
-    });
-    return p;
-  }
-  const tag = (parent, a, r, y, w, h, o) => {                  // a flat label that sits on the side of a cylinder, at angle a
-    const rad = a * Math.PI / 180;
-    return f(part(parent, 0, y, 0), { w, h, m: o.m || PLASTIC, n: [Math.sin(rad), 0, Math.cos(rad)], t: `rotateY(${a}deg) translateZ(${r + 0.25}px)`, text: o.text, css: o.css || '' });
-  };
-  const TXT = (size, color, extra) => `background:none;color:${color};font:600 ${size}px/${size + 1}px "Helvetica Neue",Arial,sans-serif;letter-spacing:${(size * 0.18).toFixed(1)}px;text-align:center;white-space:nowrap;display:flex;align-items:center;justify-content:center;${extra || ''}`;
-
-  /* ---- the camera body ---- */
-  function buildBody() {
-    const root = document.createElement('div'); root.className = 'eq-p';
-    const W = 127, H = 78, D = 46, Z0 = -31.35 + D / 2, top = -H / 2;
-    const BODY = { c: [220, 6, 21], g: [42, 28, 9] };
-    box(root, { x: 0, y: 0, z: Z0, w: W, h: H, d: D, m: BODY, css: '', front: LEATHER, back: '', top: 'background-image:linear-gradient(90deg, rgba(255,255,255,0.05), transparent 30%, transparent 70%, rgba(255,255,255,0.05));' });
-    box(root, { x: -46.5, y: 0, z: 0, w: 34, h: H - 0.5, d: 62.7, m: BODY, css: LEATHER, top: '' });                 // the grip
-    // the finder hump: a flat back and top with a sloping front
-    const hw = 56, hh = 17.6, hd = 40, hs = 14, hdrop = 0.5, hz = -31.35 + hd / 2, hx = 3, hy = top;                 // y: base of the hump
-    const hp = part(root, hx, hy, hz);
-    const polyR = `polygon(100% 100%, 100% 0%, ${(0.5 - (hd / 2 - hs) / hd) * 100}% 0%, 0% ${hdrop * 100}%, 0% 100%)`, polyL = `polygon(0% 100%, 0% 0%, ${(0.5 + (hd / 2 - hs) / hd) * 100}% 0%, 100% ${hdrop * 100}%, 100% 100%)`;
-    f(hp, { w: hw, h: hh, m: BODY, n: [0, 0, -1], t: `translateY(${-hh / 2}px) rotateY(180deg) translateZ(${hd / 2}px)`, css: LEATHER });
-    f(hp, { w: hd, h: hh, m: BODY, n: [1, 0, 0], t: `translateY(${-hh / 2}px) rotateY(90deg) translateZ(${hw / 2}px)`, css: `clip-path:${polyR};` });
-    f(hp, { w: hd, h: hh, m: BODY, n: [-1, 0, 0], t: `translateY(${-hh / 2}px) rotateY(-90deg) translateZ(${hw / 2}px)`, css: `clip-path:${polyL};` });
-    f(hp, { w: hw, h: hd - hs, m: BODY, n: [0, -1, 0], t: `translateY(${-hh}px) translateZ(${-hs / 2}px) rotateX(90deg)`, css: '' });
-    f(hp, { w: hw, h: hh * (1 - hdrop), m: BODY, n: [0, 0, 1], t: `translateY(${-hh * (1 - hdrop) / 2}px) translateZ(${hd / 2}px)`, css: LEATHER });
-    const L = Math.hypot(hs, hh * hdrop), th = Math.atan2(hs, hh * hdrop) * 180 / Math.PI;
-    f(hp, { w: hw, h: L, m: BODY, n: [0, -hs / L, hh * hdrop / L], t: `translate3d(0px, ${-hh + hh * hdrop / 2}px, ${hd / 2 - hs / 2}px) rotateX(${th}deg)`, css: '' });
-    f(part(hp, 0, -hh + hh * hdrop / 2, hd / 2 - hs / 2), { w: 30, h: 7, m: BODY, n: [0, -hs / L, hh * hdrop / L], t: `rotateX(${th}deg) translateZ(0.3px)`, text: 'SONY', css: TXT(7.2, '#d8d8dc', 'letter-spacing:2.4px;') });
-    box(root, { x: hx, y: top - 9, z: -31.35 - 3.6, w: 40, h: 15, d: 7.2, m: RUBBER, css: '', back: 'background:radial-gradient(ellipse at 50% 55%, #000 0 34%, #1d1e21 36%);' });   // eyecup
-    box(root, { x: hx, y: top - hh - 1.2, z: -9, w: 22, h: 2.4, d: 20, m: METAL, css: '' });                          // hot shoe
-    // top plate: shutter button, exposure dial (front left), mode dial (front right)
-    cyl(root, { x: -48, y: top - 2, z: 12, r: 6, h: 4, N: 22, m: PLASTIC, cm: { c: [220, 6, 34], g: [60, 20, 5] }, css: '' });
-    cyl(root, { x: -30, y: top - 2.8, z: -14, r: 9, h: 5.6, N: 32, m: METAL, css: 'background-image:repeating-linear-gradient(90deg, rgba(0,0,0,0.38) 0 0.9px, transparent 0.9px 2.3px);', cm: DARKM });
-    cyl(root, { x: 45, y: top - 3.8, z: -14, r: 10.5, h: 7.6, N: 34, m: METAL, css: 'background-image:repeating-linear-gradient(90deg, rgba(0,0,0,0.4) 0 0.9px, transparent 0.9px 2.4px);', cm: { c: [220, 6, 30], g: [40, 20, 4] } });
-    box(root, { x: -48, y: top - 1.2, z: -14, w: 9, h: 2.4, d: 7, m: PLASTIC, css: '' });
-    box(root, { x: 65.2, y: -20, z: -12, w: 4.4, h: 10, d: 10, m: METAL, css: '' });                                    // strap lugs
-    box(root, { x: -65.2, y: -20, z: -12, w: 4.4, h: 10, d: 10, m: METAL, css: '' });
-    // the lens mount on the front: silver ring, dark throat, a glimpse of the sensor
-    const fz = Z0 + D / 2;
-    cyl(root, { axis: 'z', x: 0, y: 1, z: fz + 4, r: 34.5, h: 8, N: 48, m: METAL, ring: 0.8, cm: METAL });
-    cyl(root, { axis: 'z', x: 0, y: 1, z: fz + 1, r: 28.6, h: 5, N: 40, m: { c: [220, 10, 5], g: [20, 20, 3] }, cap: false });
-    f(part(root, 0, 1, fz + 3.6), { w: 54, h: 54, m: { c: [220, 10, 5], g: [0, 8, 0] }, n: [0, 0, 1], t: 'translateZ(0px)', css: 'border-radius:50%;background:radial-gradient(circle at 50% 50%, #0b0d12 0 40%, #15171c 41% 100%);' });
-    f(part(root, 0, 1, fz + 3.9), { w: 36, h: 24, m: { c: [220, 10, 5], g: [0, 8, 0] }, n: [0, 0, 1], t: 'translateZ(0px)', css: `border-radius:2px;${sheen('linear-gradient(135deg, rgba(80,110,190,0.55), rgba(25,40,100,0.5) 60%, rgba(5,10,30,0.9))')}` });
-    cyl(root, { axis: 'z', x: 41, y: 13, z: fz + 1.4, r: 3.4, h: 2.8, N: 16, m: METAL });                                  // lens release
-    cyl(root, { axis: 'z', x: -30, y: -26, z: fz + 0.4, r: 2.4, h: 0.8, N: 14, m: { c: [8, 40, 24], g: [30, 20, 3] } });   // AF assist lamp
-    // the back: screen, wheel, joystick and buttons
-    const bz = -31.35 - 0.35, back = (x, y, w, h, css, m) => f(part(root, x, y, bz), { w, h, m: m || PLASTIC, n: [0, 0, -1], t: 'rotateY(180deg)', css });
-    back(15, 6, 76, 52, `border-radius:3px;box-shadow:0 0 0 1.5px #050506 inset, 0 0 0 1px rgba(255,255,255,0.06);${sheen('linear-gradient(150deg,#1b1e26 0,#0a0b0f 60%,#14161b)')}`, { c: [220, 12, 8], g: [30, 20, 3] });
-    back(-40, 14, 30, 30, 'border-radius:50%;background:radial-gradient(circle, #15161a 0 46%, #3a3c42 47% 52%, #1a1b1f 53% 100%);box-shadow:0 0 0 1px rgba(255,255,255,0.08);');
-    back(-40, 14, 9, 9, 'border-radius:50%;background:radial-gradient(circle at 40% 35%, #4a4c52, #17181b);');
-    back(-30, -10, 10, 10, 'border-radius:50%;background:radial-gradient(circle at 40% 35%, #55575d, #141517 70%);');
-    back(-50, -22, 7, 7, 'border-radius:50%;background:radial-gradient(circle at 40% 35%, #44464b, #141517 70%);');
-    back(-36, -26, 7, 7, 'border-radius:50%;background:radial-gradient(circle at 40% 35%, #44464b, #141517 70%);');
-    back(-56, -4, 7, 7, 'border-radius:50%;background:radial-gradient(circle at 40% 35%, #44464b, #141517 70%);');
-    return { el: root, R: 88, W: 78, H: 62, shift: 0 };
-  }
-
-  /* ---- the lenses: stacked rings from the mount (bottom) to the front, plus labels and a glass front ---- */
-  // spec: parts [kind, height mm, radius mm, name] ; kinds: mount, body, front, zoom, focus, ring (a thin accent), hood
-  const LENSES = {
-    gm70200: { R: 44, label: 'FE 70-200mm F2.8 GM OSS', glass: 0.82, hood: { h: 66, r: 52 }, gold: true, parts: [['mount', 7, 38], ['body', 30, 43.3], ['zoom', 62, 44.6, 'zoom'], ['body', 9, 43.4, 'badge'], ['focus', 27, 44.2], ['body', 10, 43.4], ['front', 52, 40.6, 'name'], ['ring', 5, 40.2]] },
-    gm2470: { R: 44, label: 'FE 24-70mm F2.8 GM', glass: 0.82, hood: { h: 46, r: 52 }, gold: true, parts: [['mount', 6, 38], ['body', 22, 43.2], ['zoom', 46, 44.4, 'zoom'], ['body', 15, 43.4, 'badge'], ['focus', 18, 44.2], ['front', 24, 43, 'name'], ['ring', 4, 41.5]] },
-    canon1635: { R: 44.3, label: 'CANON ZOOM LENS EF 16-35mm 1:2.8 L II USM', glass: 0.84, hood: { h: 40, r: 52 }, red: true, parts: [['mount', 8, 36], ['body', 28, 43.5], ['zoom', 36, 44.4, 'zoom'], ['body', 6, 43.4], ['ring', 2.4, 44.6, 'red'], ['focus', 12, 44.2], ['front', 19, 44.3, 'name'], ['ring', 4, 42.8]] },
-  };
-  function buildLens(spec) {
-    const root = document.createElement('div'); root.className = 'eq-p';
-    const S = LENSES[spec] || LENSES.gm2470, total = S.parts.reduce((t, p) => t + p[1], 0);
-    let y = total / 2, lastR = 0, lastY = 0; const names = {};
-    S.parts.forEach(([k, h, r, nm], i) => {
-      y -= h; const cy = y + h / 2, last = i === S.parts.length - 1;
-      const m = k === 'mount' ? METAL : k === 'zoom' ? RUBBER : k === 'focus' ? RUBBER : k === 'ring' ? (nm === 'red' ? { c: [2, 80, 34], g: [50, 20, 4] } : METAL) : PLASTIC;
-      const css = k === 'zoom' ? RIB : k === 'focus' ? FINE : '';
-      cyl(root, { x: 0, y: cy, z: 0, r, h, N: k === 'ring' ? 40 : 40, m, css, ring: last ? 0.84 : 0, cm: last ? DARKM : m });
-      names[nm || k + i] = { y: cy, r, h }; lastR = r; lastY = y;
-    });
-    const gr = lastR * S.glass;
-    // the front glass with coating reflections and a glint that slides across as it turns
-    f(part(root, 0, lastY + 3.4, 0), { w: gr * 2, h: gr * 2, m: { c: [260, 30, 6], g: [0, 8, 0] }, n: [0, -1, 0], t: 'rotateX(90deg)', css: `border-radius:50%;${sheen(GLASS)}box-shadow:0 0 0 2px rgba(255,255,255,0.1) inset;` });
-    f(part(root, 0, lastY + 3.2, 0), { w: gr * 0.9, h: gr * 0.9, m: { c: [260, 30, 6], g: [0, 8, 0] }, n: [0, -1, 0], t: 'rotateX(90deg)', css: 'border-radius:50%;background:radial-gradient(circle at 62% 42%, rgba(0,0,0,0.85), rgba(70,50,130,0.3) 65%, transparent 70%);' });
-    if (spec === 'canon1635') f(part(root, 0, lastY + 3, 0), { w: gr * 1.3, h: gr * 1.3, m: { c: [260, 30, 6], g: [0, 8, 0] }, n: [0, -1, 0], t: 'rotateX(90deg)', css: 'border-radius:50%;background:radial-gradient(circle at 36% 30%, rgba(255,255,255,0.22), transparent 36%);' });
-    // labels and details
-    const nm = names.name, bd = names.badge, zm = names.zoom;
-    [0, 180].forEach(a => tag(root, a, nm.r, nm.y, 34, 7, { text: S.label.length > 24 ? S.label.replace('CANON ZOOM LENS ', '') : S.label, m: PLASTIC, css: TXT(S.label.length > 24 ? 4.2 : 4.6, '#e6e6ea', 'letter-spacing:0.8px;') }));
-    if (spec === 'canon1635') tag(root, 90, nm.r, nm.y, 26, 6, { text: 'CANON', css: TXT(5.5, '#e6e6ea', 'letter-spacing:1.4px;') });
-    if (S.gold) { [0, 180].forEach(a => tag(root, a, bd.r, bd.y, 22, 5.6, { text: 'G MASTER', css: TXT(3.6, '#2a1b00', 'letter-spacing:0.5px;background:linear-gradient(110deg,#b8860b,#ffe27a 30%,#e8b020 55%,#fff0a8 70%,#b8860b);border-radius:1px;') })); }
-    if (spec === 'gm70200') { tag(root, 50, names.zoom.r, names.zoom.y - 22, 14, 5, { text: 'MF', css: TXT(3.6, '#ddd') }); }
-    // a switch bank on the barrel (focus mode and hold buttons)
-    [[-38, -6], [-38, 6]].forEach(([a, dy]) => tag(root, a, bd ? bd.r : nm.r, (bd || nm).y + dy * 0.3, 8, 3.4, { m: DARKM, css: 'border-radius:1.5px;background:linear-gradient(#2e3036,#111214);box-shadow:0 0 0 0.6px rgba(255,255,255,0.15) inset;' }));
-    if (S.hood) {                                                // the hood, with a felt-black inside
-      const hh = S.hood.h;
-      cyl(root, { x: 0, y: lastY - hh / 2 + 5, z: 0, r: S.hood.r, h: hh, N: 44, m: { c: [220, 6, 21], g: [22, 26, 6] }, css: 'background-image:repeating-linear-gradient(0deg, rgba(255,255,255,0.05) 0 2px, transparent 2px 7px);', ring: 0.92, cm: { c: [220, 6, 21], g: [22, 26, 6] }, rin: S.hood.r - 2, im: { c: [220, 8, 8], g: [0, 8, 0] } });
-      tag(root, 20, S.hood.r, lastY - hh / 2 + 5, 30, 6, { text: spec === 'canon1635' ? 'EW-82' : 'ALC-SH', css: TXT(4, '#aaa') });
-    }
-    const ext = total + (S.hood ? S.hood.h - 5 : 0);
-    const rr = S.hood ? S.hood.r : S.R + 1;
-    return { el: root, R: Math.hypot(rr, ext / 2) * 1.02, W: rr, H: ext / 2 * 0.94 + rr * 0.36, shift: S.hood ? (S.hood.h - 5) / 2 : 0 };
-  }
-
-  /* ---- the Metabones adapter ---- */
-  function buildAdapter() {
-    const root = document.createElement('div'); root.className = 'eq-p'; const L = 47;
-    const parts = [['mount', 6, 31], ['body', 30, 36], ['ring', 2, 36.6], ['mount', 8, 35]];
-    let y = L / 2; const nmY = {};
-    parts.forEach(([k, h, r], i) => { y -= h; const last = i === parts.length - 1; cyl(root, { x: 0, y: y + h / 2, z: 0, r, h, N: 40, m: k === 'body' ? PLASTIC : METAL, ring: last ? 0.82 : 0, cm: last ? METAL : undefined }); nmY[i] = { y: y + h / 2, r }; });
-    // the dark throat, the EF red dot, labels and the release lever
-    f(part(root, 0, y + 3.6, 0), { w: 58, h: 58, m: DARKM, n: [0, -1, 0], t: 'rotateX(90deg)', css: 'border-radius:50%;background:radial-gradient(circle, #050506 0 60%, #1c1d21 61% 100%);' });
-    f(part(root, 28, y + 1.8, 14), { w: 4.2, h: 4.2, m: { c: [2, 80, 40], g: [50, 20, 3] }, n: [0, -1, 0], t: 'rotateX(90deg)', css: 'border-radius:50%;' });
-    [0, 180].forEach(a => tag(root, a, nmY[1].r, nmY[1].y, 34, 6, { text: 'METABONES', css: TXT(4.6, '#dcdcdf', 'letter-spacing:1.2px;') }));
-    tag(root, 90, nmY[1].r, nmY[1].y, 24, 5, { text: 'EF-E T', css: TXT(4.2, '#cfcfd3') });
-    tag(root, -50, nmY[1].r, nmY[1].y - 3, 12, 8, { m: METAL, css: 'border-radius:2px;' });
-    return { el: root, R: Math.hypot(37, L / 2) * 1.02, W: 37, H: L / 2 * 0.94 + 37 * 0.36, shift: 0 };
-  }
-
-  /* ---- the variable ND filter: a thin ring standing on edge, glass front and back ---- */
-  function buildND() {
-    const root = document.createElement('div'); root.className = 'eq-p';
-    cyl(root, { axis: 'z', x: 0, y: 0, z: 0, r: 41, h: 6.5, N: 56, m: SHELL, css: 'background-image:repeating-linear-gradient(90deg, rgba(255,255,255,0.14) 0 1px, rgba(0,0,0,0.3) 1px 2.4px);', ring: 0.86, back: true, cm: { c: [220, 6, 22], g: [24, 22, 5] } });
-    cyl(root, { axis: 'z', x: 0, y: 0, z: 0, r: 41.6, h: 1.4, N: 56, m: METAL, cap: false });
-    const TINT = 'radial-gradient(circle at 36% 30%, rgba(190,230,230,0.5), rgba(40,70,75,0.62) 34%, rgba(10,22,26,0.85) 100%)';
-    f(part(root, 0, 0, 0.2), { w: 70, h: 70, m: DARKM, n: [0, 0, 1], t: 'translateZ(2.2px)', css: `border-radius:50%;${sheen(TINT)}box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset;` });
-    f(part(root, 0, 0, 0.2), { w: 70, h: 70, m: DARKM, n: [0, 0, -1], t: 'rotateY(180deg) translateZ(2.2px)', css: `border-radius:50%;${sheen(TINT)}box-shadow:0 0 0 1px rgba(255,255,255,0.12) inset;` });
-    // the name on the front ring (and the back)
-    f(part(root, 0, -38.4, 3.3), { w: 40, h: 4.4, m: SHELL, n: [0, 0, 1], t: 'translateZ(0px)', text: 'K&F CONCEPT', css: TXT(3.8, '#dcdcdf', 'letter-spacing:0.9px;') });
-    f(part(root, 0, -38.4, -3.3), { w: 40, h: 4.4, m: SHELL, n: [0, 0, -1], t: 'rotateY(180deg)', text: 'K&F CONCEPT', css: TXT(3.8, '#dcdcdf', 'letter-spacing:0.9px;') });
-    return { el: root, R: 52, W: 50, H: 48, shift: 0 };
-  }
-
-  /* ---- the wireless lav kit: receiver, belt-pack transmitter and the clip-on mic ---- */
-  function buildMic() {
-    const root = document.createElement('div'); root.className = 'eq-p'; const base = 34;
-    const unit = (x, w, h, d, ant, lab) => {
-      const u = part(root, x, base - h / 2, 0);
-      box(u, { w, h, d, m: SHELL, css: '', front: '', top: '' });
-      f(part(u, 0, -h * 0.2, d / 2 + 0.2), { w: w * 0.7, h: h * 0.3, m: DARKM, n: [0, 0, 1], t: 'translateZ(0px)', css: sheen('linear-gradient(160deg,#101214,#050607)') + 'border-radius:2px;' });
-      f(part(u, 0, h * 0.22, d / 2 + 0.2), { w: w * 0.8, h: 5, m: SHELL, n: [0, 0, 1], t: 'translateZ(0px)', text: 'SHURE', css: TXT(4.6, '#dcdcdf', 'letter-spacing:1.6px;') });
-      f(part(u, w * 0.3, h * 0.4, d / 2 + 0.2), { w: 3, h: 3, m: DARKM, n: [0, 0, 1], t: 'translateZ(0px)', css: 'border-radius:50%;background:radial-gradient(circle,#7dff9a,#12a73a);box-shadow:0 0 4px #4dff80;' });
-      cyl(u, { x: -w * 0.28, y: -h / 2 - ant / 2, z: 0, r: 2.3, h: ant, N: 12, m: SHELL });
-      return u;
-    };
-    unit(-33, 52, 66, 22, 36);
-    unit(8, 36, 60, 15, 42);
-    // the lavalier: a tiny capsule, its clip and a short curl of cable
-    const lv = part(root, 40, base - 6, 0);
-    cyl(lv, { x: 0, y: 0, z: 0, r: 2.6, h: 12, N: 14, m: METAL });
-    box(lv, { x: 0, y: -1, z: -3.4, w: 5.5, h: 12, d: 1.4, m: METAL, css: '' });
-    for (let i = 0; i < 9; i++) { const a = i * 40 * Math.PI / 180; const s = part(lv, 4 + Math.sin(a) * 6, 4 + i * 2.8 - 0.4 * i * i * 0.1, Math.cos(a) * 4, ` rotateZ(${(Math.cos(a) * 25).toFixed(0)}deg)`); box(s, { w: 1.5, h: 5, d: 1.5, m: RUBBER, css: '' }); }
-    return { el: root, R: 76, W: 70, H: 62, shift: 0 };
-  }
-
-  function builder(it) {
-    if (it.model === 'body') return buildBody();
-    if (it.model === 'adapter') return buildAdapter();
-    if (it.model === 'nd') return buildND();
-    if (it.model === 'mic') return buildMic();
-    return buildLens(it.spec);
-  }
-
+  let hs = [], raf = 0, ro = null, io = null, built = '', last = 0;
   function layout(grid, n) {
     const narrow = window.innerWidth <= 720;
     const cols = narrow ? 1 : n <= 4 ? n : Math.min(6, Math.ceil(n / 2)), rows = Math.ceil(n / cols);
     grid.style.setProperty('--cols', cols); grid.style.setProperty('--rows', rows);
     grid.style.setProperty('--efs', String(Math.max(0.7, Math.min(1, 1.45 / Math.sqrt(Math.max(1, n / 2))) * (cols > 3 ? 0.9 : 1))));
   }
-  function fit() {
-    spinners.forEach(s => {
-      const w = s.box.clientWidth, h = s.box.clientHeight; if (!w || !h) return;
-      const sc = Math.min(0.9 * w / (2 * s.W), 0.92 * h / (2 * s.H)) / 1.08;                         // fits the width and the height it really takes up (the picture is a little bigger up close)
-      s.fit.style.transform = `translateY(${(s.shift * sc).toFixed(1)}px) scale(${sc.toFixed(4)}) rotateX(-20deg)`;
-      s.box.style.perspective = Math.max(400, 11 * s.R * sc).toFixed(0) + 'px';
-    });
-  }
-  const DUR = 18000;
-  function frame() {
+  function frame(t) {
     raf = 0;
-    if (!$('view-equip').classList.contains('on')) { spinners.forEach(s => s.anim && s.anim.pause()); return; }   // away from the page: stop (render() starts it again)
-    if ((tick++ & 1) === 0) spinners.forEach(s => { const t = (s.anim && s.anim.currentTime) || 0, a = ((t % DUR) / DUR * 360 + s.off) % 360; s.spin.style.setProperty('--rot', a.toFixed(1) + 'deg'); });   // the light follows the turn
+    if (!$('view-equip').classList.contains('on')) return;       // away from the page: stop (render() starts it again)
+    const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
+    hs.forEach(h => { if (!h.r || !h.vis) return; if (!h.down) { h.v += (0.32 - h.v) * Math.min(1, dt * 1.5); h.a += h.v * dt; } h.r.draw(h.a); });
     raf = requestAnimationFrame(frame);
   }
+  function drawOnce() { hs.forEach(h => { if (h.r) { h.r.resize(); h.r.draw(h.a); } }); }
   function render() {
-    const grid = $('eqGrid'), list = Array.isArray(window.EQUIPMENT) ? window.EQUIPMENT : [];
-    cancelAnimationFrame(raf); raf = 0; spinners.forEach(s => s.anim && s.anim.cancel()); spinners = [];
-    grid.innerHTML = '';
-    list.forEach((it, i) => {
-      const m = builder(it);
-      const cell = document.createElement('div'); cell.className = 'eq-item';
-      cell.innerHTML = `<div class="eq-model"><div class="eq-fit"><div class="eq-spin"></div></div></div><div class="eq-text"><h2 class="eq-name">${esc(it.name || '')}</h2><p class="eq-kind">${esc(it.kind || '')}</p><p class="eq-desc">${esc(it.desc || '')}</p></div>`;
-      const spin = cell.querySelector('.eq-spin'); spin.appendChild(m.el);
-      grid.appendChild(cell);
-      const off = (i * 47 + 28) % 360;
-      spin.style.transform = `rotateY(${off}deg)`; spin.style.setProperty('--rot', off + 'deg');
-      let anim = null;
-      if (!reduceMotion && spin.animate) anim = spin.animate([{ transform: `rotateY(${off}deg)` }, { transform: `rotateY(${off + 360}deg)` }], { duration: DUR, iterations: Infinity });
-      spinners.push({ box: cell.querySelector('.eq-model'), fit: cell.querySelector('.eq-fit'), spin, R: m.R, W: m.W || m.R, H: m.H || m.R, shift: m.shift || 0, off, anim });
-    });
-    layout(grid, list.length); fit();
-    if (!ro && window.ResizeObserver) { ro = new ResizeObserver(() => { layout($('eqGrid'), spinners.length); fit(); }); ro.observe($('eqGrid')); }
-    window.addEventListener('resize', fit);
+    const grid = $('eqGrid'), list = Array.isArray(window.EQUIPMENT) ? window.EQUIPMENT : [], key = JSON.stringify(list);
+    cancelAnimationFrame(raf); raf = 0; last = 0;
+    if (built !== key) {                                          // build the models once; coming back to the page just starts them turning again
+      built = key; hs = []; grid.innerHTML = '';
+      const jobs = [];
+      list.forEach((it, i) => {
+        const cell = document.createElement('div'); cell.className = 'eq-item';
+        cell.innerHTML = `<div class="eq-model"></div><div class="eq-text"><h2 class="eq-name">${esc(it.name || '')}</h2><p class="eq-kind">${esc(it.kind || '')}</p><p class="eq-desc">${esc(it.desc || '')}</p></div>`;
+        grid.appendChild(cell);
+        const box = cell.querySelector('.eq-model'), cv = document.createElement('canvas'); box.appendChild(cv);
+        jobs.push({ canvas: cv, item: it, box, i });
+      });
+      const ok = window.EQ3D && window.EQ3D.ok, made = ok ? window.EQ3D.mountAll(jobs) : [];
+      jobs.forEach((j, i) => {
+        const h = { r: made[i] || null, a: 0.6 + i * 0.9, v: 0.32, vis: true, down: false, box: j.box, cv: j.canvas };
+        if (!h.r) { j.canvas.remove(); j.box.insertAdjacentHTML('beforeend', '<div class="eq-nogl">3D preview isn\'t supported in this browser</div>'); }
+        let x0 = 0; const cv = j.canvas;
+        cv.addEventListener('pointerdown', e => { h.down = true; x0 = e.clientX; h.v = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
+        cv.addEventListener('pointermove', e => { if (!h.down) return; h.a += (e.clientX - x0) * 0.012; h.v = (e.clientX - x0) * 0.012 * 60 * 0.3; x0 = e.clientX; if (reduceMotion && h.r) h.r.draw(h.a); });
+        const up = () => { h.down = false; h.v = Math.max(-3, Math.min(3, h.v)); };
+        cv.addEventListener('pointerup', up); cv.addEventListener('pointercancel', up);
+        hs.push(h);
+      });
+      if (window.IntersectionObserver) { io = new IntersectionObserver(es => es.forEach(en => { const h = hs.find(q => q.box === en.target); if (h) h.vis = en.isIntersecting; }), { rootMargin: '80px' }); hs.forEach(h => io.observe(h.box)); }
+      if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(grid, hs.length); hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); }); ro.observe(grid); }
+    }
+    layout(grid, hs.length);
+    requestAnimationFrame(() => { hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); });
     if (!reduceMotion) raf = requestAnimationFrame(frame);
-    setTimeout(fit, 60);
   }
   return { render };
 })();
