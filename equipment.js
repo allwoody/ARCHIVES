@@ -3,18 +3,31 @@
    Each item gets a rotating 3D model with its description underneath.
    The page fits every item on one screen, so just keep adding to the list.
 
-   model:  "body"   a camera body        |  "lens"  a lens (standing up, front glass on top)
-   For a lens:  dia = barrel width in mm, len = length in mm,
-                shape = "tele" (long zoom) or "standard" (compact zoom), hood = true/false
+   model:  "body"    a camera body
+           "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
+           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic kit
+   (A new kind of item needs a new model built for it; ask and it gets added.)
    ============================================================ */
 window.EQUIPMENT = [
   { name: "Sony A7 III", kind: "Camera body · E-mount",
     model: "body",
-    desc: "Full-frame mirrorless body with a 24.2MP back-illuminated sensor, 693-point phase-detect autofocus, 5-axis in-body stabilization, 10 frames per second and 4K video. My main camera for sports and travel." },
-  { name: "Sony 70-200mm", kind: "Telephoto zoom lens · E-mount",
-    model: "lens", dia: 88, len: 200, shape: "tele", hood: true,
-    desc: "The long lens: tight on the action from the sideline or the stands, with a smooth, compressed look that pulls players out of the background." },
-  { name: "Sony 35-70mm", kind: "Standard zoom lens · E-mount",
-    model: "lens", dia: 73, len: 90, shape: "standard", hood: false,
-    desc: "Small and light, the walk-around zoom for everything closer: crowds, details, travel and anything that doesn't need the big glass." }
+    desc: "Full-frame mirrorless body with a 24.2MP back-illuminated sensor, 693-point phase-detect autofocus, 5-axis in-body stabilization, 10 frames per second and 4K video. My main camera." },
+  { name: "Sony FE 24-70mm F2.8 GM", kind: "Standard zoom lens · E-mount",
+    model: "lens", spec: "gm2470",
+    desc: "The everyday G Master zoom: a constant f/2.8 across the whole range, sharp from corner to corner, with an 82mm filter thread. It covers crowds, details, portraits and travel." },
+  { name: "Sony FE 70-200mm F2.8 GM OSS", kind: "Telephoto zoom lens · E-mount",
+    model: "lens", spec: "gm70200",
+    desc: "The long lens: constant f/2.8 with optical stabilization and a 77mm filter thread. It brings the action in close from the sideline or the stands and melts the background away." },
+  { name: "Canon EF 16-35mm f/2.8L II USM", kind: "Ultra-wide zoom lens · EF mount (adapted)",
+    model: "lens", spec: "canon1635",
+    desc: "A fast, wide L-series zoom with an ultrasonic focus motor and an 82mm filter thread, used on the Sony through the adapter. It is for big stadiums, landscapes and tight interiors." },
+  { name: "Metabones EF-E Mount T", kind: "Smart lens adapter",
+    model: "adapter",
+    desc: "A smart adapter that lets Canon EF lenses mount on the Sony E-mount body, with electronic aperture control and autofocus passed through to the lens." },
+  { name: "K&F Concept True Color Variable ND", kind: "Variable neutral-density filter",
+    model: "nd",
+    desc: "A variable ND filter that darkens the scene without shifting its color, so I can keep a wide aperture and a natural shutter speed for video in bright sunlight." },
+  { name: "Shure Wireless Lav Mic Kit", kind: "Wireless lavalier microphone kit",
+    model: "mic",
+    desc: "A clip-on lavalier mic, a belt-pack transmitter and a receiver for clean, cable-free audio on interviews and event video." }
 ];
