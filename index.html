@@ -1609,7 +1609,7 @@ document.documentElement.style.setProperty('--sway', (Number(CFG.logoSway) || 0)
    The file is  images/allwood_animated.mp4  (or set  logoVideo: "..."  in SITE). If it is missing, the still logo is shown instead. */
 const logoVid = (function () {
   const cv = $('homeLogoVid'), box = $('homeLogo'), still = $('homeLogoImg'), LOOP = 1;
-  let v = null, ctx = null, oc = null, octx = null, W = 0, H = 0, ok = false, raf = 0, running = false, stopT = 0, last = -1;
+  let v = null, ctx = null, oc = null, octx = null, W = 0, H = 0, ok = false, raf = 0, running = false, stopT = 0, last = -1, introDone = false, wrapping = false;
   const still_ = () => reduceMotion;
   function draw() {
     if (!ok || v.readyState < 2) return;
@@ -1629,10 +1629,25 @@ const logoVid = (function () {
     ctx.drawImage(oc, 0, 0);
     ctx.filter = 'none';
   }
+  /* After the full play, only the last second repeats. The jump back happens a few frames BEFORE the end (a video that has really ended can restart from
+     the very beginning on some phones and laptops when it is told to play again), and a safety net catches any restart from the start. */
+  function loopBack() {
+    if (wrapping || !v.duration) return;
+    wrapping = true; introDone = true; cv.classList.add('done');
+    const done = () => { wrapping = false; if (running && v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } };
+    v.addEventListener('seeked', done, { once: true });
+    setTimeout(() => { if (wrapping) done(); }, 700);                  // never stay stuck waiting for the seek
+    v.currentTime = Math.max(0, v.duration - LOOP);
+  }
+  function check() {
+    if (!running || !v || !v.duration || wrapping) return;
+    if (v.ended || v.currentTime >= v.duration - 0.12) loopBack();
+    else if (introDone && v.currentTime < v.duration - LOOP - 0.35) loopBack();    // it restarted from the beginning: back to the last second
+  }
   function tick() {
     raf = 0; if (!running) return;
     if (v.currentTime !== last) { last = v.currentTime; draw(); }
-    if (v.duration && (v.ended || v.currentTime >= v.duration - 0.05)) { cv.classList.add('done'); v.currentTime = Math.max(0, v.duration - LOOP); const p = v.play(); if (p && p.catch) p.catch(() => {}); }   // after the full play, only the final second repeats (with the flicker)
+    check();
     raf = requestAnimationFrame(tick);
   }
   function init() {
@@ -1650,6 +1665,7 @@ const logoVid = (function () {
       v.addEventListener('seeked', draw, { once: true });
       draw();
     });
+    v.addEventListener('timeupdate', check); v.addEventListener('ended', check);        // backups for when the animation frames are slowed down
     v.addEventListener('error', () => { ok = false; cv.hidden = true; box.classList.remove('has-vid'); still.style.display = still.naturalWidth ? 'block' : 'none'; });
     document.body.appendChild(v);
     v.src = src; v.load();
@@ -1658,11 +1674,11 @@ const logoVid = (function () {
     init,
     play() {                                                            // called as the logo starts to fade in
       clearTimeout(stopT); if (!v) init(); if (still_()) return;
-      const go = () => { if (!ok) return; cv.classList.remove('done'); running = true; last = -1; v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); if (!raf) raf = requestAnimationFrame(tick); };
+      const go = () => { if (!ok) return; cv.classList.remove('done'); introDone = false; wrapping = false; running = true; last = -1; v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); if (!raf) raf = requestAnimationFrame(tick); };
       if (ok) go(); else v.addEventListener('loadeddata', () => setTimeout(go, 30), { once: true });
     },
     stop() { clearTimeout(stopT); stopT = setTimeout(() => { running = false; if (v) v.pause(); }, 1200); },   // keeps playing while the logo fades out
-    rewind() { clearTimeout(stopT); running = false; cv.classList.remove('done'); if (v && ok) { v.pause(); v.currentTime = 0; } }
+    rewind() { clearTimeout(stopT); running = false; introDone = false; wrapping = false; cv.classList.remove('done'); if (v && ok) { v.pause(); v.currentTime = 0; } }
   };
 })();
 logoVid.init();
