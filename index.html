@@ -1168,7 +1168,7 @@
   .eq-sec-h { margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.28); font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #f6f3ea; }
   .eq-row { display: grid; gap: 4px 18px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); align-items: start; }
   .eq-item { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  .eq-model { flex: none; height: clamp(300px, 46vh, 480px); position: relative; }
+  .eq-model { flex: none; height: clamp(210px, 31vh, 340px); position: relative; }
   .eq-model canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
   .eq-model canvas:active { cursor: grabbing; }
   .eq-model::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5), transparent 70%); filter: blur(5px); pointer-events: none; z-index: -1; }
@@ -1180,7 +1180,7 @@
   .eq-name { margin: 0; font-size: calc(var(--efs, 1) * 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .eq-kind { margin: 4px 0 0; font-size: calc(var(--efs, 1) * 11px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .eq-desc { margin: 8px auto 0; max-width: 40ch; font-size: calc(var(--efs, 1) * 13px); line-height: 1.55; letter-spacing: 0.02em; color: #fff; }
-  @media (max-width: 720px) { .eq-grid { padding-right: 20px; } .eq-row { grid-template-columns: 1fr; } .eq-model { height: 300px; } }
+  @media (max-width: 720px) { .eq-grid { padding-right: 20px; } .eq-row { grid-template-columns: 1fr; } .eq-model { height: 230px; } }
 
   /* ---------- video tapes: a shelf of VHS tapes (same page layout as the Look Books) ---------- */
   #view-tapes { padding-right: 0; }

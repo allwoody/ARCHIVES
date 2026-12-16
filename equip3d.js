@@ -41,6 +41,11 @@ const MT = {
   ledB2:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.6 },
   ledB3:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 3.3 },
   sensorG:  { c: [0.02, 0.015, 0.05],   m: 0,   r: 0.03, fx: 5, e: 0.6 },
+  bodyM:    { c: [0.088, 0.091, 0.100],  m: 0.1, r: 0.5,  fx: 7 },
+  bezel:    { c: [0.150, 0.155, 0.168],  m: 0.05, r: 0.55, fx: 7 },
+  panelB:   { c: [0.040, 0.041, 0.046],  m: 0,   r: 0.6,  fx: 7 },
+  rubE:     { c: [0.048, 0.048, 0.054],  m: 0,   r: 0.72, fx: 0 },
+  rodeGloss:{ c: [0.050, 0.052, 0.058],  m: 0,   r: 0.2,  fx: 10 },
   pcb:      { c: [0.03, 0.20, 0.10],    m: 0.2, r: 0.42, fx: 0 },
   copper:   { c: [0.72, 0.38, 0.20],    m: 1,   r: 0.3,  fx: 0 },
   gear:     { c: [0.62, 0.63, 0.67],    m: 0.9, r: 0.34, fx: 1 }
@@ -196,6 +201,16 @@ Scene.prototype.decalQuad = function (w, h, rect, mat, M, t) {                  
   mesh.i.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
 };
+Scene.prototype.dome = function (w, h, bulge, mat, M, t) {
+  const mesh = this.m, from = mesh.v.length / 16, NU = 24, NV = 18;
+  for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
+    const u = i / NU * 2 - 1, v = j / NV * 2 - 1, z = bulge * (1 - u * u) * (1 - v * v);
+    const dzx = -bulge * 2 * u * (1 - v * v) / (w / 2), dzy = -bulge * 2 * v * (1 - u * u) / (h / 2), n = nrm([-dzx, -dzy, 1]);
+    mesh.vert([u * w / 2, v * h / 2, z], n, mat, i / NU, j / NV, 0);
+  }
+  for (let j = 0; j < NV; j++) for (let i = 0; i < NU; i++) { const A = from + j * (NU + 1) + i, B = A + 1, C = A + NU + 1, D = C + 1; mesh.i.push(A, B, C, B, D, C); }
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
 Scene.prototype.fur = function (c, rad, len, layers, M, t) {          // a furry ellipsoid: a dark core plus shells of hair
   const mesh = this.m, from = mesh.v.length / 16, SEG = 56, RNG = 32;
   for (let l = 0; l < layers; l++) {
@@ -332,7 +347,7 @@ void main() {
     float h = vnoise(vL * 2.6) * 0.55 + vnoise(vL * 7.0) * 0.45;
     N = bump(N, vW, h, 0.7); albedo *= 0.55 + 0.9 * h; ao = mix(0.7, 1.0, h);
   }
-  if (fx > 8.5) {                                                   // fur: strands standing out of the surface, shell by shell
+  if (fx > 8.5 && fx < 9.5) {                                       // fur: strands standing out of the surface, shell by shell
     float t = vUV.x; vec3 p = vC * 26.0, id = floor(p), f = fract(p) - 0.5;
     if (t > 0.001) { if (hash(id + 2.0) < t * 0.9 || length(f) > 0.4 * (1.0 - 0.75 * t)) discard; }
     albedo = mix(vec3(0.012), vec3(0.20, 0.20, 0.215), t) * (0.7 + 0.6 * hash(id + 5.0));
@@ -350,9 +365,10 @@ void main() {
     float ridges = 0.5 + 0.5 * sin(d * 85.0 + vnoise(vL * 0.35) * 5.0);
     float kf = 1.0 - smoothstep(0.35, 1.2, length(fwidth(vL)));
     grime = clamp(smudge * 0.5 + print * (0.45 + 0.4 * ridges), 0.0, 1.0) * mix(0.6, 1.0, kf);
-    N = bump(N, vW, ridges * print, 0.14 * kf);
+    N = bump(N, vW, ridges * print, (fx > 9.5 && fx < 10.5 ? 0.02 : 0.14) * kf);
     float dk = 1.0 - smoothstep(0.25, 0.7, length(fwidth(vL)) * 2.5);
     dust = step(0.997, hash2(floor(vL * 2.6) + vec3(5.0))) * dk;
+    if (fx > 9.5 && fx < 10.5) { grime *= 0.22; dust = 0.0; }            // clean gloss: only the faintest smudge
     rough = clamp(rough + grime * 0.3, 0.02, 1.0);
     albedo += dust * 0.08;
   }
@@ -381,7 +397,7 @@ void main() {
     spec = env(R, 0.05) * (0.07 + 0.93 * fr) * 1.05 + env(R, 0.05) * 0.06; diff = albedo * 0.8;
   } else {
     spec = env(R, rough) * F * (1.0 + (1.0 - metal) * 0.3);
-    if (fx > 8.5) spec += pow(1.0 - NV, 2.2) * vec3(0.5, 0.5, 0.55) * 0.55;
+    if (fx > 8.5 && fx < 9.5) spec += pow(1.0 - NV, 2.2) * vec3(0.5, 0.5, 0.55) * 0.55;
     diff = albedo * (1.0 - metal) * irradiance(N) * ao * (1.0 - F0.r * 0.6) * 1.25;
     spec *= mix(0.55, 1.0, ao);
   }
@@ -647,6 +663,33 @@ function makeAtlas() {
     c.fillStyle = '#2b2d32'; c.beginPath(); c.roundRect ? c.roundRect(4, 4, W - 8, H - 8, 26) : c.rect(4, 4, W - 8, H - 8); c.fill(); c.strokeStyle = '#7c7e86'; c.lineWidth = 6; c.stroke();
     c.fillStyle = '#e4e5e9'; c.font = `700 ${H * 0.72}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('S', W / 2, H * 0.54);
   });
+  lab('rC1', 'C1', 5, 3, { color: LT, weight: 700 }); lab('rC2', 'C2', 5, 3, { color: LT, weight: 700 }); lab('rIso', 'ISO', 5.2, 2.6, { color: LT, weight: 800, spacing: 0.6 });
+  DEFS.modeDial = () => at.add(256, 256, (c, W, H) => {                          // the mode dial's markings
+    c.translate(W / 2, H / 2); c.scale(W / 360, W / 360); c.textAlign = 'center'; c.textBaseline = 'middle';
+    [['AUTO', 6, '#7db4ff', 30], ['P', 50, LT, 54], ['A', 84, LT, 54], ['S', 118, LT, 54], ['M', 152, LT, 54], ['S&Q', 196, LT, 34], ['MR', 238, LT, 38], ['C2', 276, LT, 36], ['C1', 314, LT, 36]].forEach(([t, a, col, sz]) => {
+      c.save(); c.rotate(a * D2R); c.translate(0, -128); c.fillStyle = col; c.font = `800 ${sz}px ${FONT}`; c.fillText(t, 0, 0); c.restore(); });
+    c.strokeStyle = LT; c.lineWidth = 6; c.beginPath(); c.arc(0, 0, 70, 0, TAU); c.stroke();
+  });
+  DEFS.expDial = () => at.add(220, 220, (c, W, H) => {                           // the exposure compensation dial
+    c.translate(W / 2, H / 2); c.scale(W / 300, W / 300); c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillStyle = LT;
+    ['3', '2', '1', '0', '1', '2', '3'].forEach((t, k) => { const a = (-78 + k * 26) * D2R; c.save(); c.rotate(a); c.translate(0, -108); c.font = `800 ${k === 3 ? 46 : 38}px ${FONT}`; c.fillText(t, 0, 0); c.restore(); });
+    c.font = `800 44px ${FONT}`; c.fillText('+', -96, -52); c.fillText('−', 96, -52);
+  });
+  DEFS.iKey = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = LT; c.lineWidth = 9; c.lineCap = 'round'; c.beginPath(); c.arc(34, 60, 16, 0, TAU); c.moveTo(50, 60); c.lineTo(100, 60); c.moveTo(84, 60); c.lineTo(84, 76); c.moveTo(98, 60); c.lineTo(98, 74); c.stroke(); });
+  DEFS.iZoom = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = LT; c.lineWidth = 8; c.lineCap = 'round'; c.beginPath(); c.arc(60, 60, 34, 0, TAU); c.moveTo(34, 60); c.lineTo(86, 60); c.moveTo(60, 34); c.lineTo(60, 86); c.stroke(); });
+  DEFS.iChk = () => at.add(120, 120, (c, W, H) => { c.fillStyle = LT; for (let i = 0; i < 4; i++) for (let j = 0; j < 4; j++) if ((i + j) % 2 === 0) c.fillRect(14 + i * 23, 14 + j * 23, 22, 22); c.strokeStyle = LT; c.lineWidth = 5; c.strokeRect(14, 14, 92, 92); });
+  DEFS.iImp = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = LT; c.lineWidth = 8; c.lineCap = 'round'; c.lineJoin = 'round'; c.beginPath(); c.moveTo(70, 18); c.lineTo(100, 18); c.lineTo(100, 100); c.lineTo(70, 100); c.moveTo(14, 60); c.lineTo(78, 60); c.moveTo(58, 40); c.lineTo(78, 60); c.lineTo(58, 80); c.stroke(); });
+  DEFS.wifi = () => at.add(240, 120, (c, W, H) => { c.fillStyle = '#05060a'; c.beginPath(); c.roundRect ? c.roundRect(4, 14, W - 8, H - 28, 30) : c.rect(4, 14, W - 8, H - 28); c.fill(); c.strokeStyle = '#8f9096'; c.lineWidth = 4; c.stroke();
+    c.fillStyle = LT; c.font = `700 40px ${FONT}`; c.textAlign = 'left'; c.textBaseline = 'middle'; c.fillText('Wi-Fi', 100, H / 2); c.strokeStyle = LT; c.lineWidth = 6; for (let k = 1; k <= 3; k++) { c.beginPath(); c.arc(54, 78, 10 + k * 11, -2.3, -0.84); c.stroke(); } });
+  DEFS.nfc = () => at.add(120, 120, (c, W, H) => { c.strokeStyle = '#a9aab0'; c.lineWidth = 6; c.strokeRect(12, 12, 96, 96); c.fillStyle = '#a9aab0'; c.font = `800 74px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('N', 60, 64); });
+  DEFS.rLabel = () => at.add(760, 430, (c, W, H) => {                            // the regulatory label on the back, where the screen folds away from
+    c.fillStyle = '#9b9ca2'; c.textBaseline = 'top'; c.textAlign = 'left';
+    const lines = ['The surface of the camera may get warm when the power', 'is on for a long time - this is normal.', "La surface de l'appareil peut chauffer lorsqu'il est allumé", "pendant une durée prolongée. Ceci n'est pas un signe de", 'dysfonctionnement.', 'EU Importer: Sony Europe Limited, Da Vincilaan 7-D1,', '1935 Zaventem, Belgium', 'ILCE-7M3   Interchangeable Lens Digital Camera'];
+    c.font = `500 22px ${FONT}`; lines.forEach((t, k) => c.fillText(t, 16, 18 + k * 30));
+    c.font = `800 54px ${FONT}`; c.fillText('CE', 560, 270); c.font = `700 26px ${FONT}`; c.fillText('FC', 650, 286);
+    c.strokeStyle = '#9b9ca2'; c.lineWidth = 3; [30, 112, 194, 276].forEach(x => c.strokeRect(x, 280, 56, 56));
+    c.font = `500 19px ${FONT}`; c.fillText('IC:772C-LB1DR   CAN ICES-3 B/NMB-3 B   MCC ID: VPYLB1DR', 16, 366); c.fillText('Made in Thailand', 16, 396);
+  });
   lab('mbFoot', 'metabones', 24, 5.6, { color: '#f1f1f3', weight: 700, font: '"Trebuchet MS", Helvetica, Arial, sans-serif', spacing: 0.4 });
   arc('mbRing', 'EF-E mount T', 33.4, 3.2, 52, { color: '#dcdde0', weight: 600, spacing: 4 }); arc('mbBrand', 'metabones', 33.4, 2.8, 36, { color: '#cfd0d4', weight: 600, spacing: 3 });
   arc('c2', 'CANON ZOOM LENS EF 16-35mm 1:2.8 L II USM', 43.2, 3.4, 170, { color: '#e6e7ea', weight: 600, spacing: 3 });
@@ -812,12 +855,12 @@ function lensSpec(kind, L) {
 
 /* ---------- the Sony A7 III body (front and back, from the reference photos) ---------- */
 function buildBody(L) {
-  const sc = new Scene(), M = MT, blk = M.leather, KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.4, fx: 1 }, R180 = rotY(Math.PI);
+  const sc = new Scene(), M = MT, blk = M.bodyM, lea = M.leather, KN = { c: [0.07, 0.07, 0.08], m: 0.85, r: 0.4, fx: 1 }, R180 = rotY(Math.PI);
   const MX = 13, MY = 3.6, MZ = 12;                                                        // the lens mount's centre, and the front face of the body
   sc.rbox(127, 73, 43, 5, n => (n[1] > 0.85 ? M.topplate : blk), I3, [0, 0, -9.5]);           // main body
   sc.rbox(36.5, 73, 62.7, 8, blk, I3, [-45.4, 0, 0]);                                         // the grip
   sc.rbox(48.6, 10.5, 38, 2.5, blk, I3, [13.2, 41.5, -12]); sc.rbox(37, 8.6, 34, 2.5, blk, I3, [13.2, 51, -12]);   // the finder hump
-  sc.rbox(25.7, 4.3, 19, 0.8, M.plastic, I3, [14.6, 57.5, -8]); sc.rbox(18, 0.5, 12, 0.2, M.brushed, I3, [14.6, 59.7, -8]);   // hot shoe
+  sc.rbox(25.7, 4.3, 19, 0.8, M.plastic, I3, [14.6, 57.5, -8]); sc.rbox(26.4, 1.6, 19.8, 0.7, M.panelB, I3, [14.6, 60.3, -8]); sc.rbox(18, 0.5, 12, 0.2, M.brushed, I3, [14.6, 59.7, -8]);   // hot shoe with its plastic cover
   sc.decalQuad(26, 5.6, L.cSony, MT.decal, I3, [12.9, 48.2, 5.06]);                          // SONY on the finder
   const dial = (x, y, z, r, h, cnt, rm) => { const p = new Prof(); p.start(r, rm); p.band(r, h, rm, { cnt, fb: 0.2, ft: 0.5 }); p.at(r - 1.0, h, M.plastic, 0.3); p.at(0, h, M.plastic); sc.lathe(p.p, { seg: 72 }, I3, [x, y, z]); };
   dial(-21.1, 36.5, -8, 9.8, 8.1, 64, KN); dial(-54, 36.5, -14, 8.4, 4.6, 56, KN);               // mode dial, exposure dial
@@ -825,13 +868,23 @@ function buildBody(L) {
   { const p = new Prof(); p.start(6.8, KN); p.band(6.8, 17.9, KN, { cnt: 56, fb: 0.3, ft: 0.3 }); sc.lathe(p.p, { seg: 40 }, rotZ(-Math.PI / 2), [-53.3, 22.7, 26]); }   // front command dial
   { const p = new Prof(); p.start(2.7, M.brushed); p.band(2.7, 0.9, M.brushed, { ft: 0.3 }); p.at(1.7, 0.9, M.glass, 0.2); sc.lathe(p.p, { seg: 24 }, rotX(Math.PI / 2), [-20.4, 32.9, MZ]); }    // AF lamp
   [-1, 1].forEach(k => sc.rbox(7, 8, 2.2, 1.1, M.brushed, I3, [k * 66.8, 31.8, -4]));       // strap eyelets
+  // leatherette only where the photos show it: the grip front, and the two panels on the grip side (card door and grip)
+  sc.rbox(22, 40, 0.5, 0.2, lea, I3, [-45.4, -8, 31.35 + 0.1]);
+  sc.rbox(0.5, 50, 17, 0.2, lea, I3, [-63.65 - 0.1, -2, 13]); sc.rbox(0.5, 50, 17, 0.2, lea, I3, [-63.65 - 0.1, -2, -13.5]);
+  sc.decalQuad(7.6, 3.8, L.wifi, MT.decal, rotY(-Math.PI / 2), [-63.65 - 0.5, 20.5, -13.5]); sc.decalQuad(3.6, 3.6, L.nfc, MT.decal, rotY(-Math.PI / 2), [-63.65 - 0.5, 20.5, -4.6]);
+  // top controls: ON/OFF ring and lever round the shutter button, C1 / C2 buttons, markings on the two dials
+  sc.lathe([{ r: 8.3, y: 0, f: 0, m: M.plastic }, { r: 10.6, y: 0, f: 0, m: M.plastic }, { r: 10.6, y: 1.9, f: 0.5, m: M.plastic }, { r: 8.3, y: 1.9, f: 0.2, m: M.plastic }, { r: 8.3, y: 0, f: 0, m: M.plastic }], { seg: 64 }, I3, [-41.8, 35.4, 18]);
+  sc.rbox(3.4, 1.8, 6.2, 0.8, M.plastic, I3, [-34.6, 36.4, 24.2]);
+  [[-34, 'rC1'], [-48, 'rC2']].forEach(([x, nm]) => { const p = new Prof(); p.start(2.3, M.plastic); p.band(2.3, 1.4, M.plastic, { ft: 0.6 }); sc.lathe(p.p, { seg: 24 }, I3, [x, 36.5, 3]); sc.decalQuad(4.6, 2.6, L[nm], MT.decal, rotX(-Math.PI / 2), [x, 36.55, -1.6]); });
+  sc.decalQuad(17.2, 17.2, L.modeDial, MT.decal, rotX(-Math.PI / 2), [-21.1, 36.5 + 8.1 + 0.06, -8]);
+  sc.decalQuad(14.6, 14.6, L.expDial, MT.decal, rotX(-Math.PI / 2), [-54, 36.5 + 4.6 + 0.06, -14]);
   // the lens mount: orange rim, silver ring with six screws, the dark throat, the sensor with its colour sheen, contacts
   sc.lathe([{ r: 29.8, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 1.0, f: 0.3, m: M.orangeR }, { r: 29.8, y: 1.0, f: 0, m: M.orangeR }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ - 0.2]);
   sc.lathe([{ r: 30.7, y: 0, f: 0, m: M.brushed }, { r: 30.7, y: 3.4, f: 0.6, m: M.brushed }, { r: 24.3, y: 3.4, f: 0.5, m: M.brushed }, { r: 24.3, y: -18, f: 0, m: M.void }, { r: 0, y: -18, f: 0, m: M.void }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ]);
   sc.lathe([{ r: 0, y: 0, f: 0, m: M.void }, { r: 24.4, y: 0, f: 0, m: M.void }], { seg: 96 }, rotX(Math.PI / 2), [MX, MY, MZ + 0.3]);         // the dark opening of the mount, in front of the body face
   sc.rbox(39.4, 27.6, 0.3, 0.1, M.void, I3, [MX, MY, MZ + 0.5]);
   sc.rbox(38.2, 26.4, 0.3, 0.1, M.brushed, I3, [MX, MY, MZ + 0.75]);                                 // the frame around the sensor
-  sc.rbox(36.8, 25, 0.3, 0.1, M.sensorG, I3, [MX, MY, MZ + 1.05]);                                   // the sensor: coated glass with bands of colour that catches the light like the lens elements
+  sc.dome(36.8, 25, 1.7, M.glass, I3, [MX, MY, MZ + 0.95]);                                         // the sensor: a gently curved plate of the same coated glass as the lens elements, so its sheen moves with the view
   [[26.8, 0], [-26.8, 0], [18.9, 18.9], [-18.9, 18.9], [18.9, -18.9], [-18.9, -18.9]].forEach(([dx, dy]) => {                  // six screws
     const p = new Prof(); p.start(1.9, M.metal); p.band(1.9, 0.5, M.metal, { ft: 0.25 }); sc.lathe(p.p, { seg: 20 }, rotX(Math.PI / 2), [MX + dx, MY + dy, MZ + 3.4]);
     sc.rbox(3.0, 0.45, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]); sc.rbox(0.45, 3.0, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]);
@@ -845,16 +898,24 @@ function buildBody(L) {
   // ---- the back
   const Z = -31, btn = (x, y, r, m, h) => { const p = new Prof(); p.start(r, m); p.band(r, h || 1.8, m, { ft: 0.7 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [x, y, Z - 0.5]); };
   const lbl = (name, w, h, x, y, zz) => sc.decalQuad(w, h, L[name], MT.decal, R180, [x, y, zz === undefined ? Z - 2.4 : zz]);
-  sc.rbox(78.5, 55, 2.4, 2.2, M.plastic, I3, [17.9, -5.2, Z - 1.2]); sc.rbox(62, 46, 0.5, 0.6, M.screen, I3, [17.9, -5.2, Z - 2.65]);   // screen
-  lbl('rSony', 12, 3.2, 17.9, -30.4, Z - 2.46); lbl('rAlpha7', 11, 3.6, 51.4, 33.4, Z - 0.06);
-  sc.rbox(46, 24, 10, 5, M.rubber, I3, [11.5, 44, Z - 4.4]); sc.rbox(28, 15, 0.6, 2, M.screen, I3, [11.5, 44.5, Z - 9.5]); sc.decalQuad(26, 13, L.vf, MT.decalG, R180, [11.5, 44.5, Z - 9.84]);   // eyecup and finder
-  sc.rbox(19, 56, 2.5, 4, blk, I3, [-49.5, -5, Z - 1.2]);                                       // the rear thumb grip
+  // the screen is folded out on its top hinge (as in the photos); the back panel with its printed label shows where it was
+  sc.rbox(79.6, 56.6, 0.3, 0.1, M.panelB, I3, [17.9, -5.2, Z - 0.15]); sc.decalQuad(62, 35.1, L.rLabel, MT.decal, R180, [17.9, -5.2, Z - 0.34]);
+  { const H = [17.9, 22.3, Z], FR = rotX(82 * D2R), T = rel => { const v = mv(FR, rel); return [H[0] + v[0], H[1] + v[1], H[2] + v[2]]; };
+    sc.rbox(78.5, 55, 2.4, 1.15, M.plastic, FR, T([0, -27.5, -1.2])); sc.rbox(62, 46, 0.5, 0.24, M.screen, FR, T([0, -27.5, -2.65]));
+    sc.decalQuad(12, 3.2, L.rSony, MT.decal, mmul(FR, R180), T([0, -52.7, -2.46]));
+    [-1, 1].forEach(k => { sc.tube([T([k * 33, 1.4, -1.6]), T([k * 38.6, 1.4, -1.6])], 2.0, M.brushed, 16, true); sc.rbox(5.2, 7, 3.2, 1.4, M.brushed, I3, [H[0] + k * 36, H[1] - 1.5, Z - 1.6]); });   // hinge barrels and their brackets on the top edge
+  }
+  lbl('rAlpha7', 11, 3.6, 51.4, 33.4, Z - 0.06);
+  sc.rbox(50, 27, 11, 5, M.rubE, I3, [11.5, 44, Z - 4.9]); sc.rbox(28, 15, 0.6, 2, M.screen, I3, [11.5, 44.5, Z - 9.5]); sc.decalQuad(26, 13, L.vf, MT.decalG, R180, [11.5, 44.5, Z - 9.84]);   // eyecup and finder
+  sc.rbox(19, 56, 2.5, 1.2, lea, I3, [-49.5, -5, Z - 1.2]);                                       // the rear thumb grip (leatherette)
   btn(40.4 - 0, 28, 0.01, M.plastic); sc.rbox(10, 4.6, 2.2, 2, M.plastic, I3, [40.4, 28, Z - 1.1]); lbl('rMenu', 7.5, 3, 40.4, 28, Z - 2.24);
   [[52.5, 28, 3.3, 'rC3', 5, 3], [-26.6, 28, 3.5, 'rAfon', 6, 2.6], [-50, 28, 3.5, 'rAel', 5.5, 3], [-29.4, 2.5, 3.9, 'rFn', 4.4, 3]].forEach(([x, y, r, nm, w, h]) => { btn(x, y, r, M.plastic, 2); lbl(nm, w, h, x, y, Z - 2.55); });
   btn(-13.3, 30, 3.1, M.plastic, 2); btn(-13.3, 30, 1.5, M.red, 2.6);                             // the record button
   { const p = new Prof(); p.start(5.2, KN); p.band(5.2, 2.2, KN, { cnt: 30, fb: 0.2, ft: 0.8 }); p.at(3.6, 2.2, M.plastic, 0.3); p.at(0, 1.8, M.plastic); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-30, 14.7, Z - 0.5]); }   // multi-selector
   { const p = new Prof(); p.start(9.8, KN); p.band(9.8, 2.6, KN, { cnt: 42, fb: 0.3, ft: 0.7 }); p.at(6.6, 2.6, M.plastic, 0.4); p.at(6.6, 2.1, M.plastic); p.at(0, 2.1, M.plastic); sc.lathe(p.p, { seg: 64 }, rotX(-Math.PI / 2), [-33.8, -13, Z - 0.5]); }
   { const p = new Prof(); p.start(5.4, M.brushed); p.band(5.4, 3.0, M.brushed, { ft: 1.1 }); sc.lathe(p.p, { seg: 40 }, rotX(-Math.PI / 2), [-33.8, -13, Z - 0.5]); }
+  [['iKey', 57.5, 28, 3.2], ['iZoom', -32.6, 28, 3.4], ['iChk', -44.4, 28, 3.2], ['iImp', -36.4, 2.5, 3.2]].forEach(([nm, x, y, w]) => lbl(nm, w, w, x, y, Z - 0.06));
+  lbl('rIso', 4.4, 2.2, -25.6, -4.2, Z - 0.06);
   lbl('rDisp', 7, 2.4, -33.8, -1.5, Z - 2.1); lbl('rC4', 5, 3.2, -44.5, -24.9, Z - 2.1);
   btn(-29.4, -29.8, 4.2, M.plastic, 2); sc.decalQuad(5, 5, L.iPlay, MT.decal, R180, [-29.4, -29.8, Z - 2.55]); btn(-41.6, -29.8, 4.2, M.plastic, 2); sc.decalQuad(5, 5, L.iTrash, MT.decal, R180, [-41.6, -29.8, Z - 2.55]);
   return sc;
@@ -900,12 +961,12 @@ function buildND(L) {
 
 /* ---------- the RØDE Wireless GO II: two transmitters with furry wind screens, and the receiver (from the reference photo) ---------- */
 function buildMic(L) {
-  const sc = new Scene(), M = MT, blk = M.rodeBlk;
+  const sc = new Scene(), M = MT, blk = M.rodeGloss;
   const unit = (x, z, ang, rx, led) => {
     const R = rotY(ang), F = mmul(R, rotX(Math.PI / 2)), P = (a, b, c) => { const v = mv(R, [a, b, c]); return [x + v[0], v[1], z + v[2]]; };
     sc.rbox(44.5, 45, 18.5, 1.1, blk, R, P(0, 0, 0));
     sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11)); sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));         // the clip on the back
-    { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 0, 22.2, 4)); }   // the round power button, on the top edge
+    { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 16, 22.2, 4)); }   // the round power button, on the top edge
     { const lp = new Prof(); lp.start(1.5, led); lp.band(1.5, 0.4, led, { ft: 0.2 }); sc.lathe(lp.p, { seg: 16 }, rotX(0) && mmul(R, I3), P(-17, 22.3, 4)); }   // a status light (blinks)
     sc.decalQuad(22, 7, L.rRode, MT.decal, R, P(0, rx ? 6 : 5, 9.31));
     sc.decalQuad(24, 2.8, L.rWgo, MT.decal, R, P(0, rx ? -1 : -14, 9.31));
@@ -914,7 +975,7 @@ function buildMic(L) {
       sc.rbox(30, 17, 0.5, 0.25, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -12.4, 9.3)); sc.decalQuad(27, 15, L.rxScr, MT.decal, R, P(0, -12.4, 9.58));
       sc.rbox(1.2, 5, 3, 0.6, M.void, R, P(-22.3, -2, 0));                                                     // the mic input
     } else {
-      sc.fur([0, 0, 0], [12.5, 9.5, 7.4], 3.0, 14, R, P(0, 22.5 + 1.6, 0.5));                                      // a furry wind screen sitting on top of the capsule
+      sc.fur([0, 0, 0], [10, 8.6, 5.9], 2.5, 14, R, P(0, 22.5 + 4.6, 0));                                      // a furry wind screen sitting on top of the capsule
     }
   };
   unit(-36, -10, 0.12, false, M.ledB); unit(36, -10, -0.12, false, M.ledB2); unit(0, 14, 0, true, M.ledB3);
