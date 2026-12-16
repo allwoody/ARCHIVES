@@ -1893,7 +1893,7 @@ COLLECTIONS.forEach(c => {
   const gear = c.gear || {};
   c.photos.forEach((p, idx) => {
     const keys = evKeys.slice();
-    toTagList(p.tags).forEach(t => {
+    [p.camera || gear.camera, p.lens || gear.lens].concat(toTagList(p.tags)).filter(t => t && t !== '...').forEach(t => {   // the camera and lens become tags too
       const k = note(t);
       if (!keys.includes(k)) keys.push(k);
       if (!eventKeys.includes(k)) eventKeys.push(k);
