@@ -18,9 +18,11 @@
      ],
 
    Album covers go in the images/etc/ folder (upload them next to your other images).
+   live: "2026-12-16T15:42:00-05:00"  optional: the entry stays hidden until that moment (Eastern time), then appears on its own.
    ============================================================ */
 window.ETC = {
   songs: [
+    { date: "Dec 16, 2026 \u00b7 3:42 PM", live: "2026-12-16T15:42:00-05:00", title: "You & The 6", artist: "Drake", album: "If You're Reading This It's Too Late", cover: "images/etc/iyrtitl.jpg" },
     { date: "Dec 15, 2026 \u00b7 11:51 PM", title: "Live Long", artist: "J. Cole", album: "4 Your Eyez Only (10th Anniversary Edition)", cover: "images/etc/4-your-eyez-only-10th.jpg", note: "One of the previously unreleased songs on the anniversary edition, out December 11, 2026." },
   ],
   quotes: [

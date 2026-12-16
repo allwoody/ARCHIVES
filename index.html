@@ -3517,9 +3517,13 @@ startWobble();
 
 /* ---------- Etcetera: thoughts, songs of the day, quotes, lyrics (content lives in etc.js) ---------- */
 let etcTab = null;
+/* when a scheduled entry's time comes while the page is open, it appears without a reload */
+setInterval(() => { const v = $('view-etc'); if (!v || !v.classList.contains('on')) return; const E = (typeof ETC !== 'undefined' && ETC) || {}, n = Date.now();
+  const due = ['songs', 'quotes', 'lyrics'].some(k => (E[k] || []).some(t => t && t.live && Date.parse(t.live) <= n && Date.parse(t.live) > n - 60000)); if (due) renderEtc(); }, 30000);
 function renderEtc() {
   const E = (typeof ETC !== 'undefined' && ETC) || {};
-  const list = k => Array.isArray(E[k]) ? E[k] : [];
+  const now = Date.now(), isLive = t => !(t && t.live && Date.parse(t.live) > now);   // a scheduled entry stays hidden until its go-live time
+  const list = k => Array.isArray(E[k]) ? E[k].filter(isLive) : [];
   const safe = u => /^https?:\/\//i.test(u || '') ? u : '';
   const when = t => t.date ? `<span class="etc-date">${esc(t.date)}</span>` : '';
   const dot = (...a) => a.filter(Boolean).map(esc).join(' &middot; ');
