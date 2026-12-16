@@ -1218,7 +1218,7 @@ const FACE = { top: I3, front: rotX(Math.PI / 2), back: rotX(-Math.PI / 2), righ
 /* ---------- Condition 1 Case #300 (closed on show, opens on hover): x long, y up, z deep; the lid swings on its back edge ---------- */
 function buildCase(L) {
   // Condition 1 #300, rebuilt from the photos: ext 554.7 x 351 x 228.6 mm (21.84" x 13.82" x 9"). x runs along the length, z is the depth (+z = front), y is up.
-  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 150, HL = 78.6, Rr = 95;
+  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 126, HL = 70, Rr = 95;
   const lidY = HB + HL, FL = rotX(Math.PI), TOPR = rotX(-Math.PI / 2), YZ = rotY(-Math.PI / 2), G = M.caseG, GL = M.caseL;
   const rrPath = (w, d, r, y) => { const o = []; [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sz, a0]) => { for (let k = 0; k <= 8; k++) { const a = (a0 + 90 * k / 8) * D2R; o.push([sx * (w / 2 - r) + r * Math.cos(a), y, sz * (d / 2 - r) + r * Math.sin(a)]); } }); return [o[o.length - 2], o[o.length - 1]].concat(o, [o[0], o[1]]); };
   const oct = (w, d, c, r) => roundPoly([[-w / 2 + c, -d / 2], [w / 2 - c, -d / 2], [w / 2, -d / 2 + c], [w / 2, d / 2 - c], [w / 2 - c, d / 2], [-w / 2 + c, d / 2], [-w / 2, d / 2 - c], [-w / 2, -d / 2 + c]], r, 4);
@@ -1254,8 +1254,8 @@ function buildCase(L) {
     const p = new Prof(); p.start(42, M.rubber); p.band(42, 38, M.rubber, { cnt: 26, fb: 8, ft: 8 }); p.at(32, 38, M.rubber, 3); p.at(20, 32, M.rubber, 2); p.at(0, 32, M.rubber); sc.lathe(p.p, { seg: 48 }, rotX(Math.PI / 2), [x, 44, z - 19]);
     sc.rbox(96, 92, 8, 4, G, I3, [x + 18, 48, z - sz * 25]); });
   // the other end: a pull handle stood upright
-  [52, 120].forEach(y => sc.extrude(roundPoly([[0, -20], [30, -12], [30, 12], [0, 20]], [0, 4, 4, 0], 3), 16, 3.4, GL, TOPR, [W / 2 - 3, y, 0]));
-  { const g = new Prof(); g.p.push({ r: 0, y: 0, m: GL }, { r: 10, y: 0, m: GL }, { r: 12.5, y: 12, f: 3, m: M.rubG }, { r: 12.5, y: 56, f: 3, m: M.rubG }, { r: 10, y: 68, m: GL }, { r: 0, y: 68, m: GL }); sc.lathe(g.p, { seg: 26 }, I3, [W / 2 + 24, 52, 0]); }
+  [44, 104].forEach(y => sc.extrude(roundPoly([[0, -20], [30, -12], [30, 12], [0, 20]], [0, 4, 4, 0], 3), 16, 3.4, GL, TOPR, [W / 2 - 3, y, 0]));
+  { const g = new Prof(); g.p.push({ r: 0, y: 0, m: GL }, { r: 10, y: 0, m: GL }, { r: 12.5, y: 12, f: 3, m: M.rubG }, { r: 12.5, y: 56, f: 3, m: M.rubG }, { r: 10, y: 68, m: GL }, { r: 0, y: 68, m: GL }); sc.lathe(g.p, { seg: 26 }, I3, [W / 2 + 24, 40, 0]); }
   // the padded divider insert
   const dv = (w, d, x, z, h) => sc.rbox(w, h || 100, d, 3.5, M.felt2, I3, [x, 10 + (h || 100) / 2, z]);
   dv(510, 10, 0, -56); dv(510, 10, 0, 56);
