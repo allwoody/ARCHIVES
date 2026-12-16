@@ -1162,9 +1162,13 @@
   #view-equip.on { display: flex; flex-direction: column; }
   body:has(#view-equip.on) #dotLayer { animation-play-state: paused !important; }
   #eqHead .mag-desc { margin-top: 44px; }   /* clear of the tail of the p in the title */
-  .eq-grid { flex: 1; display: grid; gap: 4px 18px; min-height: 460px; height: calc(100vh - 250px); padding-right: 36px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); grid-template-rows: repeat(var(--rows, 1), minmax(0, 1fr)); }
+  .eq-grid { flex: 1; padding-right: 36px; padding-bottom: 24px; }
+  .eq-sec { margin-top: 30px; }
+  .eq-sec:first-child { margin-top: 16px; }
+  .eq-sec-h { margin: 0 0 6px; padding-bottom: 8px; border-bottom: 1px solid rgba(255, 255, 255, 0.28); font-size: 13px; font-weight: 700; letter-spacing: 0.22em; text-transform: uppercase; color: #f6f3ea; }
+  .eq-row { display: grid; gap: 4px 18px; grid-template-columns: repeat(var(--cols, 3), minmax(0, 1fr)); align-items: start; }
   .eq-item { display: flex; flex-direction: column; min-height: 0; min-width: 0; }
-  .eq-model { flex: 1 1 0; min-height: 0; position: relative; }
+  .eq-model { flex: none; height: clamp(300px, 46vh, 480px); position: relative; }
   .eq-model canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
   .eq-model canvas:active { cursor: grabbing; }
   .eq-model::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5), transparent 70%); filter: blur(5px); pointer-events: none; z-index: -1; }
@@ -1176,7 +1180,7 @@
   .eq-name { margin: 0; font-size: calc(var(--efs, 1) * 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .eq-kind { margin: 4px 0 0; font-size: calc(var(--efs, 1) * 11px); letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
   .eq-desc { margin: 8px auto 0; max-width: 40ch; font-size: calc(var(--efs, 1) * 13px); line-height: 1.55; letter-spacing: 0.02em; color: #fff; }
-  @media (max-width: 720px) { .eq-grid { height: auto; grid-template-columns: 1fr; grid-template-rows: none; padding-right: 20px; } .eq-model { flex: none; height: 300px; } }
+  @media (max-width: 720px) { .eq-grid { padding-right: 20px; } .eq-row { grid-template-columns: 1fr; } .eq-model { height: 300px; } }
 
   /* ---------- video tapes: a shelf of VHS tapes (same page layout as the Look Books) ---------- */
   #view-tapes { padding-right: 0; }
@@ -3551,9 +3555,8 @@ const equip = (function () {
   let hs = [], raf = 0, ro = null, io = null, built = '', last = 0;
   function layout(grid, n) {
     const narrow = window.innerWidth <= 720;
-    const cols = narrow ? 1 : n <= 4 ? n : Math.min(6, Math.ceil(n / 2)), rows = Math.ceil(n / cols);
-    grid.style.setProperty('--cols', cols); grid.style.setProperty('--rows', rows);
-    grid.style.setProperty('--efs', String(Math.max(0.7, Math.min(1, 1.45 / Math.sqrt(Math.max(1, n / 2))) * (cols > 3 ? 0.9 : 1))));
+    const cols = narrow ? 1 : Math.max(1, Math.min(4, n));                 // n = the biggest group
+    grid.style.setProperty('--cols', cols); grid.style.setProperty('--efs', cols > 3 ? '0.92' : '1');
   }
   function frame(t) {
     raf = 0;
@@ -3567,6 +3570,7 @@ const equip = (function () {
     });
     raf = requestAnimationFrame(frame);
   }
+  function maxRow() { let m = 1; document.querySelectorAll('#eqGrid .eq-row').forEach(r => { m = Math.max(m, r.children.length); }); return m; }
   function drawOnce() { hs.forEach(h => { if (h.r) { h.r.resize(); h.r.draw(h.a, h.e); } }); }
   function render() {
     const grid = $('eqGrid'), list = Array.isArray(window.EQUIPMENT) ? window.EQUIPMENT : [], key = JSON.stringify(list);
@@ -3574,13 +3578,15 @@ const equip = (function () {
     if (built !== key) {                                          // build the models once; coming back to the page just starts them turning again
       built = key; hs = []; grid.innerHTML = '';
       const jobs = [];
-      list.forEach((it, i) => {
-        const cell = document.createElement('div'); cell.className = 'eq-item';
+      const groups = []; list.forEach(it => { const g = it.group || 'Gear'; let G = groups.find(x => x.name === g); if (!G) groups.push(G = { name: g, items: [] }); G.items.push(it); });
+      groups.forEach(G => { const sec = document.createElement('section'); sec.className = 'eq-sec'; sec.innerHTML = `<h2 class="eq-sec-h">${esc(G.name)}</h2><div class="eq-row"></div>`; grid.appendChild(sec); G.row = sec.querySelector('.eq-row'); });
+      groups.forEach(G => G.items.forEach(it => {
+        const i = jobs.length, cell = document.createElement('div'); cell.className = 'eq-item';
         cell.innerHTML = `<div class="eq-model"></div><div class="eq-text"><h2 class="eq-name">${esc(it.name || '')}</h2><p class="eq-kind">${esc(it.kind || '')}</p><p class="eq-desc">${esc(it.desc || '')}</p></div>`;
-        grid.appendChild(cell);
+        G.row.appendChild(cell);
         const box = cell.querySelector('.eq-model'), cv = document.createElement('canvas'); box.appendChild(cv);
         jobs.push({ canvas: cv, item: it, box, i });
-      });
+      }));
       const ok = window.EQ3D && window.EQ3D.ok, made = ok ? window.EQ3D.mountAll(jobs) : [];
       jobs.forEach((j, i) => {
         const h = { r: made[i] || null, a: 0.6 + i * 0.9, v: 0.32, vis: true, down: false, box: j.box, cv: j.canvas, e: 0, t: 0 };
@@ -3604,10 +3610,10 @@ const equip = (function () {
         hs.push(h);
       });
       if (window.IntersectionObserver) { io = new IntersectionObserver(es => es.forEach(en => { const h = hs.find(q => q.box === en.target); if (h) h.vis = en.isIntersecting; }), { rootMargin: '80px' }); hs.forEach(h => io.observe(h.box)); }
-      if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(grid, hs.length); hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); }); ro.observe(grid); }
+      if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(grid, maxRow()); hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); }); ro.observe(grid); }
     }
     hs.forEach(h => { if (h.set) h.set(false); });                    // coming back to the page: everything starts together
-    layout(grid, hs.length);
+    layout(grid, maxRow());
     requestAnimationFrame(() => { hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); });
     if (!reduceMotion) raf = requestAnimationFrame(frame);
   }

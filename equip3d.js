@@ -470,7 +470,7 @@ function radialPin(sc, ang, rBase, y, len, r, mat) {
   const R = rotY(ang), pp = new Prof(); pp.start(r, mat); pp.band(r, len, mat, { ft: 0.5, fb: 0.1 });
   const v = mv(R, [rBase, 0, 0]); sc.lathe(pp.p, { seg: 20 }, mmul(R, rotZ(-Math.PI / 2)), [v[0], y, v[2]]);
 }
-function buildInternals(sc, spec, top, A) {
+function internals70200(sc, A) {
   const M = MT;
   // I0: the rear group and the board behind it
   sc.setPart(6);
@@ -501,6 +501,51 @@ function buildInternals(sc, spec, top, A) {
   // I4: the front element, in a silver retaining ring (the glass itself is added by the caller)
   sc.setPart(10);
   hollow(sc, 40.1, 36.5, 187.6, 190.8, M.brushed, M.anod, 0.3);
+}
+
+function screws(sc, n, r, y, a0) { for (let k = 0; k < n; k++) { const a = (a0 + k * 360 / n) * D2R, sp = new Prof(); sp.start(1.5, MT.metal); sp.band(1.5, 0.8, MT.metal, { ft: 0.3 }); sc.lathe(sp.p, { seg: 14 }, I3, [Math.sin(a) * r, y, Math.cos(a) * r]); } }
+function rearBoard(sc, r0, r1, y, n, rc) {                           // a green board ring with a few chips, and gold contacts at the mount
+  const M = MT; sc.lathe([{ r: r0, y, f: 0, m: M.pcb }, { r: r1, y, f: 0, m: M.pcb }, { r: r1, y: y + 1.2, f: 0.2, m: M.pcb }, { r: r0, y: y + 1.2, f: 0, m: M.pcb }, { r: r0, y, f: 0, m: M.pcb }], { seg: 96 });
+  for (let k = 0; k < n; k++) { const a = (40 + k * 360 / n) * D2R; sc.rbox(3.4 + (k % 3), 1.3, 2.4, 0.3, k % 2 ? M.plastic : M.brushed, rotY(a), [Math.sin(a) * (r0 + r1) / 2, y + 1.6, Math.cos(a) * (r0 + r1) / 2]); }
+  for (let k = 0; k < 8; k++) { const a = (-35 + k * 10) * D2R; sc.rbox(1.6, 1.0, 1.6, 0.25, M.gold, rotY(a), [Math.sin(a) * rc, 2.2, Math.cos(a) * rc]); }
+}
+function internals2470(sc, A) {
+  const M = MT;
+  sc.setPart(6);                                                     // rear group
+  hollow(sc, 23.6, 21.0, 5, 26, M.anod, M.felt); hollow(sc, 26.2, 23.6, 4.6, 6.6, M.brushed, M.felt);
+  glassEl(sc, 20, 11, 3.0); glassEl(sc, 18.8, 20, 2.2); rearBoard(sc, 22.5, 26, 8.2, 8, 20.6);
+  sc.setPart(7);                                                     // the aperture, the toothed cam ring and the zoom elements
+  hollow(sc, 31.2, 28.6, 30, 54, M.anod, M.felt);
+  { const gp = new Prof(); gp.start(33.8, M.gear); gp.band(33.8, 7, M.gear, { cnt: 100, fb: 0.3, ft: 0.3 }); sc.lathe([{ r: 31.2, y: 36, f: 0, m: M.gear }].concat(gp.p.slice(1).map(q => ({ r: q.r, y: q.y + 36, f: q.f, m: q.m, cnt: q.cnt }))).concat([{ r: 31.2, y: 43, f: 0, m: M.felt }, { r: 31.2, y: 36, f: 0, m: M.felt }]), { seg: 110 }); }
+  hollow(sc, 30, 25, 29, 31.2, M.brushed, M.felt, 0.3);
+  for (let k = 0; k < 9; k++) { const a = k * 40 * D2R; sc.rbox(14, 0.5, 6, 0.2, M.anod, mmul(rotY(a), rotY(0)), [Math.sin(a) * 19, 30.2 + (k % 2) * 0.55, Math.cos(a) * 19]); }
+  glassEl(sc, 25, 40, 3); glassEl(sc, 23.5, 50, -2);
+  sc.setPart(8);                                                     // the linear focus motors on their rails
+  hollow(sc, 33.2, 30.6, 57, 73, M.anod, M.felt); glassEl(sc, 27.8, 62, 4);
+  [[1, 1], [-1, -1]].forEach(([sx, sz]) => { const a = (sx > 0 ? 0 : 180) * D2R; sc.rbox(8, 14, 6, 1.2, M.copper, rotY(a), [Math.sin(a) * 29, 66, Math.cos(a) * 29]); sc.rbox(1.6, 18, 1.6, 0.6, M.metal, rotY(a), [Math.sin(a) * 29, 66, Math.cos(a) * 29 + (sx > 0 ? 5 : -5)]); });
+  sc.rbox(22, 1, 10, 0.4, M.pcb, rotY(90 * D2R), [-28, 68, 0]);
+  sc.setPart(9);                                                     // the focus group
+  hollow(sc, 35.6, 33.0, 76, 104, M.barrel, M.felt); hollow(sc, 35.9, 31.5, 100, 105, M.brushed, M.felt, 0.4); screws(sc, 6, 33.8, 105, 15);
+  glassEl(sc, 31.5, 84, 5); glassEl(sc, 30, 92, 3); glassEl(sc, 28.5, 99, 2);
+  sc.setPart(10); hollow(sc, 39.6, 36, 109.4, 112.6, M.brushed, M.anod, 0.3);
+}
+function internals1635(sc, A) {
+  const M = MT;
+  sc.setPart(6);                                                     // the EF mount end: rear elements and board
+  hollow(sc, 26, 23, 4, 24, M.anod, M.felt); hollow(sc, 30, 24, 3, 5.5, M.brushed, M.felt);
+  glassEl(sc, 22, 10, 3); glassEl(sc, 21, 18, -3); rearBoard(sc, 26, 33, 8, 9, 24.5);
+  sc.setPart(7);                                                     // the zoom group in its cam ring
+  hollow(sc, 33.2, 30.6, 19, 33, M.anod, M.felt);
+  { const gp = new Prof(); gp.start(35, M.gear); gp.band(35, 6, M.gear, { cnt: 100, fb: 0.3, ft: 0.3 }); sc.lathe([{ r: 33, y: 24 - 0, f: 0, m: M.gear }].concat(gp.p.slice(1).map(q => ({ r: q.r, y: q.y + 24, f: q.f, m: q.m, cnt: q.cnt }))).concat([{ r: 33, y: 30, f: 0, m: M.felt }, { r: 33, y: 24, f: 0, m: M.felt }]), { seg: 110 }); }
+  glassEl(sc, 27, 24, 4);
+  sc.setPart(8);                                                     // the ring-type ultrasonic motor: coil ring under a fine-toothed rotor
+  hollow(sc, 33.8, 31.6, 36, 58, M.anod, M.felt); hollow(sc, 35.4, 31.0, 36, 40, M.copper, M.felt, 0.3);
+  { const gp = new Prof(); gp.start(35.6, M.gear); gp.band(35.6, 6, M.gear, { cnt: 150, fb: 0.3, ft: 0.3 }); sc.lathe([{ r: 31.6, y: 42, f: 0, m: M.gear }].concat(gp.p.slice(1).map(q => ({ r: q.r, y: q.y + 42, f: q.f, m: q.m, cnt: q.cnt }))).concat([{ r: 31.6, y: 48, f: 0, m: M.felt }, { r: 31.6, y: 42, f: 0, m: M.felt }]), { seg: 130 }); }
+  glassEl(sc, 28, 50, 4); glassEl(sc, 26, 55, 2);
+  sc.setPart(9);                                                     // the focus group
+  hollow(sc, 36.8, 34.4, 61, 84, M.barrel, M.felt); hollow(sc, 37.4, 33, 80, 85, M.brushed, M.felt, 0.4); screws(sc, 6, 35.2, 85, 15);
+  glassEl(sc, 33, 68, 5); glassEl(sc, 31, 76, 3);
+  sc.setPart(10); hollow(sc, 40.2, 36, 94.0, 97.0, M.brushed, M.anod, 0.3);
 }
 
 /* ---------- the models ---------- */
@@ -534,7 +579,7 @@ function buildLens(S, spec, atlasRects) {
         : [{ r: rin, y: y0, f: 0, m: pts[0].m }].concat(pts, [{ r: rin, y: y1, f: 0, m: MT.felt }, { r: rin, y: y0, f: 0, m: MT.felt }]);
       sc.setPart(sh.k); sc.lathe(loop, { seg: 128 });
     });
-    buildInternals(sc, spec, top, A);
+    PS.build(sc, A);
   }
   // the front glass: a slightly domed disc with a coating, sitting down inside the barrel
   if (PS) sc.setPart(PS.glass);
@@ -701,8 +746,10 @@ function lensSpec(kind, L) {
   const M = MT;
   if (kind === 'gm2470') return {                                                       // profile measured from the reference photo (narrow at the mount, widest at the front)
     flange: 27.5, flangeH: 3.6, rimIn: 40.0, depth: 7, dome: 3.0, rimM: M.plastic,
+    parts: { of: { base: 0, cone: 0, irisnum: 0, iris: 1, scale: 1, zoom: 1, mid: 2, focusB: 3, focusA: 3, step: 3, front: 4 }, inner: [0, 34.6, 35.5, 36.3, 40.0], step: { lo: 22, hi: 26.5, y: 3.6 },
+      off: [-26, -13, 0, 13, 26, 0, -34, -16, 2, 18, 34], ghost: [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], glass: 10, build: internals2470 },
     bands: [
-      { id: 'base', r: 30.0, h: 11.6, m: M.barrel, fb: 0.6, ft: 0.3 }, { cone: 7.8, r: 35.4, m: M.barrel },
+      { id: 'base', r: 30.0, h: 11.6, m: M.barrel, fb: 0.6, ft: 0.3 }, { id: 'cone', cone: 7.8, r: 35.4, m: M.barrel },
       { id: 'irisnum', r: 35.8, h: 4.2, m: M.barrel, fb: 0.3, ft: 0.2 }, { id: 'iris', r: 36.2, h: 5, m: M.rubberF, cnt: 240, fb: 0.2, ft: 0.3 },
       { id: 'scale', r: 36.6, h: 11, m: M.barrel, fb: 0.3, ft: 0.3 }, { id: 'zoom', r: 38.4, h: 13.1, m: M.rubber, cnt: 92, fb: 0.6, ft: 0.4 },
       { id: 'mid', r: 38.4, h: 17.5, m: M.barrel, fb: 0.3, ft: 0.3 }, { g: 1.0, r: 37.2 },
@@ -712,13 +759,13 @@ function lensSpec(kind, L) {
       { on: 'scale', y0: 4, y1: 7.2, a0: -35, a1: 35, rect: 'z2470' }, { on: 'irisnum', y0: 0.7, y1: 3.5, a0: -35, a1: 35, rect: 'i2470' },
       { on: 'base', y0: 7.6, y1: 10.4, a0: -18, a1: 18, rect: 'lock2470' }, { on: 'base', y0: 1.2, y1: 4.0, a0: -50, a1: -16, rect: 'emt2470' }, { on: 'base', y0: 4.6, y1: 7.4, a0: 36, a1: 72, rect: 'fe2470' },
       { on: 'mid', y0: 4.75, y1: 12.75, a0: 20, a1: 31.6, rect: 'gBadge', mat: MT.decal }, { on: 'mid', y0: 1.75, y1: 15.75, a0: -35, a1: -17.1, rect: 'sw24', mat: MT.decal }],
-    extra: [(sc, mk) => { roundButton(sc, mk.mid, 0, mk.mid.y0 + 8.75, 7.8, MT.anod, MT.plastic); sc.rbox(5.6, 4.4, 1.4, 0.6, MT.anod, I3, [0, mk.base.y0 + 5.5, 30.0 + 0.2]); }]
+    extra: [(sc, mk) => { sc.setPart(mk.mid.part); roundButton(sc, mk.mid, 0, mk.mid.y0 + 8.75, 7.8, MT.anod, MT.plastic); sc.setPart(mk.base.part); sc.rbox(5.6, 4.4, 1.4, 0.6, MT.anod, I3, [0, mk.base.y0 + 5.5, 30.0 + 0.2]); }]
   };
   if (kind === 'gm70200') return {                                                      // the white version, from the reference photo (with its tripod foot)
     flange: 24, flangeH: 3.5, rimIn: 40.4, depth: 8, dome: 3.4, rimM: M.plastic,
     parts: {                                                                            // 0-4 outer shells, 5 hood, 6-10 the insides, 10 also holds the front glass
       of: { base: 0, collar: 1, sw: 1, iris: 2, scale: 2, gap: 2, zoom: 2, wfront: 3, focus: 3, front: 4 }, inner: [0, 36.2, 38.8, 39.0, 40.4], step: { lo: 20.5, hi: 27.0, y: 3.5 },
-      off: [-36, -18, 0, 18, 36, 84, -46, -22, 2, 26, 50], ghost: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], glass: 10 },
+      off: [-36, -18, 0, 18, 36, 84, -46, -22, 2, 26, 50], ghost: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], glass: 10, build: internals70200 },
     bands: [
       { id: 'base', r: 29.3, h: 19.5, m: M.whiteB, fb: 0.5, ft: 0.3 }, { id: 'cone', cone: 15.5, r: 39.2, m: M.whiteB, f: 0.6 },
       { id: 'collar', r: 39.2, h: 9.5, m: M.whiteB, fb: 0.3, ft: 0.3 }, { id: 'sw', r: 40.4, h: 22.8, m: M.whiteB, fb: 0.4, ft: 0.3 },
@@ -748,6 +795,8 @@ function lensSpec(kind, L) {
   };
   return {                                                                              // canon1635, from the reference photo
     flange: 31, flangeH: 2.6, rimIn: 40.6, depth: 14, dome: 9,
+    parts: { of: { rear: 0, zoom: 1, mid: 2, focus: 3, tband: 4, red: 4, front: 4 }, inner: [0, 36.5, 37.5, 38.5, 40.6], step: { lo: 25, hi: 36, y: 2.6 },
+      off: [-26, -13, 0, 13, 26, 0, -34, -16, 2, 18, 34], ghost: [1, 1, 1, 1, 1, 0, 0, 0, 0, 0, 0], glass: 10, build: internals1635 },
     bands: [{ id: 'rear', r: 40.6, h: 14, m: M.barrel, fb: 0.9, ft: 0.4 }, { g: 0.8, r: 39.0 }, { id: 'zoom', r: 41.4, h: 16.5, m: M.rubber, cnt: 88 }, { g: 0.8, r: 39.4 },
       { id: 'mid', r: 41.8, h: 24, m: M.barrel }, { g: 0.8, r: 40 }, { id: 'focus', r: 42.8, h: 26, m: M.rubberF, cnt: 100 },
       { id: 'tband', r: 43.2, h: 7, m: M.barrel }, { id: 'red', r: 44.2, h: 3, m: M.red, fb: 0.3, ft: 0.3 }, { id: 'front', r: 44.3, h: 16, m: M.barrel, ft: 0.6 }],
@@ -755,7 +804,7 @@ function lensSpec(kind, L) {
       { on: 'tband', y0: 1.8, y1: 5.2, a0: -85, a1: 85, rect: 'c2' }, { on: 'mid', y0: 11, y1: 16, a0: 40, a1: 70, rect: 'c1635' },
       { on: 'mid', y0: 6, y1: 18, a0: -22, a1: 22, rect: 'cWin', mat: MT.decal }, { on: 'mid', y0: 2, y1: 11.5, a0: 26, a1: 36, rect: 'cAFMF', mat: MT.decal },
       { on: 'rear', y0: 5.2, y1: 8.6, a0: -28, a1: 28, rect: 'cScale' }, { on: 'rear', y0: 2.6, y1: 10.4, a0: -0.6, a1: 0.6, rect: 'white', mat: MT.decal }],
-    extra: [(sc, mk) => roundButton(sc, mk.rear, 28, mk.rear.y0 + 6, 1.7, MT.red, MT.red)]
+    extra: [(sc, mk) => { sc.setPart(mk.rear.part); roundButton(sc, mk.rear, 28, mk.rear.y0 + 6, 1.7, MT.red, MT.red); }]
   };
 }
 
