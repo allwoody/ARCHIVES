@@ -21,9 +21,12 @@
    ============================================================ */
 window.ETC = {
   songs: [
+    { date: "Dec 15, 2026 \u00b7 11:51 PM", title: "Live Long", artist: "J. Cole", album: "4 Your Eyez Only (10th Anniversary Edition)", cover: "images/etc/4-your-eyez-only-10th.jpg", note: "One of the previously unreleased songs on the anniversary edition, out December 11, 2026." },
   ],
   quotes: [
+    { date: "Dec 15, 2026 \u00b7 11:51 PM", text: "Show me your thorns and I'll show you hands ready to bleed.", by: "Unknown" },
   ],
   lyrics: [
+    { date: "Dec 15, 2026 \u00b7 11:51 PM", text: "Bullet to your rose, then I watch your petals fold", song: "God Is Fair, Sexy Nasty (feat. Kendrick Lamar)", artist: "Mac Miller", album: "The Divine Feminine", year: "2016", cover: "images/etc/the-divine-feminine.jpg", time: "", length: "8:42" },
   ]
 };
