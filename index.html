@@ -1589,7 +1589,7 @@
 
   <!-- video tapes -->
   <section class="view" id="view-tapes">
-    <div class="mag-head" id="tpHead"><h1>Video Tapes</h1><p class="mag-desc">Collections of my video projects, each kept on its own tape.</p></div>
+    <div class="mag-head" id="tpHead"><h1>Showreels</h1><p class="mag-desc">Collections of my video projects, each kept on its own tape.</p></div>
     <div class="tp-wrap" id="tpWrap">
       <div class="tp-row" id="tpRow"></div>
       <button type="button" class="mag-arrow tp-nav tp-prev" id="tpPrev" aria-label="Previous tape" hidden>&#8592;</button>
@@ -1931,7 +1931,7 @@ function buildNav() {
   const explore = (latest ? link('#' + esc(latest.id), 'latest', 'Latest', latest.title) : '') +
     link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index'); 
   const projects = link('#favorites', 'favorites', 'Look Books', '', 'gold') + BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
-  const videos = link('#tapes', 'tapes', 'Video Tapes', '', 'gold'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
+  const videos = link('#tapes', 'tapes', 'Showreels', '', 'gold') + link('#shorts', 'shorts', 'Shorts', '', 'gold') + link('#films', 'films', 'Films', '', 'gold'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
   const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#equipment', 'equipment', 'Equipment', 'My cameras and lenses') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
@@ -3585,7 +3585,13 @@ function drawWave(cv) {
 /* ---------- Video Tapes: a shelf of 3D VHS tapes (scroll sideways when there are several) ----------
    Add real tapes to TAPES as { id: 'my-film', title: 'My Film', date: 'June 2026' } (give it an id that has its own page and it opens that page).
    A tape marked locked:true is greyed out with a lock, like an unexplored region on the map. */
-const TAPES = (typeof VIDEOS !== 'undefined' && Array.isArray(VIDEOS) && VIDEOS.length) ? VIDEOS.filter(Boolean) : [{ locked: true, title: 'Coming soon' }];   // your tapes live in events.js (VIDEOS)
+/* three shelves share the VHS look: Showreels, Shorts and Films (the lists live in events.js: VIDEOS, SHORTS, FILMS) */
+const SHELVES = {
+  tapes:  { title: 'Showreels', desc: 'My reels, each kept on its own tape.', list: typeof VIDEOS !== 'undefined' ? VIDEOS : [] },
+  shorts: { title: 'Shorts', desc: 'Short films and little pieces, made here and there.', list: typeof SHORTS !== 'undefined' ? SHORTS : [] },
+  films:  { title: 'Films', desc: 'The bigger projects: full productions and films.', list: typeof FILMS !== 'undefined' ? FILMS : [] }
+};
+let TAPES = [], tapeShelf = '';
 /* the YouTube video id from any kind of YouTube link (watch?v=, youtu.be/, shorts/, embed/, live/) */
 function ytId(u) { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(String(u || '').trim()) ? String(u).trim() : ''); }
 /* the player: the video plays right here on the page in a pop-up screen (it streams from YouTube, but nobody leaves the site) */
@@ -3682,15 +3688,21 @@ function tapeSvg(layer, n, t) {
     `</svg>`;
 }
 
-function renderTapes() {
-  const row = $('tpRow'); if (row.dataset.built) { tapeSync(); return; }
-  row.dataset.built = '1';
+function renderTapes(shelf) {
+  shelf = SHELVES[shelf] ? shelf : 'tapes';
+  const row = $('tpRow'), sh = SHELVES[shelf];
+  { const h = $('tpHead').querySelector('h1'); if (h.dataset.t !== sh.title) { h.dataset.t = sh.title; h.textContent = sh.title; } } $('tpHead').querySelector('.mag-desc').textContent = sh.desc;
+  if (tapeShelf === shelf) { tapeSync(); return; }
+  tapeShelf = shelf; row.scrollLeft = 0;
+  TAPES = (Array.isArray(sh.list) && sh.list.filter(Boolean).length) ? sh.list.filter(Boolean) : [{ locked: true, title: 'Coming soon' }];
   row.innerHTML = TAPES.map((t, i) =>
     `<div class="tp-slot${t.locked ? ' locked' : ''}" data-i="${i}" tabindex="0" role="button" aria-label="${esc(t.locked ? 'Video tape, coming soon' : t.title)}">` +
       `<span class="tp-shadow"></span>` +
       `<div class="tp"><i class="f-back"></i><i class="f-left"></i><i class="f-right"></i><i class="f-top"></i><i class="f-bot"></i>` +
         `<i class="f-in">${tapeSvg('in', i, t)}</i><i class="f-pk">${tapeSvg('pk', i, t)}</i><i class="f-front">${tapeSvg('front', i, t)}</i><i class="f-glass">${tapeSvg('glass', i, t)}</i>${t.locked ? `<i class="f-lock">${LOCK_SVG.replace('width="14" height="14"', 'width="24" height="24"')}</i>` : ''}</div>` +
     `</div>`).join('');
+  if (row.dataset.built) { tapeSync(); return; }
+  row.dataset.built = '1';
   row.addEventListener('scroll', () => tapeSync(), { passive: true });
   row.addEventListener('wheel', e => { if (row.scrollWidth <= row.clientWidth + 2 || Math.abs(e.deltaY) < Math.abs(e.deltaX)) return; e.preventDefault(); row.scrollLeft += e.deltaY; }, { passive: false });
   row.addEventListener('click', e => { const s = e.target.closest('.tp-slot'); if (s) tapeOpen(TAPES[+s.dataset.i]); });
@@ -3813,7 +3825,7 @@ function route() {
   if (target === 'landing') { showView('landing'); startLanding(); }
   else if (target === 'about') showView('about');
   else if (target === 'favorites') { showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1'); }
-  else if (target === 'tapes') { showView('tapes'); renderTapes(); animTitle('#tpHead h1'); }
+  else if (target === 'tapes' || target === 'shorts' || target === 'films') { showView('tapes'); renderTapes(target); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
   else if (target === 'etc') { etcTab = qi < 0 ? null : raw.slice(qi + 1); renderEtc(); showView('etc'); }
   else if (target === 'equipment') { showView('equip'); renderEquip(); animTitle('#eqHead h1'); }

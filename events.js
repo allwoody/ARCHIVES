@@ -805,7 +805,9 @@ const COLLECTIONS = [
 
 
 /* ============================================================
-   VIDEOS : the tapes on the Video Tapes shelf (Videography)
+   VIDEOS, SHORTS, FILMS : the three tape shelves under Videography
+     VIDEOS = Showreels,  SHORTS = Shorts (short films, little pieces),  FILMS = Films (bigger projects)
+   Every tape on every shelf takes the same fields:
    Each one becomes a VHS tape with its title hand-written on the label. Clicking it plays the video
    right on the site, in a pop-up player (the video itself is hosted on YouTube; it can be unlisted).
      title        written on the tape label
@@ -816,4 +818,10 @@ const COLLECTIONS = [
    ============================================================ */
 const VIDEOS = [
   // { title: "My First Film", date: "Jan 2027", youtube: "https://youtu.be/XXXXXXXXXXX", description: "A short about..." },
+];
+const SHORTS = [
+  // { title: "...", date: "...", youtube: "https://youtu.be/XXXXXXXXXXX", description: "..." },
+];
+const FILMS = [
+  // { title: "...", date: "...", youtube: "https://youtu.be/XXXXXXXXXXX", description: "..." },
 ];
