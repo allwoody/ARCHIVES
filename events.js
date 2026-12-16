@@ -28,6 +28,7 @@ const SITE = {
     { quote: "Find what you love, and let it destroy you." }   // set apart, in italics
   ],
 
+  signature: "images/about/signature.png",   // shown at the end of the About text
   aboutPhotos: [                  // photos under the About text, left to right (files in images/about)
     { src: "images/about/sideline.jpg", alt: "Aidan on the sideline at the Army-Navy game with a camera on a gimbal" },
     { src: "images/about/film.jpg", alt: "Aidan in a red and brown striped shirt and sunglasses, shot on film" },
