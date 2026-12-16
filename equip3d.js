@@ -1437,7 +1437,7 @@ function buildLaptop(L) {
   port(W / 2 + 0.2, -40, 15, 4.2); port(W / 2 + 0.2, -10, 24, 1.6); port(W / 2 + 0.2, 34, 9, 3.2);
   // inside: keyboard, speaker grilles and trackpad (seen when the lid is up)
   sc.decalQuad(272, 116, L.mbKeys, MT.decal, TOPR, [0, HB + 0.05, -24]);
-  sc.rbox(118, 0.3, 74, 1.5, { c: [0.07, 0.07, 0.078], m: 0.4, r: 0.3, fx: 7 }, I3, [0, HB + 0.05, 62]);
+  sc.rbox(118, 0.3, 58, 1.5, { c: [0.07, 0.07, 0.078], m: 0.4, r: 0.3, fx: 7 }, I3, [0, HB + 0.05, 71]);
   // the lid: aluminium, then the clear shell with the stickers on it
   sc.setPart(1);
   sc.rbox(W, 5.4, D, 2.6, AL, I3, [0, HB + 2.8, 0]);
