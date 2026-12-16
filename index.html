@@ -1373,6 +1373,19 @@
   .about-photos figure:nth-child(3) { right: 0; top: 0; --r: 5deg; z-index: 1; }
   .about-photos figure:nth-child(3) img { object-position: 50% 30%; }
   @media (max-width: 900px) { #aboutBody { flex-direction: column; } .about-photos { max-width: 460px; width: 100%; align-self: center; } }
+  /* the video player that opens when a tape is clicked */
+  .tp-player { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(10, 10, 11, 0.86); backdrop-filter: blur(6px); }
+  .tp-player.on { display: flex; animation: mvFadeIn 0.25s ease both; }
+  @keyframes mvFadeIn { from { opacity: 0; } to { opacity: 1; } }
+  .tpp-box { position: relative; width: min(1100px, 100%); }
+  .tpp-screen { position: relative; width: 100%; aspect-ratio: 16 / 9; background: #000; border-radius: 8px; overflow: hidden; box-shadow: 0 24px 60px rgba(0,0,0,0.6); }
+  .tpp-screen iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+  .tpp-x { position: absolute; top: -44px; right: 0; width: 36px; height: 36px; border-radius: 50%; border: 1px solid var(--line); background: rgba(0,0,0,0.4); color: var(--ink); font-size: 22px; line-height: 1; cursor: pointer; }
+  .tpp-x:hover { border-color: var(--ink); }
+  .tpp-info { margin-top: 14px; color: var(--ink); }
+  .tpp-info b { font-size: 15px; letter-spacing: 0.08em; text-transform: uppercase; }
+  .tpp-info span { margin-left: 12px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .tpp-info p { margin: 8px 0 0; font-size: 14px; color: var(--muted); max-width: 760px; }
 </style>
 </head>
 <body>
@@ -3568,7 +3581,22 @@ function drawWave(cv) {
 /* ---------- Video Tapes: a shelf of 3D VHS tapes (scroll sideways when there are several) ----------
    Add real tapes to TAPES as { id: 'my-film', title: 'My Film', date: 'June 2026' } (give it an id that has its own page and it opens that page).
    A tape marked locked:true is greyed out with a lock, like an unexplored region on the map. */
-const TAPES = [{ locked: true, title: 'Coming soon' }];
+const TAPES = (typeof VIDEOS !== 'undefined' && Array.isArray(VIDEOS) && VIDEOS.length) ? VIDEOS.filter(Boolean) : [{ locked: true, title: 'Coming soon' }];   // your tapes live in events.js (VIDEOS)
+/* the YouTube video id from any kind of YouTube link (watch?v=, youtu.be/, shorts/, embed/, live/) */
+function ytId(u) { const m = String(u || '').match(/(?:youtu\.be\/|[?&]v=|\/(?:embed|shorts|live)\/)([A-Za-z0-9_-]{11})/); return m ? m[1] : (/^[A-Za-z0-9_-]{11}$/.test(String(u || '').trim()) ? String(u).trim() : ''); }
+/* the player: the video plays right here on the page in a pop-up screen (it streams from YouTube, but nobody leaves the site) */
+function tapePlay(t) {
+  const id = ytId(t.youtube); if (!id) return;
+  let m = $('tpPlayer');
+  if (!m) { m = document.createElement('div'); m.id = 'tpPlayer'; m.className = 'tp-player'; m.setAttribute('role', 'dialog'); m.setAttribute('aria-modal', 'true'); document.body.appendChild(m);
+    m.addEventListener('click', e => { if (e.target === m || e.target.closest('.tpp-x')) tapeClose(); });
+    document.addEventListener('keydown', e => { if (e.key === 'Escape' && m.classList.contains('on')) tapeClose(); }); }
+  m.innerHTML = `<div class="tpp-box"><button type="button" class="tpp-x" aria-label="Close">&times;</button>` +
+    `<div class="tpp-screen"><iframe src="https://www.youtube-nocookie.com/embed/${id}?autoplay=1&rel=0&modestbranding=1&playsinline=1" title="${esc(t.title || 'Video')}" allow="autoplay; encrypted-media; picture-in-picture; fullscreen" allowfullscreen></iframe></div>` +
+    `<div class="tpp-info"><b>${esc(t.title || '')}</b>${t.date ? `<span>${esc(t.date)}</span>` : ''}${t.description ? `<p>${esc(t.description)}</p>` : ''}</div></div>`;
+  m.classList.add('on'); document.body.style.overflow = 'hidden';
+}
+function tapeClose() { const m = $('tpPlayer'); if (!m) return; m.classList.remove('on'); m.innerHTML = ''; document.body.style.overflow = ''; }
 /* the artwork for each layer of a tape: 'front' = the shell with its label (and a hole for the window), 'in' = the dark inside with hubs and the tape's path,
    'pk' = the two reels of wound tape (a little closer to the glass than the hubs), 'glass' = scratches and dust on the clear window */
 function tapeSvg(layer, n, t) {
@@ -3686,7 +3714,7 @@ let tapeLockTimer;
 function tapeHideLock() { clearTimeout(tapeLockTimer); const c = $('tpLockCard'); c.hidden = true; c.classList.remove('on'); }
 function tapeOpen(t) {
   if (!t) return;
-  if (!t.locked) { if (t.id) location.hash = '#' + t.id; return; }
+  if (!t.locked) { if (t.youtube) tapePlay(t); else if (t.id) location.hash = '#' + t.id; return; }
   tapeHideLock(); const c = $('tpLockCard');
   c.innerHTML = `<div class="lk">${LOCK_SVG.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="lt">Coming soon</div><div class="lm">My video projects will be kept on these tapes.</div>`;
   c.hidden = false; void c.offsetWidth; c.classList.add('on');

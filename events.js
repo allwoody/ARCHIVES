@@ -802,3 +802,18 @@ const COLLECTIONS = [
     ]
   }
 ];
+
+
+/* ============================================================
+   VIDEOS : the tapes on the Video Tapes shelf (Videography)
+   Each one becomes a VHS tape with its title hand-written on the label. Clicking it plays the video
+   right on the site, in a pop-up player (the video itself is hosted on YouTube; it can be unlisted).
+     title        written on the tape label
+     date         shown under the shelf and in the player
+     youtube      the YouTube link (any kind: youtube.com/watch?v=..., youtu.be/..., shorts/...)
+     description  optional: a line or two under the video
+   Leave the list empty to show the single locked "Coming soon" tape.
+   ============================================================ */
+const VIDEOS = [
+  // { title: "My First Film", date: "Jan 2027", youtube: "https://youtu.be/XXXXXXXXXXX", description: "A short about..." },
+];
