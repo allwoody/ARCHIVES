@@ -46,6 +46,18 @@ const MT = {
   panelB:   { c: [0.040, 0.041, 0.046],  m: 0,   r: 0.6,  fx: 7 },
   rubE:     { c: [0.048, 0.048, 0.054],  m: 0,   r: 0.72, fx: 0 },
   rodeGloss:{ c: [0.050, 0.052, 0.058],  m: 0,   r: 0.2,  fx: 10 },
+  caseG:    { c: [0.20, 0.21, 0.23],  m: 0,   r: 0.55, fx: 3 },
+  caseT:    { c: [0.030, 0.031, 0.035],  m: 0,   r: 0.5,  fx: 0 },
+  felt2:    { c: [0.20, 0.205, 0.22],    m: 0,   r: 0.97, fx: 0 },
+  fabricB:  { c: [0.022, 0.022, 0.026],  m: 0,   r: 0.92, fx: 0 },
+  meshG:    { c: [0.075, 0.077, 0.085],  m: 0,   r: 0.9,  fx: 0 },
+  patch:    { c: [0.06, 0.062, 0.07],    m: 0,   r: 0.5,  fx: 3 },
+  redA:     { c: [0.72, 0.04, 0.03],     m: 0.7, r: 0.28, fx: 7 },
+  rubG:     { c: [0.035, 0.035, 0.04],   m: 0,   r: 0.7,  fx: 1 },
+  carbon:   { c: [0.035, 0.036, 0.042],  m: 0.3, r: 0.34, fx: 7 },
+  strapM:   { c: [0.018, 0.018, 0.021],  m: 0,   r: 0.85, fx: 0 },
+  cageA:    { c: [0.17, 0.175, 0.19],  m: 0.7, r: 0.42, fx: 7 },
+  nutG:     { c: [0.42, 0.46, 0.52],     m: 1,   r: 0.38, fx: 7 },
   pcb:      { c: [0.03, 0.20, 0.10],    m: 0.2, r: 0.42, fx: 0 },
   copper:   { c: [0.72, 0.38, 0.20],    m: 1,   r: 0.3,  fx: 0 },
   gear:     { c: [0.62, 0.63, 0.67],    m: 0.9, r: 0.34, fx: 1 }
@@ -201,6 +213,18 @@ Scene.prototype.decalQuad = function (w, h, rect, mat, M, t) {                  
   mesh.i.push(base, base + 1, base + 2, base + 1, base + 3, base + 2);
   this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
 };
+Scene.prototype.tray = function (w, d, h, r, wall, floor, mat, matIn, M, t) {       // open at the top (y = h); walls, rim, floor, underside
+  const mesh = this.m, from = mesh.v.length / 16, S = 8;
+  const ring = (rw, rd, rr) => { const o = []; [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sz, a0]) => { for (let k = 0; k <= S; k++) { const a = (a0 + 90 * k / S) * D2R, c = Math.cos(a), sn = Math.sin(a); o.push({ x: sx * (rw / 2 - rr) + rr * c, z: sz * (rd / 2 - rr) + rr * sn, n: [c, 0, sn] }); } }); o.push(o[0]); return o; };
+  const OUT = ring(w, d, r), INN = ring(w - 2 * wall, d - 2 * wall, Math.max(0.5, r - wall));
+  const band = (A, y0, y1, flip, m) => { const b = mesh.v.length / 16; A.forEach((q, i) => { const n = flip ? [-q.n[0], 0, -q.n[2]] : q.n; mesh.vert([q.x, y0, q.z], n, m, i / 8, 0); mesh.vert([q.x, y1, q.z], n, m, i / 8, 1); });
+    for (let i = 0; i < A.length - 1; i++) { const a = b + i * 2; mesh.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } };
+  const flat = (A, B, y, up, m) => { const b = mesh.v.length / 16; A.forEach((q, i) => { mesh.vert([q.x, y, q.z], [0, up, 0], m, i / 8, 0); mesh.vert([B[i].x, y, B[i].z], [0, up, 0], m, i / 8, 1); });
+    for (let i = 0; i < A.length - 1; i++) { const a = b + i * 2; mesh.i.push(a, a + 1, a + 2, a + 1, a + 3, a + 2); } };
+  const fan = (A, y, up, m) => { const c = mesh.v.length / 16; mesh.vert([0, y, 0], [0, up, 0], m, 0.5, 0.5); A.forEach(q => mesh.vert([q.x, y, q.z], [0, up, 0], m, 0.5, 0.5)); for (let i = 0; i < A.length - 1; i++) mesh.i.push(c, c + 1 + i, c + 2 + i); };
+  band(OUT, 0, h, false, mat); band(INN, floor, h, true, matIn); flat(OUT, INN, h, 1, mat); fan(INN, floor, 1, matIn); fan(OUT, 0, -1, mat);
+  this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
+};
 Scene.prototype.dome = function (w, h, bulge, mat, M, t) {
   const mesh = this.m, from = mesh.v.length / 16, NU = 24, NV = 18;
   for (let j = 0; j <= NV; j++) for (let i = 0; i <= NU; i++) {
@@ -261,16 +285,19 @@ Atlas.prototype.text = function (w, h, str, o) {
 const VS = `#version 300 es
 in vec3 aPos; in vec3 aNrm; in vec3 aCol; in vec3 aMat; in vec2 aUV; in vec2 aFx;
 uniform float uAng, uTilt, uD, uF, uAsp, uCy, uRoll, uExp;
-uniform float uOff[12]; uniform float uGh[12];
+uniform float uOff[12]; uniform float uGh[12]; uniform vec3 uHg[12];
 out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vM; out vec2 vUV; out vec2 vFx; out vec3 vL; out float vGh;
 void main() {
   float part = floor(aFx.y / 16.0 + 0.01); int pi = int(part);
-  vec3 pos = aPos + vec3(0.0, uOff[pi] * uExp, 0.0);
+  vec3 pos = aPos + vec3(0.0, uOff[pi] * uExp, 0.0), nl = aNrm;
+  vec3 hg = uHg[pi];
+  if (abs(hg.x) > 0.0001) { float ha = hg.x * uExp, hc = cos(ha), hs = sin(ha); vec3 dd = pos - vec3(0.0, hg.y, hg.z);
+    pos = vec3(dd.x, dd.y * hc - dd.z * hs + hg.y, dd.y * hs + dd.z * hc + hg.z); nl = vec3(nl.x, nl.y * hc - nl.z * hs, nl.y * hs + nl.z * hc); }
   float ca = cos(uAng), sa = sin(uAng);
   float cr = cos(uRoll), sr = sin(uRoll);
   mat3 R = mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0) * mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
   vec3 w = R * (pos - vec3(0.0, uCy, 0.0));
-  vW = w; vN = R * aNrm; vC = aCol; vM = aMat; vUV = aUV; vFx = vec2(aFx.x, aFx.y - 16.0 * part); vL = aPos; vGh = uGh[pi];
+  vW = w; vN = R * nl; vC = aCol; vM = aMat; vUV = aUV; vFx = vec2(aFx.x, aFx.y - 16.0 * part); vL = aPos; vGh = uGh[pi];
   float ct = cos(uTilt), st = sin(uTilt);
   vec3 q = vec3(w.x, w.y * ct - w.z * st, w.y * st + w.z * ct - uD);
   float n = 20.0, f = 4000.0;
@@ -417,7 +444,7 @@ function Renderer(canvas, scene, atlasCanvas) {
   const pr = gl.createProgram(); gl.attachShader(pr, compile(gl, gl.VERTEX_SHADER, VS)); gl.attachShader(pr, compile(gl, gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
   this.pr = pr; gl.useProgram(pr);
-  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), roll: U('uRoll'), exp: U('uExp'), off: U('uOff[0]'), gh: U('uGh[0]'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
+  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), roll: U('uRoll'), exp: U('uExp'), off: U('uOff[0]'), gh: U('uGh[0]'), hg: U('uHg[0]'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
   const mk = (mesh) => {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
@@ -442,9 +469,10 @@ Renderer.prototype.resize = function () {
 };
 Renderer.prototype.setExplode = function (ex, pb) {          // ex: {off:[mm per part], ghost:[0/1 per part]}; pb: the bounds of each part
   const gl = this.gl, off = new Float32Array(12), gh = new Float32Array(12); ex.off.forEach((v, i) => { off[i] = v; }); ex.ghost.forEach((v, i) => { gh[i] = v; });
-  gl.useProgram(this.pr); gl.uniform1fv(this.u.off, off); gl.uniform1fv(this.u.gh, gh);
+  const hg = new Float32Array(36); (ex.hinge || []).forEach((v, i) => { hg[i * 3] = v[0]; hg[i * 3 + 1] = v[1]; hg[i * 3 + 2] = v[2]; });
+  gl.useProgram(this.pr); gl.uniform1fv(this.u.off, off); gl.uniform1fv(this.u.gh, gh); gl.uniform3fv(this.u.hg, hg);
   let lo = 1e9, hi = -1e9; pb.forEach((b, i) => { if (b) { lo = Math.min(lo, b.ymin + off[i]); hi = Math.max(hi, b.ymax + off[i]); } });
-  this.ex = { cy: (lo + hi) / 2, hy: (hi - lo) / 2 };
+  this.ex = ex.bounds || { cy: (lo + hi) / 2, hy: (hi - lo) / 2 };
 };
 Renderer.prototype.draw = function (ang, exp) {
   exp = exp || 0;
@@ -690,6 +718,21 @@ function makeAtlas() {
     c.strokeStyle = '#9b9ca2'; c.lineWidth = 3; [30, 112, 194, 276].forEach(x => c.strokeRect(x, 280, 56, 56));
     c.font = `500 19px ${FONT}`; c.fillText('IC:772C-LB1DR   CAN ICES-3 B/NMB-3 B   MCC ID: VPYLB1DR', 16, 366); c.fillText('Made in Thailand', 16, 396);
   });
+  DEFS.c1Label = () => at.add(520, 300, (c, W, H) => {                            // the Condition 1 case label
+    c.fillStyle = '#2a2b2e'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 22) : c.rect(2, 2, W - 4, H - 4); c.fill();
+    c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = '#f2f2f4'; c.font = `700 70px ${FONT}`; c.fillText('condition', 26, 100);
+    c.strokeStyle = '#e03a2e'; c.lineWidth = 11; c.beginPath(); c.arc(440, 76, 40, 0, TAU); c.stroke(); c.fillStyle = '#f2f2f4'; c.font = `800 58px ${FONT}`; c.textAlign = 'center'; c.fillText('1', 441, 96);
+    c.textAlign = 'left'; c.fillStyle = '#f2f2f4'; c.font = `800 34px ${FONT}`; c.fillText('CASE #300', 30, 168);
+    c.fillStyle = '#a7a8ad'; c.font = `600 19px ${FONT}`; c.fillText('INT: 19.66" x 11.18" x 7.5"', 30, 204); c.fillText('EXT: 21.84" x 13.82" x 9"', 30, 232);
+    c.strokeStyle = '#6a6b70'; c.lineWidth = 2; c.beginPath(); c.moveTo(318, 150); c.lineTo(318, 262); c.stroke();
+    for (let k = 0; k < 7; k++) { c.fillStyle = k % 2 ? '#f2f2f4' : '#d94a3f'; c.fillRect(334, 162 + k * 5.5, 58, 4); } c.fillStyle = '#2a4a8a'; c.fillRect(334, 162, 24, 20);
+    c.fillStyle = '#f2f2f4'; c.font = `600 17px ${FONT}`; c.fillText('built', 404, 176); c.fillText('in the', 404, 197); c.fillText('USA', 404, 218);
+  });
+  lab('srLogo', 'SmallRig', 18, 3.4, { color: '#f0f0f2', weight: 700, spacing: 0.2 });
+  lab('mShaft', 'Manfrotto', 38, 5, { color: '#c9ccd1', weight: 800, spacing: 0.4 });
+  lab('mStrap', 'Manfrotto', 64, 8.4, { color: '#a9adb3', weight: 800, spacing: 0.3 });
+  arc('mFluid', 'FLUID DRAG SYSTEM', 20, 5.2, 300, { color: '#2a0806', weight: 800, spacing: 1 });
+  DEFS.mLogo = () => at.add(160, 160, (c, W, H) => { c.fillStyle = '#d7231b'; c.beginPath(); c.arc(80, 80, 74, 0, TAU); c.fill(); c.fillStyle = '#fff'; c.font = `800 92px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('M', 80, 86); });
   lab('mbFoot', 'metabones', 24, 5.6, { color: '#f1f1f3', weight: 700, font: '"Trebuchet MS", Helvetica, Arial, sans-serif', spacing: 0.4 });
   arc('mbRing', 'EF-E mount T', 33.4, 3.2, 52, { color: '#dcdde0', weight: 600, spacing: 4 }); arc('mbBrand', 'metabones', 33.4, 2.8, 36, { color: '#cfd0d4', weight: 600, spacing: 3 });
   arc('c2', 'CANON ZOOM LENS EF 16-35mm 1:2.8 L II USM', 43.2, 3.4, 170, { color: '#e6e7ea', weight: 600, spacing: 3 });
@@ -900,10 +943,12 @@ function buildBody(L) {
   const lbl = (name, w, h, x, y, zz) => sc.decalQuad(w, h, L[name], MT.decal, R180, [x, y, zz === undefined ? Z - 2.4 : zz]);
   // the screen is folded out on its top hinge (as in the photos); the back panel with its printed label shows where it was
   sc.rbox(79.6, 56.6, 0.3, 0.1, M.panelB, I3, [17.9, -5.2, Z - 0.15]); sc.decalQuad(62, 35.1, L.rLabel, MT.decal, R180, [17.9, -5.2, Z - 0.34]);
-  { const H = [17.9, 22.3, Z], FR = rotX(82 * D2R), T = rel => { const v = mv(FR, rel); return [H[0] + v[0], H[1] + v[1], H[2] + v[2]]; };
+  { const H = [17.9, -33.6, Z - 9.6], FR = rotX(82 * D2R), T = rel => { const v = mv(FR, rel); return [H[0] + v[0], H[1] + v[1], H[2] + v[2]]; };
     sc.rbox(78.5, 55, 2.4, 1.15, M.plastic, FR, T([0, -27.5, -1.2])); sc.rbox(62, 46, 0.5, 0.24, M.screen, FR, T([0, -27.5, -2.65]));
     sc.decalQuad(12, 3.2, L.rSony, MT.decal, mmul(FR, R180), T([0, -52.7, -2.46]));
-    [-1, 1].forEach(k => { sc.tube([T([k * 33, 1.4, -1.6]), T([k * 38.6, 1.4, -1.6])], 2.0, M.brushed, 16, true); sc.rbox(5.2, 7, 3.2, 1.4, M.brushed, I3, [H[0] + k * 36, H[1] - 1.5, Z - 1.6]); });   // hinge barrels and their brackets on the top edge
+    sc.rbox(32, 3.2, 10.4, 1.4, M.bezel, I3, [17.9, -33.1, Z - 5.2]);                                              // the hinge panel: from the bottom of the screen window to the back of the screen's top edge
+    sc.tube([[17.9 - 17, -33.6, Z - 9.6], [17.9 + 17, -33.6, Z - 9.6]], 2.3, M.brushed, 16, true);                       // hinge barrel on the screen
+    sc.tube([[17.9 - 17, -33.2, Z - 0.6], [17.9 + 17, -33.2, Z - 0.6]], 1.7, M.brushed, 16, true);                      // hinge barrel at the window
   }
   lbl('rAlpha7', 11, 3.6, 51.4, 33.4, Z - 0.06);
   sc.rbox(50, 27, 11, 5, M.rubE, I3, [11.5, 44, Z - 4.9]); sc.rbox(28, 15, 0.6, 2, M.screen, I3, [11.5, 44.5, Z - 9.5]); sc.decalQuad(26, 13, L.vf, MT.decalG, R180, [11.5, 44.5, Z - 9.84]);   // eyecup and finder
@@ -964,21 +1009,152 @@ function buildMic(L) {
   const sc = new Scene(), M = MT, blk = M.rodeGloss;
   const unit = (x, z, ang, rx, led) => {
     const R = rotY(ang), F = mmul(R, rotX(Math.PI / 2)), P = (a, b, c) => { const v = mv(R, [a, b, c]); return [x + v[0], v[1], z + v[2]]; };
-    sc.rbox(44.5, 45, 18.5, 1.1, blk, R, P(0, 0, 0));
-    sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11)); sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));         // the clip on the back
-    { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 16, 22.2, 4)); }   // the round power button, on the top edge
-    { const lp = new Prof(); lp.start(1.5, led); lp.band(1.5, 0.4, led, { ft: 0.2 }); sc.lathe(lp.p, { seg: 16 }, rotX(0) && mmul(R, I3), P(-17, 22.3, 4)); }   // a status light (blinks)
-    sc.decalQuad(22, 7, L.rRode, MT.decal, R, P(0, rx ? 6 : 5, 9.31));
-    sc.decalQuad(24, 2.8, L.rWgo, MT.decal, R, P(0, rx ? -1 : -14, 9.31));
-    { const gp = new Prof(); gp.start(1.5, M.gold); gp.band(1.5, 0.4, M.gold, { ft: 0.2 }); sc.lathe(gp.p, { seg: 16 }, F, P(0, rx ? 0.5 : -5, 9.25)); }   // the gold dot
+    sc.rbox(44.5, 45, 13.9, 1.1, blk, R, P(0, 0, 0));
+    sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -8.7)); sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -10.9));         // the clip on the back
+    { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 16, 22.2, 0)); }   // the round power button, on the top edge
+    { const lp = new Prof(); lp.start(1.5, led); lp.band(1.5, 0.4, led, { ft: 0.2 }); sc.lathe(lp.p, { seg: 16 }, rotX(0) && mmul(R, I3), P(-17, 22.3, 3)); }   // a status light (blinks)
+    sc.decalQuad(22, 7, L.rRode, MT.decal, R, P(0, rx ? 6 : 5, 7.01));
+    sc.decalQuad(24, 2.8, L.rWgo, MT.decal, R, P(0, rx ? -1 : -14, 7.01));
+    { const gp = new Prof(); gp.start(1.5, M.gold); gp.band(1.5, 0.4, M.gold, { ft: 0.2 }); sc.lathe(gp.p, { seg: 16 }, F, P(0, rx ? 0.5 : -5, 6.95)); }   // the gold dot
     if (rx) {
-      sc.rbox(30, 17, 0.5, 0.25, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -12.4, 9.3)); sc.decalQuad(27, 15, L.rxScr, MT.decal, R, P(0, -12.4, 9.58));
+      sc.rbox(30, 17, 0.5, 0.25, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -12.4, 7.0)); sc.decalQuad(27, 15, L.rxScr, MT.decal, R, P(0, -12.4, 7.28));
       sc.rbox(1.2, 5, 3, 0.6, M.void, R, P(-22.3, -2, 0));                                                     // the mic input
     } else {
-      sc.fur([0, 0, 0], [10, 8.6, 5.9], 2.5, 14, R, P(0, 22.5 + 4.6, 0));                                      // a furry wind screen sitting on top of the capsule
+      sc.fur([0, 0, 0], [10, 8.6, 4.4], 2.2, 14, R, P(0, 22.5 + 4.6, 0));                                      // a furry wind screen sitting on top of the capsule
     }
   };
   unit(-36, -10, 0.12, false, M.ledB); unit(36, -10, -0.12, false, M.ledB2); unit(0, 14, 0, true, M.ledB3);
+  return sc;
+}
+
+/* ---------- shared bits for the new gear ---------- */
+const hole = (sc, rot, pos, r, ring) => { sc.lathe([{ r: 0, y: 0, m: MT.void }, { r, y: 0, m: MT.void }], { seg: 16 }, rot, pos); if (ring) sc.lathe([{ r, y: 0, m: MT.brushed }, { r: r + 0.9, y: 0, m: MT.brushed }], { seg: 16 }, rot, [pos[0], pos[1], pos[2]]); };
+const FACE = { top: I3, front: rotX(Math.PI / 2), back: rotX(-Math.PI / 2), right: rotZ(-Math.PI / 2), left: rotZ(Math.PI / 2) };
+
+/* ---------- Condition 1 Case #300 (closed on show, opens on hover): x long, y up, z deep; the lid swings on its back edge ---------- */
+function buildCase(L) {
+  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 140, HL = 88.6, Rr = 26;
+  const R180 = rotY(Math.PI);
+  sc.setPart(0);
+  sc.tray(W, D, HB, Rr, 10, 10, M.caseG, M.felt2, I3, [0, 0, 0]);
+  // the padded divider insert
+  const dv = (w, d, x, z, h) => sc.rbox(w, h || 100, d, 2.5, M.felt2, I3, [x, 10 + (h || 100) / 2, z]);
+  dv(520, 10, 0, -58); dv(520, 10, 0, 58);
+  [-190, -80, 30, 140, 230].forEach(x => dv(10, 108, x, -112, 92)); [-150, -20, 120].forEach(x => dv(10, 106, x, 0, 100)); [-200, -95, 15, 125, 235].forEach(x => dv(10, 108, x, 112, 92));
+  [-180, 0, 180].forEach(x => { sc.rbox(26, 5, 20, 1.6, M.caseT, I3, [x, 112, -58]); sc.rbox(26, 5, 20, 1.6, M.caseT, I3, [x, 112, 58]); });
+  // the carry handle on the front, and a second one on the end
+  const handle = (Mh, th) => { const P = (a, b, c) => { const v = mv(Mh, [a, b, c]); return [th[0] + v[0], th[1] + v[1], th[2] + v[2]]; };
+    [-1, 1].forEach(k => { sc.rbox(18, 88, 14, 4, M.caseT, Mh, P(k * 78, 92, 7)); sc.rbox(18, 16, 30, 4, M.caseT, Mh, P(k * 78, 56, 15)); });
+    sc.lathe([{ r: 0, y: -80, m: M.rubG }, { r: 12.5, y: -80, f: 0.4, m: M.rubG }, { r: 12.5, y: 80, f: 0.4, m: M.rubG }, { r: 0, y: 80, m: M.rubG }], { seg: 24 }, mmul(Mh, rotZ(Math.PI / 2)), P(0, 56, 28)); };
+  handle(I3, [0, 0, D / 2]); handle(rotY(-Math.PI / 2), [-W / 2, 0, 0]);
+  sc.rbox(14, 14, 7, 2.5, M.caseT, I3, [0, 118, D / 2 + 3.5]);                                  // the pressure button on the front
+  [-1, 1].forEach(k => { sc.rbox(34, 28, 12, 4, M.caseT, I3, [k * 228, 112, D / 2 + 5]); });      // latch catches
+  [[-262, 150], [-262, -150]].forEach(([x, z]) => {                                                // the two wheels at the end
+    const p = new Prof(); p.start(40, M.rubber); p.band(40, 34, M.rubber, { cnt: 36, fb: 4, ft: 4 }); p.at(26, 34, M.caseT, 2); p.at(0, 34, M.caseT); sc.lathe(p.p, { seg: 40 }, rotX(Math.PI / 2), [x, 46, z - 17]); sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 13, y: 0, m: M.brushed }], { seg: 20 }, rotX(Math.PI / 2), [x, 46, z + (z > 0 ? 17.4 : -17.4)]); });
+  // the lid
+  sc.setPart(1);
+  const lidY = HB + HL, FL = rotX(Math.PI);
+  sc.tray(W, D, HL, Rr, 10, 8, M.caseG, M.fabricB, FL, [0, lidY, 0]);
+  sc.rbox(490, 4, 282, 2, M.caseG, I3, [0, lidY + 1.2, 0]);                                       // the raised panel on the lid
+  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, mmul(rotY(Math.PI), rotX(-Math.PI / 2)), [165, lidY + 3.45, 92]);
+  [-1, 1].forEach(k => { sc.rbox(40, 56, 14, 4, M.caseT, I3, [k * 228, HB + 40, D / 2 + 5]); sc.rbox(22, 22, 5, 2.4, M.caseT, I3, [k * 228, HB + 46, D / 2 + 11]); });   // latches
+  // the organizer in the lid: a zipped panel, two long pouches and two small mesh pouches
+  const oy = lidY - 12.5;
+  sc.rbox(500, 4, 310, 2, M.fabricB, I3, [0, lidY - 10, 0]);
+  [-170, -40].forEach((x, i) => { sc.rbox(100, 26, 270, 9, M.meshG, I3, [x + 8, lidY - 22, 0]); sc.rbox(5, 3, 20, 1.4, M.redA, I3, [x - 22, lidY - 36, -135]); sc.rbox(60, 5, 50, 2, M.patch, I3, [x - 38, lidY - 25, 20]); });
+  [-78, 78].forEach(z => { sc.rbox(116, 24, 120, 9, M.meshG, I3, [160, lidY - 21, z]); sc.rbox(5, 3, 20, 1.4, M.redA, I3, [160, lidY - 34, z + (z > 0 ? 62 : -62)]); });
+  sc.explode = { off: [0, 0], ghost: [0, 0], hinge: [[0, 0, 0], [-1.9, HB, -D / 2]], bounds: { cy: 262, hy: 300 } };
+  return sc;
+}
+
+/* ---------- Manfrotto MVMXPRO500 monopod with its fluid head and foot (the long middle shaft is shortened so it fits) ---------- */
+function buildMono(L) {
+  const sc = new Scene(), M = MT, SH = 380, G = 230;
+  // the three-legged foot
+  [0, 1, 2].forEach(k => { const a = (k * 120 + 30) * D2R, c = Math.cos(a), s = Math.sin(a);
+    sc.tube([[c * 14, 52, s * 14], [c * 62, 30, s * 62], [c * 104, 9, s * 104]], 6, M.carbon, 10, true);
+    sc.lathe([{ r: 0, y: 0, m: M.rubber }, { r: 9, y: 0, f: 2, m: M.rubber }, { r: 9, y: 9, f: 1, m: M.rubber }, { r: 0, y: 9, m: M.rubber }], { seg: 16 }, I3, [c * 104, 0, s * 104]);
+    sc.rbox(16, 7, 40, 2.5, M.brushed, rotY(-a + Math.PI / 2), [c * 30, 40, s * 30]); });
+  { const p = new Prof(); p.start(21, M.anod); p.band(21, 26, M.anod, { ft: 1 }); p.band(26, 18, M.redA, { fb: 1, ft: 1.6, cnt: 40 }); p.band(21, 26, M.anod, { ft: 1 }); p.band(13, 8, M.anod); sc.lathe(p.p, { seg: 48 }, I3, [0, 30, 0]); }   // the foot hub with its red ring
+  // the shaft: thin lower sections, a cluster of flip locks, thicker upper section
+  sc.lathe([{ r: 0, y: 108, m: M.anod }, { r: 11.5, y: 108, m: M.anod }, { r: 11.5, y: 250, m: M.anod }, { r: 13.5, y: 250, f: 0.8, m: M.anod }, { r: 13.5, y: SH, m: M.anod }, { r: 0, y: SH, m: M.anod }], { seg: 40 }, I3, [0, 0, 0]);
+  [[135, 0.3], [172, 1.6], [209, 3.0], [246, 4.4]].forEach(([y, a], i) => { const R = rotY(a), P = (x, yy, z) => { const v = mv(R, [x, yy, z]); return [v[0], y + yy, v[2]]; };
+    sc.rbox(30, 18, 14, 4, M.caseT, R, P(0, 0, 18)); sc.rbox(8, 30, 6, 2, M.anod, R, P(0, 0, 27)); sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 2.4, y: 0, m: M.brushed }, { r: 2.4, y: 1, m: M.brushed }, { r: 0, y: 1, m: M.brushed }], { seg: 12 }, rotX(Math.PI / 2), P(0, 0, 30.2)); });
+  sc.decalQuad(38, 5, L.mShaft, MT.decal, rotZ(Math.PI / 2), [0, 320, 13.8]);
+  // the grip, with the red M, and the strap
+  { const p = new Prof(); p.start(15, M.leather); p.band(15, G, M.leather, { fb: 1.5, ft: 2 }); p.band(17.5, 14, M.anod, { ft: 1 }); sc.lathe(p.p, { seg: 40 }, I3, [0, SH, 0]); }
+  sc.decalQuad(14, 14, L.mLogo, MT.decal, I3, [0, SH + G / 2, 15.1]);
+  sc.rbox(17, G - 15, 2.2, 0.8, M.strapM, rotZ(0.03), [-6, SH + G / 2, 17.6]); sc.decalQuad(64, 8.4, L.mStrap, MT.decal, rotZ(Math.PI / 2), [-6, SH + G / 2, 18.8]);
+  sc.tube([[-6, SH + G - 8, 14], [-4, SH + G + 10, 10], [-2, SH + G + 14, 0]], 2, M.strapM, 6, true);
+  // the fluid head
+  const HY = SH + G + 14;
+  sc.lathe([{ r: 0, y: 0, m: M.anod }, { r: 22, y: 0, m: M.anod }, { r: 22, y: 14, f: 3, m: M.anod }, { r: 0, y: 14, m: M.anod }], { seg: 36 }, I3, [0, HY, 0]);
+  sc.rbox(78, 70, 84, 20, M.caseT, I3, [0, HY + 48, 0]);                                           // the drum
+  { const p = new Prof(); p.start(24, M.redA); p.band(24, 5, M.redA, { ft: 1 }); p.band(17, 3, M.rubber); p.at(0, p.y, M.rubber); sc.lathe(p.p, { seg: 48 }, FACE.front, [0, HY + 48, 42]); }   // the red drag ring
+  sc.decalDisc(17.5, 23.5, 0, -150, 150, 1, L.mFluid, MT.decal, mmul(FACE.front, I3), [0, HY + 48, 47.6]);
+  sc.rbox(120, 10, 70, 3, M.anod, I3, [0, HY + 88, 0]);                                              // the head platform
+  sc.rbox(112, 4, 60, 1.2, M.caseT, I3, [0, HY + 95, 0]); sc.rbox(7, 1.2, 40, 0.5, M.void, I3, [0, HY + 97.4, 0]);       // the slide plate and its slot
+  sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 5, y: 0, f: 0.6, m: M.brushed }, { r: 5, y: 7, f: 0.6, m: M.brushed }, { r: 0, y: 7, m: M.brushed }], { seg: 16 }, I3, [0, HY + 97, 23]);   // the 1/4" screw
+  [[-48, -26], [48, -26], [-48, 26], [48, 26]].forEach(([x, z]) => sc.lathe([{ r: 0, y: 0, m: M.metal }, { r: 3.6, y: 0, f: 0.5, m: M.metal }, { r: 3.6, y: 1.4, f: 0.5, m: M.metal }, { r: 0, y: 1.4, m: M.metal }], { seg: 14 }, I3, [x, HY + 98.5, z]));
+  sc.rbox(14, 10, 24, 2, M.brushed, I3, [-58, HY + 94, 14]);                                          // the plate stop
+  // the pan bar on the left: a sleeve, a lock knob, the bent arm and the foam grip
+  sc.lathe([{ r: 0, y: 0, m: M.caseT }, { r: 9, y: 0, f: 1.2, m: M.caseT }, { r: 9, y: 30, f: 1.2, m: M.caseT }, { r: 0, y: 30, m: M.caseT }], { seg: 24 }, FACE.left, [-34, HY + 56, 0]);
+  sc.rbox(30, 22, 10, 4, M.caseT, rotZ(-0.3), [-52, HY + 74, 16]);                                    // the locking wing knob
+  sc.tube([[-62, HY + 56, 0], [-110, HY + 64, 0], [-150, HY + 92, 0], [-182, HY + 110, 0]], 6, M.caseT, 12, true);
+  sc.tube([[-186, HY + 112, 0], [-300, HY + 176, 0]], 12.5, M.leather, 16, true);
+  return sc;
+}
+
+/* ---------- SmallRig cage for the Sony A7 III ---------- */
+function buildCage(L) {
+  const sc = new Scene(), M = MT, A = M.cageA;
+  sc.rbox(137, 4, 26, 1.6, A, I3, [1.5, -41.5, -20]); sc.rbox(44, 4, 36, 1.6, A, I3, [-45.5, -41.5, 16]); sc.rbox(46, 4, 36, 1.6, A, I3, [45, -41.5, 16]);      // the base plate, with its arch cut-out at the front
+  sc.rbox(6, 98, 58, 2.5, A, I3, [66.5, 6, 2]);                                                                                                         // the right side wall
+  for (let k = 0; k < 7; k++) hole(sc, FACE.front, [66.5, -30 + k * 12, 31.05], 2.6, true);
+  sc.rbox(0.8, 40, 8, 0.35, M.void, I3, [69.5, 20, -8]);                                                                                                // the port opening
+  for (let k = 0; k < 5; k++) hole(sc, FACE.right, [69.5, -26 + k * 14, 14], 2.6, true);
+  sc.rbox(104, 9, 24, 3.5, A, I3, [13, 47, 20]);                                                                                                        // the top bridge
+  for (let k = 0; k < 6; k++) { hole(sc, FACE.top, [-26 + k * 15, 51.55, 25], 2.5, true); if (k > 0 && k < 5) hole(sc, FACE.top, [-26 + k * 15, 51.55, 15], 2.2, true); }
+  hole(sc, FACE.top, [13, 51.55, 20], 3.2, true);
+  sc.rbox(26, 7, 12, 2.5, A, I3, [-52, 50, 20]); sc.rbox(16, 5, 22, 1.6, A, I3, [-58, 55.5, 14]); sc.rbox(10, 0.6, 14, 0.25, M.void, I3, [-58, 58.2, 14]);     // the arm and cold shoe on the left
+  sc.rbox(8, 22, 8, 2.5, A, I3, [-60, 36, 20]);
+  sc.decalQuad(19, 3.6, L.srLogo, MT.decal, I3, [46, -41.5, 34.08]);
+  return sc;
+}
+
+/* ---------- SmallRig side handle ---------- */
+function buildSide(L) {
+  const sc = new Scene(), M = MT, A = M.cageA;
+  sc.rbox(50, 13, 52, 6, A, I3, [0, 98.5, 0]);                                                         // the top plate
+  [[-9, 13], [9, 13], [0, 0], [0, -14]].forEach(([x, z]) => hole(sc, FACE.top, [x, 105.1, z], 3, true));
+  sc.rbox(18, 0.6, 9, 0.25, M.void, I3, [12, 105.2, -17]);
+  sc.rbox(38, 86, 38, 6, A, I3, [0, 52, 0]);                                                           // the frame and core
+  [-1, 1].forEach(k => sc.rbox(32, 74, 1.8, 0.85, M.leather, I3, [0, 52, k * 19.7]));                  // the leatherette on both faces
+  sc.rbox(1.4, 60, 9, 0.6, M.void, I3, [19.3, 52, 0]);                                                  // the slot for the arm
+  sc.rbox(34, 8, 11, 2, A, I3, [34, 52, 0]); sc.rbox(12, 36, 17, 3.5, A, I3, [50, 52, 0]);               // the arm and clamp block
+  [-9, 9].forEach(dy => sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 3.3, y: 0, f: 0.4, m: M.brushed }, { r: 3.3, y: 9, f: 0.4, m: M.brushed }, { r: 0, y: 9, m: M.brushed }], { seg: 14 }, FACE.right, [56, 52 + dy, 0]));
+  sc.lathe([{ r: 0, y: 0, m: M.nutG }, { r: 5.4, y: 0, f: 0.5, m: M.nutG }, { r: 5.4, y: 7, f: 0.9, m: M.nutG }, { r: 0, y: 7, m: M.nutG }], { seg: 24 }, I3, [50, 70, 0]); hole(sc, FACE.top, [50, 77.1, 0], 2.1);
+  sc.rbox(30, 6, 30, 3, A, I3, [0, 3, 0]);
+  sc.decalQuad(16, 3.4, L.srLogo, MT.decal, mmul(rotY(Math.PI / 2), rotZ(Math.PI / 2)), [19.75, 78, 0]);
+  return sc;
+}
+
+/* ---------- SmallRig ARRI locating top handle (Lite) ---------- */
+function buildTop(L) {
+  const sc = new Scene(), M = MT, A = M.cageA;
+  sc.rbox(122, 18, 22, 6, A, I3, [22, 56, 0]);                                                         // the handle bar
+  sc.rbox(100, 6, 18, 2.8, M.leather, I3, [32, 45.4, 0]);                                              // the silicone grip underneath
+  sc.rbox(28, 52, 24, 6, A, I3, [-46, 40, 0]);                                                          // the upright
+  sc.rbox(64, 7, 30, 3, A, I3, [-30, 7, 0]);                                                            // the cold-shoe foot
+  for (let k = 0; k < 6; k++) hole(sc, FACE.top, [2 + k * 12, 65.1, 0], 2.7, true);
+  hole(sc, FACE.top, [-32, 65.1, 0], 3.6, true); sc.rbox(16, 0.6, 14, 0.3, M.void, I3, [-44, 65.2, 0]); sc.rbox(14, 0.6, 14, 0.3, M.void, I3, [76, 65.2, 0]);
+  [0, 1].forEach(i => { [-1, 1].forEach(k => sc.rbox(36, 8, 1, 0.4, M.void, I3, [10 + i * 44, 56, k * 11.2])); });          // the lightening slots
+  hole(sc, FACE.right, [83.1, 56, 0], 2.7, true);
+  sc.lathe([{ r: 6, y: 0, m: M.brushed }, { r: 12, y: 0, m: M.brushed }, { r: 12, y: 1, m: M.brushed }], { seg: 32 }, FACE.left, [-60.1, 40, 0]); hole(sc, FACE.left, [-60.2, 40, 0], 3.6);   // the ARRI rosette
+  [0, 90, 180, 270].forEach(a => { const r = a * D2R; sc.rbox(1, 3, 3, 0.4, M.void, I3, [-60.2, 40 + 8.5 * Math.cos(r), 8.5 * Math.sin(r)]); });
+  sc.lathe([{ r: 0, y: 0, m: M.nutG }, { r: 9.5, y: 0, f: 0.6, m: M.nutG, cnt: 48 }, { r: 9.5, y: 8, f: 1.2, m: M.nutG, cnt: 48 }, { r: 0, y: 8, m: M.nutG }], { seg: 40 }, I3, [-14, 10.5, 4]); hole(sc, FACE.top, [-14, 18.6, 4], 4.6);
+  [-34, -8].forEach(x => sc.lathe([{ r: 0, y: 0, m: M.metal }, { r: 1.6, y: 0, m: M.metal }, { r: 1.6, y: 7, m: M.metal }, { r: 0, y: 7, m: M.metal }], { seg: 10 }, I3, [x, -3, 0]));
+  sc.decalQuad(20, 3.8, L.srLogo, MT.decal, I3, [-30, 7, 15.08]);
   return sc;
 }
 
@@ -988,13 +1164,18 @@ function build(item, L) {
   if (item.model === 'adapter') return buildAdapter(L);
   if (item.model === 'nd') return buildND(L);
   if (item.model === 'mic') return buildMic(L);
+  if (item.model === 'case') return buildCase(L);
+  if (item.model === 'mono') return buildMono(L);
+  if (item.model === 'cage') return buildCage(L);
+  if (item.model === 'side') return buildSide(L);
+  if (item.model === 'top') return buildTop(L);
   const spec = lensSpec(item.spec, L); spec.labels = (spec.labels || []).map(l => Object.assign({}, l)); 
   return buildLens(null, spec, L);
 }
 function mountAll(list) {                                       // list: [{canvas, item}]
   const made = list.map(e => { const L = makeAtlas(); return { sc: build(e.item, L), cv: L.rectOf.cv }; });   // every model gets a small atlas of its own
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
+    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else if (m === 'mono') { R.tilt = 10 * D2R; R.roll = -20 * D2R; } else if (m === 'case') { R.tilt = 26 * D2R; R.roll = -6 * D2R; } else if (m === 'cage' || m === 'side' || m === 'top') { R.tilt = 18 * D2R; R.roll = -8 * D2R; } else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
     return { draw: (a, e) => R.draw(a, e), resize: () => R.resize(), r: R, canExplode: !!(R && R.ex) };
   });
 }

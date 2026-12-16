@@ -3590,10 +3590,11 @@ const equip = (function () {
       const ok = window.EQ3D && window.EQ3D.ok, made = ok ? window.EQ3D.mountAll(jobs) : [];
       jobs.forEach((j, i) => {
         const h = { r: made[i] || null, a: 0.6 + i * 0.9, v: 0.32, vis: true, down: false, box: j.box, cv: j.canvas, e: 0, t: 0 };
-        if (h.r && h.r.canExplode && j.item.find) {                          // hover (or tap) to take the lens apart, with a link to the photos shot with it
-          const pop = document.createElement('a'); pop.className = 'eq-pop'; pop.tabIndex = -1; pop.textContent = 'View products with this lens';
-          pop.href = '#index?q=' + encodeURIComponent(j.item.find); j.box.appendChild(pop);
-          const set = on => { h.t = on ? 1 : 0; j.box.classList.toggle('eq-open', !!on); pop.tabIndex = on ? 0 : -1; if (reduceMotion) { h.e = h.t; h.r.draw(h.a, h.e); } };
+        if (h.r && h.r.canExplode && (j.item.find || j.item.explode)) {      // hover (or tap) to take a lens apart / open the case; lenses also get a link to the photos shot with them
+          let pop = null;
+          if (j.item.find) { pop = document.createElement('a'); pop.className = 'eq-pop'; pop.tabIndex = -1; pop.textContent = 'View products with this lens';
+            pop.href = '#index?q=' + encodeURIComponent(j.item.find); j.box.appendChild(pop); }
+          const set = on => { h.t = on ? 1 : 0; j.box.classList.toggle('eq-open', !!on); if (pop) pop.tabIndex = on ? 0 : -1; if (reduceMotion) { h.e = h.t; h.r.draw(h.a, h.e); } };
           h.set = set;
           j.box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') set(true); });
           j.box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(false); });

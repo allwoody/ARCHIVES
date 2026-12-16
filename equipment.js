@@ -5,7 +5,7 @@
 
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
-           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system
+           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "case" a hard case (explode: true makes it open on hover)
    group: "Cameras"                the heading the item is listed under (items with the same group sit in one row, in this order)
    explode: true + find: "words"   optional. Hovering the model takes it apart, with a pop-up "View products with this lens" that opens
                                    the Index filtered to photos whose lens contains those words. All three lenses have their insides built.
@@ -33,5 +33,20 @@ window.EQUIPMENT = [
     desc: "A variable ND filter that darkens the scene without shifting its color, so I can keep a wide aperture and a natural shutter speed for video in bright sunlight." },
   { name: "RØDE Wireless GO II", kind: "Dual wireless microphone system",
     group: "Audio", model: "mic",
-    desc: "Two tiny clip-on transmitters, each with a furry wind screen, and a receiver that sits on the camera. Clean, cable-free audio for interviews and event video." }
+    desc: "Two tiny clip-on transmitters, each with a furry wind screen, and a receiver that sits on the camera. Clean, cable-free audio for interviews and event video." },
+  { name: "SmallRig Camera Cage for Sony A7 III", kind: "Camera cage · A7 III / A7R III",
+    group: "Camera rig", model: "cage",
+    desc: "A black aluminum cage that wraps the body and adds a rail of 1/4\"-20 mounting holes along the top and side, plus a cold shoe, so handles, monitors, lights and mics all have a place to attach." },
+  { name: "SmallRig Side Handle", kind: "Cage handle · adjustable arm",
+    group: "Camera rig", model: "side",
+    desc: "A textured, leatherette-wrapped grip that bolts to the side of the cage on a sliding arm (36mm of adjustment), for steadier handheld shots. Its top plate has more threaded holes and a cold shoe." },
+  { name: "SmallRig ARRI Locating Top Handle (Lite)", kind: "Cage top handle",
+    group: "Camera rig", model: "top",
+    desc: "A light top handle with an ARRI locating hole, a row of 1/4\"-20 holes, a cold shoe mount, a built-in hex wrench for the locking nut and a non-slip silicone grip." },
+  { name: "Manfrotto MVMXPRO500 Monopod", kind: "Video monopod with fluid head",
+    group: "Support", model: "mono",
+    desc: "A four-section aluminum monopod with a fluid-drag video head, a pan bar, flip locks and a fold-out three-legged base. It keeps the camera steady for long events and pans smoothly. (The model shows the long middle shaft shortened.)" },
+  { name: "Condition 1 Case #300 (G Metal Grey)", kind: "Hard case · padded dividers + lid organizer",
+    group: "Cases", model: "case", explode: true,
+    desc: "A TSA-compliant, carry-on-sized wheeled hard case in G Metal Grey. Interior 19.66\" x 11.18\" x 7.5\", exterior 21.84\" x 13.82\" x 9\", with a padded divider insert and an organizer in the lid. Hover to open it." }
 ];
