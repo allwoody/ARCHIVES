@@ -1267,13 +1267,14 @@ function buildCase(L) {
   sc.tube(rrPath(W + 8, D + 8, Rr + 4, HB + 7), 9, G, 14, false);                                           // the lid's lip
   sc.tube(rrPath(W - 30, D - 30, Rr - 15, lidY - 13), 13, G, 14, false);                                       // the rounded shoulder
   sc.extrude(oct(W - 30, D - 30, 92, 34), 6, 2.4, G, TOPR, [0, lidY + 0.5, 0]);                             // the deck
-  sc.extrude(oct(W - 150, D - 140, 74, 22), 6, 2.6, G, TOPR, [0, lidY + 5, 0]);                              // the octagonal plateau
-  sc.extrude(oct(W - 128, D - 118, 80, 24), 1.4, 0.5, G, TOPR, [0, lidY + 3.9, 0]);                         // its ledge line
+  // the moulding on top: thin raised ribs drawn round the octagon, the deck edge and the corner diamonds (the big areas stay flat)
+  const ring = (outer, inner, h, y) => sc.extrude(outer, h, 0.9, G, TOPR, [0, y, 0], null, [inner]);
+  ring(oct(W - 136, D - 126, 78, 22), oct(W - 146, D - 136, 75, 18), 4, lidY + 5.4);
+  ring(oct(W - 48, D - 48, 88, 30), oct(W - 56, D - 56, 85, 26), 3.2, lidY + 5);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 62), z = sz * (D / 2 - 62);
-    sc.extrude(roundPoly([[0, -24], [24, 0], [0, 24], [-24, 0]], 4, 3), 4.6, 1.5, G, TOPR, [x, lidY + 3.8, z]);
-    sc.extrude(roundPoly([[0, -13], [13, 0], [0, 13], [-13, 0]], 2.5, 3), 2.4, 0.8, G, TOPR, [x, lidY + 6.8, z]); });
+    sc.extrude(roundPoly([[0, -24], [24, 0], [0, 24], [-24, 0]], 4, 3), 4, 0.9, G, TOPR, [x, lidY + 5.4, z], null, [roundPoly([[0, -18], [18, 0], [0, 18], [-18, 0]], 3, 3)]); });
   [-1, 1].forEach(sx => sc.lathe([{ r: 0, y: 0, m: GL }, { r: 9, y: 0, f: 1, m: GL }, { r: 9, y: 2.4, f: 1, m: GL }, { r: 0, y: 2.4, m: GL }], { seg: 24 }, I3, [sx * (W / 2 - 98), lidY + 3, -(D / 2 - 36)]));   // the two purge vents at the back
-  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [150, lidY + 8.15, 52]);
+  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [150, lidY + 3.62, 52]);
   [-1, 1].forEach(k => { sc.rbox(46, 24, 12, 4, G, I3, [k * (W / 2 - 122), HB + 30, D / 2 + 2]); sc.tube([[k * (W / 2 - 122) - 20, HB + 26, D / 2 + 11], [k * (W / 2 - 122) + 20, HB + 26, D / 2 + 11]], 3.2, M.brushed, 12, true); });   // the latch seats on the lid
   [-150, -90, 90, 150].forEach(x => sc.rbox(30, 20, 12, 5, G, I3, [x, HB + 9, -D / 2 - 6]));
   // the organizer in the lid
