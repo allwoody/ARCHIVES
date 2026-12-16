@@ -3566,7 +3566,7 @@ const equip = (function () {
       if (!h.r || !h.vis) return;
       if (h.e !== h.t) { h.e += (h.t - h.e) * Math.min(1, dt * 5.5); if (Math.abs(h.t - h.e) < 0.002) h.e = h.t; }      // coming apart / back together
       if (!h.down) { h.v += ((h.t ? 0.12 : 0.32) - h.v) * Math.min(1, dt * 1.5); h.a += h.v * dt; }
-      h.r.draw(h.a, h.e);
+      h.r.draw(h.a, h.e, h.v);
     });
     raf = requestAnimationFrame(frame);
   }

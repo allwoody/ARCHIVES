@@ -6,14 +6,14 @@
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
            "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "case" a hard case (explode: true makes it open on hover)
-   group: "Cameras"                the heading the item is listed under (items with the same group sit in one row, in this order)
+   group: "Camera bodies"                the heading the item is listed under (items with the same group sit in one row, in this order)
    explode: true + find: "words"   optional. Hovering the model takes it apart, with a pop-up "View products with this lens" that opens
                                    the Index filtered to photos whose lens contains those words. All three lenses have their insides built.
    (A new kind of item needs a new model built for it; ask and it gets added.)
    ============================================================ */
 window.EQUIPMENT = [
   { name: "Sony A7 III", kind: "Camera body · E-mount",
-    group: "Cameras", model: "body",
+    group: "Camera bodies", model: "body",
     desc: "Full-frame mirrorless body with a 24.2MP back-illuminated sensor, 693-point phase-detect autofocus, 5-axis in-body stabilization, 10 frames per second and 4K video. My main camera." },
   { name: "Sony FE 24-70mm F2.8 GM", kind: "Standard zoom lens · E-mount",
     group: "Lenses", model: "lens", spec: "gm2470", explode: true, find: "24-70mm GM",
