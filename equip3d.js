@@ -1442,7 +1442,7 @@ function buildLaptop(L) {
   sc.decalQuad(W, D, L.mbLid, MT.decal, TOPR, [0, HB + 6.74, 0]);
   sc.decalQuad(W - 8, D - 8, L.mbScreen, MT.decal, rotX(Math.PI / 2), [0, HB + 0.05, 0]);           // the display, facing down while the lid is shut
   sc.setPart(0);
-  sc.explode = { off: [0, 0], ghost: [0, 0], hinge: [[0, 0, 0, 0], [-1.92, HB, -D / 2 + 2, 0]] };
+  sc.explode = { off: [0, 0], ghost: [0, 0], hinge: [[0, 0, 0, 0], [-1.92, HB, -D / 2 + 2, 0]], bounds: { cy: 110, hy: 128 } };
   return sc;
 }
 

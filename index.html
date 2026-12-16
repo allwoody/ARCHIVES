@@ -1639,15 +1639,19 @@ document.documentElement.style.setProperty('--sway', (Number(CFG.logoSway) || 0)
 /* ---------- the animated logo on the landing page ----------
    The video was shot on a green screen. Each frame is drawn to a canvas and the green is taken out as it goes: where a pixel is part
    green, that much of it is made transparent (the logo itself is only black and white, so the green is easy to measure and no
-   green is left round the edges). It plays through once, then the last 3 seconds loop for as long as the page is open.
+   green is left round the edges). It plays through once, then the last second loops for as long as the page is open.
    The file is  images/allwood_animated.mp4  (or set  logoVideo: "..."  in SITE). If it is missing, the still logo is shown instead. */
 const logoVid = (function () {
+  /* The intro plays once from the main file; then a second, separate clip of just the last second (images/allwood_animated_loop.mp4) takes over
+     and loops on its own with the browser's built-in looping. Nothing is ever seeked, so phones and laptops that mishandle a jump back
+     inside a video (and fall back to the first frame) can't get stuck: every device does the same thing. */
   const cv = $('homeLogoVid'), box = $('homeLogo'), still = $('homeLogoImg'), LOOP = 1;
-  let v = null, ctx = null, oc = null, octx = null, W = 0, H = 0, ok = false, raf = 0, running = false, stopT = 0, last = -1, introDone = false, wrapping = false;
+  let v = null, lv = null, cur = null, lvOk = false, ctx = null, oc = null, octx = null, W = 0, H = 0, ok = false, raf = 0, running = false, stopT = 0, last = -1, lastEl = null;
   const still_ = () => reduceMotion;
   function draw() {
-    if (!ok || v.readyState < 2) return;
-    octx.drawImage(v, 0, 0, W, H);
+    const s = cur || v;
+    if (!ok || !s || s.readyState < 2) return;
+    octx.drawImage(s, 0, 0, W, H);
     const im = octx.getImageData(0, 0, W, H), d = im.data;
     for (let i = 0, n = d.length; i < n; i += 4) {
       const r = d[i], g = d[i + 1], b = d[i + 2];
@@ -1663,33 +1667,38 @@ const logoVid = (function () {
     ctx.drawImage(oc, 0, 0);
     ctx.filter = 'none';
   }
-  /* After the full play, only the last second repeats. The jump back happens a few frames BEFORE the end (a video that has really ended can restart from
-     the very beginning on some phones and laptops when it is told to play again), and a safety net catches any restart from the start. */
-  function loopBack() {
-    if (wrapping || !v.duration) return;
-    wrapping = true; introDone = true; cv.classList.add('done');
-    const done = () => { wrapping = false; if (running && v.paused) { const p = v.play(); if (p && p.catch) p.catch(() => {}); } };
-    v.addEventListener('seeked', done, { once: true });
-    setTimeout(() => { if (wrapping) done(); }, 700);                  // never stay stuck waiting for the seek
-    v.currentTime = Math.max(0, v.duration - LOOP);
+  const playEl = el => { const p = el.play(); if (p && p.catch) p.catch(() => {}); };
+  function toLoop() {                                                    // the intro is over: hand over to the looping clip
+    if (cur === lv) return;
+    cv.classList.add('done');
+    if (lvOk) { cur = lv; try { lv.currentTime = 0; } catch (e) {} playEl(lv); v.pause(); }
+    else { cur = v; v.loop = false; try { v.currentTime = Math.max(0, v.duration - LOOP); } catch (e) {} playEl(v); }   // no loop clip: fall back to jumping back
   }
   function check() {
-    if (!running || !v || !v.duration || wrapping) return;
-    if (v.ended || v.currentTime >= v.duration - 0.12) loopBack();
-    else if (introDone && v.currentTime < v.duration - LOOP - 0.35) loopBack();    // it restarted from the beginning: back to the last second
+    if (!running || !v || !v.duration) return;
+    if (cur === v && (v.ended || v.currentTime >= v.duration - 0.06)) toLoop();
+    else if (cur === lv && lv.paused) playEl(lv);                       // a browser paused it (power saving, tab switch): carry on
   }
   function tick() {
     raf = 0; if (!running) return;
-    if (v.currentTime !== last) { last = v.currentTime; draw(); }
+    const s = cur || v;
+    if (s !== lastEl || s.currentTime !== last) { lastEl = s; last = s.currentTime; draw(); }
     check();
     raf = requestAnimationFrame(tick);
   }
+  const mkVideo = (src, loop) => {
+    const el = document.createElement('video');
+    el.muted = true; el.defaultMuted = true; el.playsInline = true; el.loop = !!loop; el.preload = 'auto'; el.setAttribute('muted', ''); el.setAttribute('playsinline', ''); if (loop) el.setAttribute('loop', '');
+    el.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    document.body.appendChild(el); el.src = src; el.load(); return el;
+  };
   function init() {
     if (v) return;
     const src = site.logoVideo || 'images/allwood_animated.mp4';
-    v = document.createElement('video');
-    v.muted = true; v.defaultMuted = true; v.playsInline = true; v.preload = 'auto'; v.setAttribute('muted', ''); v.setAttribute('playsinline', '');
-    v.style.cssText = 'position:fixed;left:0;top:0;width:2px;height:2px;opacity:0.01;pointer-events:none;z-index:-1';
+    v = mkVideo(src, false); cur = v;
+    lv = mkVideo(site.logoLoopVideo || src.replace(/\.mp4$/i, '_loop.mp4'), true);
+    lv.addEventListener('loadeddata', () => { lvOk = true; });
+    lv.addEventListener('error', () => { lvOk = false; });
     v.addEventListener('loadeddata', () => {
       W = v.videoWidth; H = v.videoHeight; if (!W || !H) return;
       cv.width = W; cv.height = H; ctx = cv.getContext('2d'); oc = document.createElement('canvas'); oc.width = W; oc.height = H; octx = oc.getContext('2d', { willReadFrequently: true });
@@ -1701,18 +1710,16 @@ const logoVid = (function () {
     });
     v.addEventListener('timeupdate', check); v.addEventListener('ended', check);        // backups for when the animation frames are slowed down
     v.addEventListener('error', () => { ok = false; cv.hidden = true; box.classList.remove('has-vid'); still.style.display = still.naturalWidth ? 'block' : 'none'; });
-    document.body.appendChild(v);
-    v.src = src; v.load();
   }
   return {
     init,
     play() {                                                            // called as the logo starts to fade in
       clearTimeout(stopT); if (!v) init(); if (still_()) return;
-      const go = () => { if (!ok) return; cv.classList.remove('done'); introDone = false; wrapping = false; running = true; last = -1; v.currentTime = 0; const p = v.play(); if (p && p.catch) p.catch(() => {}); if (!raf) raf = requestAnimationFrame(tick); };
+      const go = () => { if (!ok) return; cv.classList.remove('done'); running = true; last = -1; lastEl = null; if (lv) { lv.pause(); try { lv.currentTime = 0; } catch (e) {} } cur = v; v.currentTime = 0; playEl(v); if (!raf) raf = requestAnimationFrame(tick); };
       if (ok) go(); else v.addEventListener('loadeddata', () => setTimeout(go, 30), { once: true });
     },
-    stop() { clearTimeout(stopT); stopT = setTimeout(() => { running = false; if (v) v.pause(); }, 1200); },   // keeps playing while the logo fades out
-    rewind() { clearTimeout(stopT); running = false; introDone = false; wrapping = false; cv.classList.remove('done'); if (v && ok) { v.pause(); v.currentTime = 0; } }
+    stop() { clearTimeout(stopT); stopT = setTimeout(() => { running = false; if (v) v.pause(); if (lv) lv.pause(); }, 1200); },   // keeps playing while the logo fades out
+    rewind() { clearTimeout(stopT); running = false; cv.classList.remove('done'); if (lv) lv.pause(); cur = v; if (v && ok) { v.pause(); v.currentTime = 0; } }
   };
 })();
 logoVid.init();
