@@ -1335,11 +1335,18 @@
   .cf-msg { min-height: 1.2em; margin: 0; font-size: 14px; color: var(--muted); } .cf-msg.ok { color: #8fdca2; } .cf-msg.err { color: #e59a95; }
   .cf-socials { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
   .cf-socials a { letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
-  /* about page photos */
-  .about-photos { display: flex; gap: 14px; margin-top: 30px; align-items: flex-start; width: min(1000px, calc(100vw - 230px)); }
-  .about-photos figure { margin: 0; flex: 1 1 0; min-width: 0; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); }
+  /* about page: the bio on the left, photos in the space to its right */
+  #view-about .text-page { max-width: 1180px; }
+  #aboutBody { display: flex; gap: 48px; align-items: flex-start; }
+  .about-text { flex: 0 1 560px; min-width: 0; }
+  .about-quote { font-style: italic; margin-top: 1.9em !important; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); }
+  .about-sig { display: block; width: min(260px, 70%); margin-top: 22px; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.2)); }
+  .about-photos { flex: 1 1 0; min-width: 0; max-width: 540px; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; margin-top: 6px; }
+  .about-photos figure { margin: 0; overflow: hidden; border-radius: 6px; border: 1px solid var(--line); aspect-ratio: 3 / 4; }
+  .about-photos figure:nth-child(2) { grid-column: 1 / -1; grid-row: 2; aspect-ratio: 3 / 2; }
+  .about-photos figure:nth-child(3) { grid-row: 1; grid-column: 2; }
   .about-photos img { width: 100%; height: 100%; object-fit: cover; display: block; }
-  @media (max-width: 720px) { .about-photos { flex-direction: column; width: 100%; } .about-photos figure { flex: none !important; } .about-photos img { height: auto; } }
+  @media (max-width: 900px) { #aboutBody { flex-direction: column; } .about-photos { max-width: none; width: 100%; } }
 </style>
 </head>
 <body>
@@ -1752,11 +1759,12 @@ logoVid.init();
 
 (function setupTextPages() {
   const about = Array.isArray(site.about) ? site.about : [];
-  $('aboutBody').innerHTML = about.map(p => `<p>${esc(p)}</p>`).join('');
   const aph = Array.isArray(site.aboutPhotos) ? site.aboutPhotos : [];
-  if (aph.length) $('aboutBody').insertAdjacentHTML('beforeend', '<div class="about-photos">' + aph.map(ph => { const o = typeof ph === 'string' ? { src: ph } : ph;
-    return `<figure><img src="${esc(o.src)}" alt="${esc(o.alt || '')}" loading="lazy" decoding="async"></figure>`; }).join('') + '</div>');
-  document.querySelectorAll('.about-photos img').forEach(im => { const fit = () => { if (im.naturalWidth) { const r = im.naturalWidth / im.naturalHeight; im.parentNode.style.flex = r + ' 1 0'; im.parentNode.style.aspectRatio = r; } }; im.complete ? fit() : im.addEventListener('load', fit); });   // each photo keeps its own shape; the row shares one height
+  const para = p => (p && typeof p === 'object' && p.quote) ? `<p class="about-quote">${esc(p.quote)}</p>` : `<p>${esc(p)}</p>`;
+  $('aboutBody').innerHTML = '<div class="about-text">' + about.map(para).join('') +
+    (site.signature ? `<img class="about-sig" src="${esc(site.signature)}" alt="Signature">` : '') + '</div>' +
+    (aph.length ? '<div class="about-photos">' + aph.map(ph => { const o = typeof ph === 'string' ? { src: ph } : ph;
+      return `<figure><img src="${esc(o.src)}" alt="${esc(o.alt || '')}" loading="lazy" decoding="async"></figure>`; }).join('') + '</div>' : '');
 
   const ct = site.contact || {};
   const open = String(ct.commissions || '').toLowerCase() !== 'closed';

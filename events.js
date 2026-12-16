@@ -25,7 +25,7 @@ const SITE = {
     "His sights are set on two frames at once. On the sidelines, he wants to shoot for the Bay Area's teams, catching the split second that turns into history. Behind the camera, he wants to direct his own short films and, one day, major productions. The list is specific: an A24 horror film, an original Black Mirror episode (or several), and a stylized biopic of an athlete whose story deserves more than a highlight reel.",
     "Right now he serves in the military with Public Affairs, where he creates, produces, captures and troubleshoots audio and visual work from a perspective most storytellers never get. Along the way he works with the industry to build toward bigger opportunities, one shot at a time.",
     "This is the archive: the work so far, and the work still coming.",
-    "Find what you love, and let it destroy you."
+    { quote: "Find what you love, and let it destroy you." }   // set apart, in italics
   ],
 
   aboutPhotos: [                  // photos under the About text, left to right (files in images/about)
