@@ -29,7 +29,9 @@ const SITE = {
   ],
 
   contact: {
-    email: "aidan.allwood@gmail.com",
+    commissions: "open",          // "open" or "closed": shown at the top of the Contact page
+    formKey: "",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
+    // your email is no longer shown on the page; the form sends messages to you instead
     links: [
       { label: "Instagram", url: "https://www.instagram.com/4llwood/" },
       { label: "Letterboxd",  url: "https://letterboxd.com/allwoody/" },

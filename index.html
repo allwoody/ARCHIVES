@@ -1314,6 +1314,27 @@
     .gp-mq { overflow-x: auto; }
     .gp-group[aria-hidden="true"] { display: none; }
   }
+  /* contact form */
+  .cf-status { display: inline-flex; align-items: center; gap: 10px; padding: 8px 14px; border: 1px solid var(--line); border-radius: 999px; font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); margin-bottom: 18px; }
+  .cf-status b { color: var(--ink); font-weight: 700; }
+  .cf-dot { width: 9px; height: 9px; border-radius: 50%; background: #7a7873; }
+  .cf-status.on .cf-dot { background: #5fd17a; box-shadow: 0 0 0 0 rgba(95,209,122,0.6); animation: cfPulse 2s infinite; }
+  .cf-status.off .cf-dot { background: #d1655f; }
+  @keyframes cfPulse { 0% { box-shadow: 0 0 0 0 rgba(95,209,122,0.55); } 70% { box-shadow: 0 0 0 9px rgba(95,209,122,0); } 100% { box-shadow: 0 0 0 0 rgba(95,209,122,0); } }
+  @media (prefers-reduced-motion: reduce) { .cf-status.on .cf-dot { animation: none; } }
+  .cf { display: flex; flex-direction: column; gap: 14px; max-width: 620px; margin-top: 6px; }
+  .cf-row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .cf-row label { flex: 1 1 220px; }
+  .cf label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); }
+  .cf-opt { text-transform: none; letter-spacing: 0; opacity: 0.75; }
+  .cf input, .cf textarea { background: rgba(0,0,0,0.18); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font-size: 15px; padding: 10px 12px; letter-spacing: 0; text-transform: none; outline: none; resize: vertical; transition: border-color 0.15s; }
+  .cf input:focus, .cf textarea:focus { border-color: var(--muted); }
+  .cf button { align-self: flex-start; background: var(--ink); color: var(--bg); border: 0; border-radius: 6px; padding: 11px 22px; font: inherit; font-size: 13px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: opacity 0.15s; }
+  .cf button:hover { opacity: 0.85; } .cf button:disabled { opacity: 0.5; cursor: default; }
+  .cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+  .cf-msg { min-height: 1.2em; margin: 0; font-size: 14px; color: var(--muted); } .cf-msg.ok { color: #8fdca2; } .cf-msg.err { color: #e59a95; }
+  .cf-socials { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
+  .cf-socials a { letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
 </style>
 </head>
 <body>
@@ -1729,16 +1750,46 @@ logoVid.init();
   $('aboutBody').innerHTML = about.map(p => `<p>${esc(p)}</p>`).join('');
 
   const ct = site.contact || {};
-  let h = '';
-  if (ct.email) h += `<p>For inquiries, email <a href="mailto:${esc(ct.email)}">${esc(ct.email)}</a>.</p>`;
+  const open = String(ct.commissions || '').toLowerCase() !== 'closed';
+  let h = `<div class="cf-status ${open ? 'on' : 'off'}"><span class="cf-dot"></span>Commissions are <b>${open ? 'open' : 'closed'}</b>${ct.commissionsNote ? ' &middot; ' + esc(ct.commissionsNote) : ''}</div>`;
+  h += `<p class="cf-intro">For commissions, collaborations or anything else, send a message below and it comes straight to my inbox.</p>
+  <form class="cf" id="contactForm" novalidate>
+    <div class="cf-row"><label>Name<input name="name" type="text" autocomplete="name" required maxlength="120"></label>
+    <label>Email<input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
+    <label><span>Phone <span class="cf-opt">(optional)</span></span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
+    <label>Message<textarea name="message" rows="7" required maxlength="5000"></textarea></label>
+    <input type="checkbox" name="botcheck" class="cf-hp" tabindex="-1" autocomplete="off">
+    <button type="submit">Send message</button>
+    <p class="cf-msg" role="status" aria-live="polite"></p>
+  </form>`;
   const links = Array.isArray(ct.links) ? ct.links : [];
   if (links.length) {
-    h += '<p>' + links.map(l => {
+    h += '<div class="cf-socials">' + links.map(l => {
       const ext = /^https?:/i.test(l.url || '');
       return `<a href="${esc(l.url || '#')}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`;
-    }).join('<br>') + '</p>';
+    }).join('') + '</div>';
   }
   $('contactBody').innerHTML = h;
+  /* The form is sent through Web3Forms (a free form-to-email service), so your address is never shown on the page.
+     Its access key goes in SITE.contact.formKey in events.js. */
+  const form = $('contactForm'), msg = form.querySelector('.cf-msg'), btn = form.querySelector('button');
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(form);
+    if (f.get('botcheck')) return;
+    const name = String(f.get('name') || '').trim(), email = String(f.get('email') || '').trim(), text = String(f.get('message') || '').trim();
+    if (!name || !text || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please add your name, a valid email and a message.'; msg.className = 'cf-msg err'; return; }
+    if (!ct.formKey) { msg.textContent = 'The contact form isn\'t switched on yet. Please try again soon.'; msg.className = 'cf-msg err'; return; }
+    btn.disabled = true; msg.textContent = 'Sending...'; msg.className = 'cf-msg';
+    try {
+      const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: ct.formKey, subject: 'New inquiry from ' + name + ' (' + (site.name || 'website') + ')', from_name: site.name || 'Website', name, email, phone: String(f.get('phone') || '').trim() || '(not given)', message: text, replyto: email }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.success !== false) { form.reset(); msg.textContent = 'Thanks! Your message was sent. I\'ll get back to you soon.'; msg.className = 'cf-msg ok'; }
+      else throw new Error(j.message || 'failed');
+    } catch (err) { msg.textContent = 'Sorry, that didn\'t go through. Please try again in a moment.'; msg.className = 'cf-msg err'; }
+    btn.disabled = false;
+  });
 })();
 
 /* a photo can be written as just a path or as an object; make them all objects */
