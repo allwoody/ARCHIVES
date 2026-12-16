@@ -445,7 +445,10 @@ void main() {
   } else if (abs(hg.x) > 0.0001) {
     float ee = hg.w > 0.5 ? smoothstep(0.4, 1.0, uExp) : (hg.w < -0.5 ? smoothstep(0.0, 0.45, uExp) : uExp);
     float ha = hg.x * ee, hc = cos(ha), hs = sin(ha); vec3 dd = pos - vec3(0.0, hg.y, hg.z);
-    pos = vec3(dd.x, dd.y * hc - dd.z * hs + hg.y, dd.y * hs + dd.z * hc + hg.z); nl = vec3(nl.x, nl.y * hc - nl.z * hs, nl.y * hs + nl.z * hc); }
+    pos = vec3(dd.x, dd.y * hc - dd.z * hs + hg.y, dd.y * hs + dd.z * hc + hg.z); nl = vec3(nl.x, nl.y * hc - nl.z * hs, nl.y * hs + nl.z * hc);
+    if (hg.w < -1.5) {                                                  // a part carried on the lid (the latches): after its own swing it rides up with the lid
+      vec4 h1 = uHg[1]; float a1 = h1.x * smoothstep(0.4, 1.0, uExp), c1 = cos(a1), s1 = sin(a1); vec3 d1 = pos - vec3(0.0, h1.y, h1.z);
+      pos = vec3(d1.x, d1.y * c1 - d1.z * s1 + h1.y, d1.y * s1 + d1.z * c1 + h1.z); nl = vec3(nl.x, nl.y * c1 - nl.z * s1, nl.y * s1 + nl.z * c1); } }
   float ca = cos(uAng), sa = sin(uAng);
   float cr = cos(uRoll), sr = sin(uRoll);
   mat3 R = mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0) * mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
@@ -1214,70 +1217,81 @@ const FACE = { top: I3, front: rotX(Math.PI / 2), back: rotX(-Math.PI / 2), righ
 
 /* ---------- Condition 1 Case #300 (closed on show, opens on hover): x long, y up, z deep; the lid swings on its back edge ---------- */
 function buildCase(L) {
-  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 140, HL = 88.6, Rr = 62;
-  const lidY = HB + HL, FL = rotX(Math.PI), TOPR = rotX(-Math.PI / 2), G = M.caseG, GL = M.caseL;
-  const rrPath = (w, d, r, y) => { const o = []; [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sz, a0]) => { for (let k = 0; k <= 7; k++) { const a = (a0 + 90 * k / 7) * D2R; o.push([sx * (w / 2 - r) + r * Math.cos(a), y, sz * (d / 2 - r) + r * Math.sin(a)]); } }); return [o[o.length - 2], o[o.length - 1]].concat(o, [o[0], o[1]]); };
+  // Condition 1 #300, rebuilt from the photos: ext 554.7 x 351 x 228.6 mm (21.84" x 13.82" x 9"). x runs along the length, z is the depth (+z = front), y is up.
+  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 138, HL = 90.6, Rr = 58;
+  const lidY = HB + HL, FL = rotX(Math.PI), TOPR = rotX(-Math.PI / 2), YZ = rotY(-Math.PI / 2), G = M.caseG, GL = M.caseL;
+  const rrPath = (w, d, r, y) => { const o = []; [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sz, a0]) => { for (let k = 0; k <= 8; k++) { const a = (a0 + 90 * k / 8) * D2R; o.push([sx * (w / 2 - r) + r * Math.cos(a), y, sz * (d / 2 - r) + r * Math.sin(a)]); } }); return [o[o.length - 2], o[o.length - 1]].concat(o, [o[0], o[1]]); };
   const oct = (w, d, c, r) => roundPoly([[-w / 2 + c, -d / 2], [w / 2 - c, -d / 2], [w / 2, -d / 2 + c], [w / 2, d / 2 - c], [w / 2 - c, d / 2], [-w / 2 + c, d / 2], [-w / 2, d / 2 - c], [-w / 2, -d / 2 + c]], r, 4);
+  const rib = (x, z, nz, h, y0) => sc.rbox(10, h, 7, 3.2, G, I3, [x, y0 + h / 2, z + nz * 3]);                       // a vertical moulded rib standing off a long wall
+  const erib = (z, x, nx, h, y0) => sc.rbox(7, h, 10, 3.2, G, I3, [x + nx * 3, y0 + h / 2, z]);                      // the same on an end wall
   // ================= part 0: the base =================
   sc.setPart(0);
-  sc.tray(W, D, HB, Rr, 9, 10, G, M.felt2, I3, [0, 0, 0]);
-  sc.tube(rrPath(W + 12, D + 12, Rr + 6, HB - 10), 10, G, 12, false);                                     // the big rolled lip round the top of the base
-  sc.tube(rrPath(W - 4, D - 4, Rr - 2, 9), 9, G, 10, false);                                             // the rolled bottom edge
-  [-1, 1].forEach(k => [0, 1, 2].forEach(i => sc.rbox(6, 7, 190 - i * 14, 2.4, G, I3, [k * (W / 2 + 2.5), 104 - i * 14, 0])));   // moulded ribs across the end walls
-  [-205, -140, 140, 205].forEach(x => sc.rbox(11, 98, 6, 2.8, G, I3, [x, 70, D / 2 + 3]));
-  sc.tube([[-212, HB - 4, D / 2 + 14], [212, HB - 4, D / 2 + 14]], 7, G, 14, true);                         // the bumper bar along the front of the seam, which the handle hangs from          // the vertical ribs up the front
-  [-250, -196, -140, 140, 196, 250].forEach(x => sc.rbox(11, 98, 6, 2.8, G, I3, [x, 70, -D / 2 - 3]));
-  [-1, 1].forEach(k => sc.rbox(W - 150, 6, 4, 1.8, GL, I3, [0, 26, k * (D / 2 + 1.5)]));                  // a moulded rib along the foot of each side
-  // the padded divider insert: grey felt with rounded flaps and black velcro straps
+  sc.tray(W - 6, D - 6, HB, Rr - 3, 9, 10, G, M.felt2, I3, [0, 0, 0]);
+  sc.tube(rrPath(W - 10, D - 10, Rr - 5, 8), 8, G, 10, false);                                              // the rounded foot of the shell
+  sc.tube(rrPath(W + 8, D + 8, Rr + 4, HB - 7), 10, G, 14, false);                                          // the thick rolled lip of the base
+  sc.tube(rrPath(W + 2, D + 2, Rr + 1, HB - 20), 4, G, 10, false);                                          // the step under the lip
+  // long-wall ribs: pairs near each end on the front and back, as in the photos
+  [-1, 1].forEach(nz => [-236, -214, 214, 236].forEach(x => rib(x, nz * (D / 2 - 3), nz, HB - 30, 14)));
+  [-1, 1].forEach(nz => [-150, 150].forEach(x => rib(x, nz * (D / 2 - 3), nz, HB - 40, 18)));
+  // end-wall ribs
+  [-1, 1].forEach(nx => [-128, -108, 108, 128].forEach(z => erib(z, nx * (W / 2 - 3), nx, HB - 30, 14)));
+  // the front: a rail along the seam, the carry handle folded down from it, the pressure valve under it
+  sc.tube([[-188, HB - 24, D / 2 + 12], [188, HB - 24, D / 2 + 12]], 7.5, G, 16, true);
+  [-1, 1].forEach(k => sc.rbox(22, 30, 14, 5, G, I3, [k * 188, HB - 24, D / 2 + 6]));                       // the rail's end mounts
+  const truss = roundPoly([[-10, 12], [10, 12], [12, -6], [18, -50], [16, -78], [-16, -78], [-18, -50], [-12, -6]], [6, 6, 4, 6, 5, 5, 6, 4], 4);
+  const twin = [roundPoly([[-7, -12], [7, -12], [10, -44], [-10, -44]], 2.5, 3)];
+  [-1, 1].forEach(k => sc.extrude(truss, 14, 3.4, GL, I3, [k * 96, HB - 24, D / 2 + 18], null, twin));   // the trusses, hung from the rail (two plates each side)
+  [-1, 1].forEach(k => sc.extrude(truss, 14, 3.4, GL, I3, [k * 96 + k * 16, HB - 24, D / 2 + 18], null, twin));
+  { const g = new Prof(); g.p.push({ r: 0, y: -100, m: GL }, { r: 10, y: -100, m: GL }, { r: 10, y: -82, m: GL }, { r: 13, y: -78, f: 3, m: M.rubG }, { r: 13, y: 78, f: 3, m: M.rubG }, { r: 10, y: 82, m: GL }, { r: 10, y: 100, m: GL }, { r: 0, y: 100, m: GL });
+    sc.lathe(g.p, { seg: 28 }, rotZ(Math.PI / 2), [0, HB - 92, D / 2 + 18]); }
+  sc.extrude(roundPoly([[-14, 10], [14, 10], [10, -12], [-10, -12]], 3, 3), 4, 1.2, G, I3, [0, HB - 44, D / 2 + 2]); sc.lathe([{ r: 0, y: 0, m: M.caseT }, { r: 5.5, y: 0, f: 1, m: M.caseT }, { r: 5.5, y: 4, f: 1.4, m: M.caseT }, { r: 0, y: 4, m: M.caseT }], { seg: 20 }, rotX(Math.PI / 2), [0, HB - 45, D / 2 + 3.5]);
+  [-1, 1].forEach(k => sc.rbox(34, 12, 10, 3, G, I3, [k * (W / 2 - 82), HB - 52, D / 2 + 5]));            // the keepers the latches hook under
+  // the back: a hinge bar along the seam with six knuckle blocks
+  sc.tube([[-210, HB, -D / 2 - 11], [210, HB, -D / 2 - 11]], 5, G, 14, true);
+  [-200, -150, -50, 0, 50, 150, 200].forEach(x => sc.rbox(18, 22, 14, 5, G, I3, [x, HB - 9, -D / 2 - 6]));
+  // the wheel end: two off-road wheels in their wells
+  [-1, 1].forEach(sz => { const z = sz * (D / 2 - 40), x = -W / 2 + 10;
+    const p = new Prof(); p.start(42, M.rubber); p.band(42, 38, M.rubber, { cnt: 26, fb: 8, ft: 8 }); p.at(32, 38, M.rubber, 3); p.at(20, 32, M.rubber, 2); p.at(0, 32, M.rubber); sc.lathe(p.p, { seg: 48 }, rotX(Math.PI / 2), [x, 44, z - 19]);
+    sc.rbox(96, 92, 8, 4, G, I3, [x + 18, 48, z - sz * 25]); });
+  // the other end: a pull handle stood upright
+  [52, 120].forEach(y => sc.extrude(roundPoly([[0, -20], [30, -12], [30, 12], [0, 20]], [0, 4, 4, 0], 3), 16, 3.4, GL, TOPR, [W / 2 - 3, y, 0]));
+  { const g = new Prof(); g.p.push({ r: 0, y: 0, m: GL }, { r: 10, y: 0, m: GL }, { r: 12.5, y: 12, f: 3, m: M.rubG }, { r: 12.5, y: 56, f: 3, m: M.rubG }, { r: 10, y: 68, m: GL }, { r: 0, y: 68, m: GL }); sc.lathe(g.p, { seg: 26 }, I3, [W / 2 + 24, 52, 0]); }
+  // the padded divider insert
   const dv = (w, d, x, z, h) => sc.rbox(w, h || 100, d, 3.5, M.felt2, I3, [x, 10 + (h || 100) / 2, z]);
-  dv(520, 10, 0, -58); dv(520, 10, 0, 58);
-  [-190, -80, 30, 140, 230].forEach(x => dv(10, 108, x, -112, 92)); [-150, -20, 120].forEach(x => dv(10, 106, x, 0, 100)); [-200, -95, 15, 125, 235].forEach(x => dv(10, 108, x, 112, 92));
-  [-180, 0, 180].forEach(x => { sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, -58]); sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, 58]); sc.rbox(24, 5, 70, 1.6, M.caseT, I3, [x, 111.4, 0]); });
-  // the carry handle: two angular trusses hung from the rim, a rubber grip between them
-  const truss = roundPoly([[0, 130], [20, 130], [22, 96], [42, 64], [46, 50], [42, 34], [22, 32], [14, 46], [8, 92], [0, 96]], [0, 3, 6, 7, 5, 5, 4, 6, 4, 0], 4);
-  const win = roundPoly([[13, 118], [15, 98], [32, 66], [34, 74], [24, 102]], 2, 3);
-  const handle = (Rout, th, y0, len) => {
-    const P = (a, b, c) => { const v = mv(Rout, [a, b, c]); return [th[0] + v[0], th[1] + v[1], th[2] + v[2]]; };
-    [-1, 1].forEach(k => { sc.extrude(truss, 24, 5, GL, mmul(Rout, rotY(-Math.PI / 2)), P(k * len * 0.5, y0, 0), null, [win]); sc.rbox(34, 44, 5, 2, G, Rout, P(k * len * 0.5, y0 + 108, 2.5)); sc.tube([[P(k * len * 0.5 - 14, y0 + 112, 8)], [P(k * len * 0.5 + 14, y0 + 112, 8)]].map(q => q[0]), 3.6, M.brushed, 12, true); });
-    const g = new Prof(); g.p.push({ r: 0, y: -len / 2 - 6, f: 0, m: GL }, { r: 11, y: -len / 2 - 6, f: 0, m: GL }, { r: 11, y: -len / 2 + 14, f: 0, m: GL }, { r: 13.5, y: -len / 2 + 18, f: 3, m: M.rubG }, { r: 13.5, y: len / 2 - 18, f: 3, m: M.rubG }, { r: 11, y: len / 2 - 14, f: 0, m: GL }, { r: 11, y: len / 2 + 6, f: 0, m: GL }, { r: 0, y: len / 2 + 6, f: 0, m: GL });
-    sc.lathe(g.p, { seg: 28 }, mmul(Rout, rotZ(Math.PI / 2)), P(0, y0 + 42, 34)); };
-  handle(I3, [0, 0, D / 2], 0, 236); handle(rotY(Math.PI / 2), [W / 2, 0, 0], 0, 170);
-  sc.rbox(26, 26, 3, 2, GL, I3, [0, HB - 24, D / 2 + 1.5]); sc.lathe([{ r: 0, y: 0, m: M.caseT }, { r: 7, y: 0, f: 1, m: M.caseT }, { r: 7, y: 3.6, f: 1.4, m: M.caseT }, { r: 0, y: 3.6, m: M.caseT }], { seg: 20 }, rotX(Math.PI / 2), [0, HB - 24, D / 2 + 3.2]);    // the pressure valve button
-  [[-W / 2 + 6, 143], [-W / 2 + 6, -143]].forEach(([x, z]) => {                                            // the two off-road wheels
-    const p = new Prof(); p.start(44, M.rubber); p.band(44, 40, M.rubber, { cnt: 30, fb: 8, ft: 8 }); p.at(34, 40, M.rubber, 3); p.at(24, 34, GL, 2); p.at(0, 34, GL); sc.lathe(p.p, { seg: 44 }, rotX(Math.PI / 2), [x, 52, z - 20]);
-    sc.rbox(100, 96, 9, 4, G, I3, [x + 4, 50, z + (z > 0 ? -26 : 26)]); sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 11, y: 0, f: 1, m: M.brushed }, { r: 11, y: 4, f: 1, m: M.brushed }, { r: 0, y: 4, m: M.brushed }], { seg: 16 }, rotX(Math.PI / 2), [x, 52, z - 20 - 2]); });
-  [-190, -160, -60, -30, 30, 60, 160, 190].forEach(x => sc.rbox(22, 24, 13, 5, G, I3, [x, HB - 6, -D / 2 - 8]));
-  sc.tube([[-200, HB + 1, -D / 2 - 9], [200, HB + 1, -D / 2 - 9]], 3.2, M.brushed, 10, true);         // hinge knuckles on the base
-  [-1, 1].forEach(k => { sc.rbox(54, 76, 6, 3, G, I3, [k * 240, HB - 30, D / 2 + 3]); sc.tube([[k * 240 - 18, HB - 62, D / 2 + 9], [k * 240 + 18, HB - 62, D / 2 + 9]], 3.6, M.brushed, 12, true); });   // the latch seats and pivots
+  dv(510, 10, 0, -56); dv(510, 10, 0, 56);
+  [-190, -80, 30, 140, 230].forEach(x => dv(10, 104, x, -110, 92)); [-150, -20, 120].forEach(x => dv(10, 102, x, 0, 100)); [-200, -95, 15, 125, 232].forEach(x => dv(10, 104, x, 110, 92));
+  [-180, 0, 180].forEach(x => { sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, -56]); sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, 56]); });
   // ================= part 1: the lid =================
   sc.setPart(1);
-  sc.tray(W, D, HL, Rr, 9, 8, G, M.fabricB, FL, [0, lidY, 0]);
-  sc.tube(rrPath(W + 12, D + 12, Rr + 6, HB + 10), 9, G, 12, false);                                      // the lip at the lid's edge
-  sc.tube(rrPath(W - 6, D - 6, Rr - 3, lidY - 7), 8, G, 10, false);                                        // the rounded shoulder of the lid
-  sc.extrude(oct(W - 26, D - 26, 52, 16), 7, 2.4, G, TOPR, [0, lidY + 0.6, 0]);                             // the deck
-  sc.extrude(oct(W - 108, D - 128, 66, 14), 7, 2.6, G, TOPR, [0, lidY + 5.2, 0]);                          // the raised octagonal plateau
-  sc.extrude(oct(W - 70, D - 90, 60, 14), 1.6, 0.5, GL, TOPR, [0, lidY + 4.4, 0]);                         // the thin ledge line around the plateau
-  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 50), z = sz * (D / 2 - 50);
-    sc.extrude(roundPoly([[0, -27], [27, 0], [0, 27], [-27, 0]], 4, 3), 5, 1.6, G, TOPR, [x, lidY + 4.4, z]);
-    sc.extrude(roundPoly([[0, -15], [15, 0], [0, 15], [-15, 0]], 2.5, 3), 3, 1.0, GL, TOPR, [x, lidY + 8, z]); });   // the diamond reliefs in each corner
-  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [150, lidY + 9.3, 64]);
-  [-1, 1].forEach(k => { sc.extrude(roundPoly([[-22, 0], [22, 0], [18, 50], [-18, 50]], [5, 5, 8, 8], 4), 8, 2.2, GL, I3, [k * 240, HB + 4, D / 2 + 9]); sc.rbox(22, 6, 12, 2.4, G, I3, [k * 240, HB + 56, D / 2 + 9]); });   // the catches the latches hook onto
-  [-175, -45, 45, 175].forEach(x => sc.rbox(26, 24, 13, 5, G, I3, [x, HB + 8, -D / 2 - 8]));      // hinge knuckles on the lid
-  // the organizer in the lid: black ripstop panels with zips and leather tongues, two long netted pouches and two small padded pouches
+  sc.tray(W - 6, D - 6, HL, Rr - 3, 9, 8, G, M.fabricB, FL, [0, lidY, 0]);
+  sc.tube(rrPath(W + 4, D + 4, Rr + 2, HB + 8), 8, G, 12, false);                                           // the lid's lip
+  sc.tube(rrPath(W - 12, D - 12, Rr - 6, lidY - 8), 8, G, 12, false);                                       // the rounded shoulder
+  sc.extrude(oct(W - 30, D - 30, 60, 18), 6, 2.4, G, TOPR, [0, lidY + 0.5, 0]);                             // the deck
+  sc.extrude(oct(W - 150, D - 140, 70, 14), 6, 2.6, G, TOPR, [0, lidY + 5, 0]);                              // the octagonal plateau
+  sc.extrude(oct(W - 128, D - 118, 66, 14), 1.4, 0.5, G, TOPR, [0, lidY + 3.9, 0]);                         // its ledge line
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 48), z = sz * (D / 2 - 48);
+    sc.extrude(roundPoly([[0, -24], [24, 0], [0, 24], [-24, 0]], 4, 3), 4.6, 1.5, G, TOPR, [x, lidY + 3.8, z]);
+    sc.extrude(roundPoly([[0, -13], [13, 0], [0, 13], [-13, 0]], 2.5, 3), 2.4, 0.8, G, TOPR, [x, lidY + 6.8, z]); });
+  [-1, 1].forEach(sx => sc.lathe([{ r: 0, y: 0, m: GL }, { r: 9, y: 0, f: 1, m: GL }, { r: 9, y: 2.4, f: 1, m: GL }, { r: 0, y: 2.4, m: GL }], { seg: 24 }, I3, [sx * (W / 2 - 98), lidY + 3, -(D / 2 - 36)]));   // the two purge vents at the back
+  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [150, lidY + 8.15, 52]);
+  [-1, 1].forEach(k => { sc.rbox(46, 24, 12, 4, G, I3, [k * (W / 2 - 82), HB + 30, D / 2 + 2]); sc.tube([[k * (W / 2 - 82) - 20, HB + 26, D / 2 + 11], [k * (W / 2 - 82) + 20, HB + 26, D / 2 + 11]], 3.2, M.brushed, 12, true); });   // the latch seats on the lid
+  [-175, -100, 100, 175].forEach(x => sc.rbox(30, 20, 12, 5, G, I3, [x, HB + 9, -D / 2 - 6]));
+  // the organizer in the lid
   const oy = lidY - 12;
-  sc.rbox(500, 3, 302, 1.4, M.fabricB, I3, [0, lidY - 9.5, 0]);
+  sc.rbox(498, 3, 300, 1.4, M.fabricB, I3, [0, lidY - 9.5, 0]);
   const zip = (x, z0, z1) => { sc.rbox(5, 3, z1 - z0, 1.2, M.caseT, I3, [x, oy - 3, (z0 + z1) / 2]); sc.rbox(5.6, 4, 26, 1.8, M.redA, I3, [x, oy - 5.5, z1 - 14]); };
-  [-215, -29].forEach(cx => { sc.rbox(70, 3, 290, 1.4, M.fabricB, I3, [cx, oy - 2, 0]); zip(cx + 22, -140, 140); sc.extrude(roundPoly([[-12, -60], [12, -52], [14, 50], [-12, 60]], [8, 8, 8, 8], 4), 2.4, 0.9, M.patch, rotX(-Math.PI / 2), [cx - 6, oy - 5.6, -10]); });
-  [[-122, 100], [64, 100]].forEach(([cx, w]) => { sc.rbox(w, 22, 268, 10, M.pouch, I3, [cx, lidY - 22, 0]); sc.decalQuad(w - 8, 262, L.netL, MT.decal, rotX(Math.PI / 2), [cx, lidY - 33.15, 0]); sc.rbox(w + 4, 4, 272, 2, M.caseT, I3, [cx, lidY - 11.5, 0]); });
-  [[-70], [70]].forEach(([z]) => { sc.rbox(124, 20, 118, 9, M.pouch, I3, [187, lidY - 21, z]); sc.decalQuad(116, 112, L.netS, MT.decal, rotX(Math.PI / 2), [187, lidY - 31.15, z]); sc.rbox(128, 5, 122, 2, M.caseT, I3, [187, lidY - 12, z]); sc.rbox(5.6, 4, 24, 1.8, M.redA, I3, [187 - 56, lidY - 32, z + (z > 0 ? -40 : 40)]); });
-  // ================= part 2: the two latches, which let go first =================
+  [-215, -29].forEach(cx => { sc.rbox(70, 3, 288, 1.4, M.fabricB, I3, [cx, oy - 2, 0]); zip(cx + 22, -138, 138); sc.extrude(roundPoly([[-12, -60], [12, -52], [14, 50], [-12, 60]], 8, 4), 2.4, 0.9, M.patch, rotX(-Math.PI / 2), [cx - 6, oy - 5.6, -10]); });
+  [[-122, 100], [64, 100]].forEach(([cx, w]) => { sc.rbox(w, 22, 266, 10, M.pouch, I3, [cx, lidY - 22, 0]); sc.decalQuad(w - 8, 260, L.netL, MT.decal, rotX(Math.PI / 2), [cx, lidY - 33.15, 0]); sc.rbox(w + 4, 4, 270, 2, M.caseT, I3, [cx, lidY - 11.5, 0]); });
+  [-68, 68].forEach(z => { sc.rbox(122, 20, 116, 9, M.pouch, I3, [186, lidY - 21, z]); sc.decalQuad(114, 108, L.netS, MT.decal, rotX(Math.PI / 2), [186, lidY - 31.15, z]); sc.rbox(126, 5, 120, 2, M.caseT, I3, [186, lidY - 12, z]); sc.rbox(5.6, 4, 24, 1.8, M.redA, I3, [130, lidY - 32, z + (z > 0 ? -38 : 38)]); });
+  // ================= part 2: the two latches. They swing up off the keepers first, then ride up with the lid =================
   sc.setPart(2);
-  const lev = roundPoly([[-23, -44], [23, -44], [24, 12], [18, 30], [-18, 30], [-24, 12]], [6, 6, 6, 8, 8, 6], 4);
-  [-1, 1].forEach(k => { sc.extrude(lev, 11, 3, GL, I3, [k * 240, HB - 18, D / 2 + 14.5]);
-    sc.rbox(34, 24, 3, 1.8, M.caseT, I3, [k * 240, HB - 44, D / 2 + 21]); for (let i = 0; i < 4; i++) sc.rbox(30, 2.2, 1.5, 0.7, GL, I3, [k * 240, HB - 36 - i * 5.2, D / 2 + 22.5]);   // the thumb pad
-    sc.rbox(30, 18, 3, 1.8, GL, I3, [k * 240, HB + 16, D / 2 + 21]); });
+  [-1, 1].forEach(k => { const x = k * (W / 2 - 82), z = D / 2 + 15;
+    sc.extrude(roundPoly([[-20, 4], [20, 4], [21, -50], [16, -72], [-16, -72], [-21, -50]], [4, 4, 5, 7, 7, 5], 4), 9, 2.6, GL, I3, [x, HB + 26, z]);
+    for (let i = 0; i < 3; i++) for (let j = 0; j < 3; j++) if ((i + j) % 2 === 0) sc.rbox(10, 8, 2, 0.8, GL, I3, [x - 11 + j * 11, HB + 14 - i * 9, z + 5.2]);   // the checkered grip at the top
+    sc.rbox(28, 16, 4, 2, M.caseT, I3, [x, HB - 34, z + 5.4]); for (let i = 0; i < 3; i++) sc.rbox(22, 1.6, 1.2, 0.5, GL, I3, [x, HB - 39 + i * 5, z + 7.6]);   // the thumb pad at the bottom
+    sc.rbox(30, 6, 8, 2, GL, I3, [x, HB - 47, z - 3]); });                                                     // the hook that catches the keeper
   sc.setPart(0);
-  sc.explode = { off: [0, 0, 0], ghost: [0, 0, 0], hinge: [[0, 0, 0, 0], [-1.9, HB, -D / 2 - 8, 1], [1.25, HB - 62, D / 2 + 9, -1]], bounds: { cy: 262, hy: 300 } };
+  sc.explode = { off: [0, 0, 0], ghost: [0, 0, 0], hinge: [[0, 0, 0, 0], [-1.9, HB, -D / 2 - 11, 1], [-2.5, HB + 26, D / 2 + 11, -2]], bounds: { cy: 262, hy: 300 } };
   return sc;
 }
 
