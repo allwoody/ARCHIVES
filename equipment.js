@@ -6,6 +6,8 @@
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
            "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system
+   explode: true + find: "words"   optional. Hovering the model takes it apart, with a pop-up "View products with this lens" that opens
+                                   the Index filtered to photos whose lens contains those words. Only the 70-200 has the insides built so far.
    (A new kind of item needs a new model built for it; ask and it gets added.)
    ============================================================ */
 window.EQUIPMENT = [
@@ -17,6 +19,7 @@ window.EQUIPMENT = [
     desc: "The everyday G Master zoom: a constant f/2.8 across the whole range, sharp from corner to corner, with an 82mm filter thread. It covers crowds, details, portraits and travel." },
   { name: "Sony FE 70-200mm F2.8 GM OSS", kind: "Telephoto zoom lens · E-mount",
     model: "lens", spec: "gm70200",
+    explode: true, find: "70-200mm GM OSS",     // hover: the lens comes apart, with a link to the photos shot with it (find = what to search the Index for)
     desc: "The long lens: constant f/2.8 with optical stabilization and a 77mm filter thread. It brings the action in close from the sideline or the stands and melts the background away." },
   { name: "Canon EF 16-35mm f/2.8L II USM", kind: "Ultra-wide zoom lens · EF mount (adapted)",
     model: "lens", spec: "canon1635",

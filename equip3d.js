@@ -12,9 +12,9 @@ const TAU = Math.PI * 2, D2R = Math.PI / 180;
 const MT = {
   plastic:  { c: [0.150, 0.153, 0.165], m: 0,   r: 0.40, fx: 0 },
   barrel:   { c: [0.125, 0.128, 0.140], m: 0,   r: 0.44, fx: 7 },
-  whiteB:   { c: [0.73, 0.68, 0.54],    m: 0,   r: 0.46, fx: 7 },
+  whiteB:   { c: [0.78, 0.74, 0.62],    m: 0,   r: 0.45, fx: 7 },
   dchrome:  { c: [0.78, 0.30, 0.07],    m: 0.8, r: 0.24, fx: 0 },
-  whiteRib: { c: [0.73, 0.68, 0.54],    m: 0,   r: 0.5,  fx: 1 },
+  whiteRib: { c: [0.78, 0.74, 0.62],    m: 0,   r: 0.5,  fx: 1 },
   rodeBlk:  { c: [0.062, 0.064, 0.070], m: 0,   r: 0.46, fx: 7 },
   fur:      { c: [0.20, 0.20, 0.215],   m: 0,   r: 0.95, fx: 8 },
   rubber:   { c: [0.070, 0.070, 0.078], m: 0,   r: 0.72, fx: 1 },
@@ -39,14 +39,17 @@ const MT = {
   decalG:   { c: [1, 1, 1],             m: 0,   r: 0.1,  fx: 4 },
   ledB:     { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.0 },
   ledB2:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.6 },
-  ledB3:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 3.3 }
+  ledB3:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 3.3 },
+  pcb:      { c: [0.03, 0.20, 0.10],    m: 0.2, r: 0.42, fx: 0 },
+  copper:   { c: [0.72, 0.38, 0.20],    m: 1,   r: 0.3,  fx: 0 },
+  gear:     { c: [0.62, 0.63, 0.67],    m: 0.9, r: 0.34, fx: 1 }
 };
 
 /* ---------- geometry: a mesh is a flat list of 16-float vertices ---------- */
 // pos3 nrm3 col3 (metal, rough, emissive)3 uv2 (rib count, fx kind)2
 function Mesh() { this.v = []; this.i = []; }
 Mesh.prototype.vert = function (p, n, mat, u, w, cnt) {
-  this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], mat.c[0], mat.c[1], mat.c[2], mat.m, mat.r, mat.e || 0, u, w, cnt || 0, mat.fx);
+  this.v.push(p[0], p[1], p[2], n[0], n[1], n[2], mat.c[0], mat.c[1], mat.c[2], mat.m, mat.r, mat.e || 0, u, w, cnt || 0, mat.fx + 16 * (this.part || 0));
   return this.v.length / 16 - 1;
 };
 const rotX = a => { const c = Math.cos(a), s = Math.sin(a); return [1, 0, 0, 0, c, -s, 0, s, c]; };
@@ -68,6 +71,12 @@ Scene.prototype.place = function (mesh, from, to, M, t) {      // copy vertices 
   }
 };
 const I3 = [1, 0, 0, 0, 1, 0, 0, 0, 1];
+Scene.prototype.setPart = function (k) { this.m.part = k; this.d.part = k; return this; };
+Scene.prototype.partBounds = function () {
+  const out = [], v = this.m.v;
+  for (let k = 0; k < v.length; k += 16) { const pt = Math.floor(v[k + 15] / 16 + 0.01), b = out[pt] || (out[pt] = { ymin: 1e9, ymax: -1e9 }); b.ymin = Math.min(b.ymin, v[k + 1]); b.ymax = Math.max(b.ymax, v[k + 1]); }
+  return out;
+};
 
 /* A profile is a list of {r, y, f, m} points (radius, height, fillet radius at that corner, material of the piece that follows). Corners with a
    fillet are rounded; sharp corners stay sharp (the normals split there), so a lens barrel gets crisp edges and softly rounded ones where wanted. */
@@ -235,14 +244,17 @@ Atlas.prototype.text = function (w, h, str, o) {
 /* ---------- the renderer ---------- */
 const VS = `#version 300 es
 in vec3 aPos; in vec3 aNrm; in vec3 aCol; in vec3 aMat; in vec2 aUV; in vec2 aFx;
-uniform float uAng, uTilt, uD, uF, uAsp, uCy, uRoll;
-out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vM; out vec2 vUV; out vec2 vFx; out vec3 vL;
+uniform float uAng, uTilt, uD, uF, uAsp, uCy, uRoll, uExp;
+uniform float uOff[12]; uniform float uGh[12];
+out vec3 vW; out vec3 vN; out vec3 vC; out vec3 vM; out vec2 vUV; out vec2 vFx; out vec3 vL; out float vGh;
 void main() {
+  float part = floor(aFx.y / 16.0 + 0.01); int pi = int(part);
+  vec3 pos = aPos + vec3(0.0, uOff[pi] * uExp, 0.0);
   float ca = cos(uAng), sa = sin(uAng);
   float cr = cos(uRoll), sr = sin(uRoll);
   mat3 R = mat3(cr, sr, 0.0, -sr, cr, 0.0, 0.0, 0.0, 1.0) * mat3(ca, 0.0, -sa, 0.0, 1.0, 0.0, sa, 0.0, ca);
-  vec3 w = R * (aPos - vec3(0.0, uCy, 0.0));
-  vW = w; vN = R * aNrm; vC = aCol; vM = aMat; vUV = aUV; vFx = aFx; vL = aPos;
+  vec3 w = R * (pos - vec3(0.0, uCy, 0.0));
+  vW = w; vN = R * aNrm; vC = aCol; vM = aMat; vUV = aUV; vFx = vec2(aFx.x, aFx.y - 16.0 * part); vL = aPos; vGh = uGh[pi];
   float ct = cos(uTilt), st = sin(uTilt);
   vec3 q = vec3(w.x, w.y * ct - w.z * st, w.y * st + w.z * ct - uD);
   float n = 20.0, f = 4000.0;
@@ -250,8 +262,8 @@ void main() {
 }`;
 const FS = `#version 300 es
 precision highp float;
-in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vM; in vec2 vUV; in vec2 vFx; in vec3 vL;
-uniform sampler2D uAtlas; uniform float uTilt, uD; uniform int uPass; uniform float uTime;
+in vec3 vW; in vec3 vN; in vec3 vC; in vec3 vM; in vec2 vUV; in vec2 vFx; in vec3 vL; in float vGh;
+uniform sampler2D uAtlas; uniform float uTilt, uD, uExp; uniform int uPass; uniform float uTime;
 out vec4 oCol;
 const float PI = 3.14159265;
 float hash(vec3 p) { p = fract(p * 0.3183099 + 0.1); p *= 17.0; return fract(p.x * p.y * p.z * (p.x + p.y + p.z)); }
@@ -291,11 +303,13 @@ vec3 bump(vec3 N, vec3 p, float h, float amp) {
 }
 vec3 aces(vec3 x) { return clamp((x * (2.51 * x + 0.03)) / (x * (2.43 * x + 0.59) + 0.14), 0.0, 1.0); }
 void main() {
+  if (uPass == 0 && vGh > 0.5 && uExp > 0.003) discard;               // the outer shells are drawn as glass while the lens is apart
+  if (uPass == 2 && vGh < 0.5) discard;
   vec3 N = normalize(vN);
   float cy = cos(uTilt), sy = sin(uTilt);
   vec3 camPos = vec3(0.0, uD * sy, uD * cy);
   vec3 V = normalize(camPos - vW);
-  if (dot(N, V) < 0.0 && uPass == 0) N = -N;                    // two-sided
+  if (dot(N, V) < 0.0 && uPass != 1) N = -N;                    // two-sided
   vec3 albedo = pow(vC, vec3(2.2));
   float metal = vM.x, rough = vM.y, emis = vM.z, alpha = 1.0, fx = vFx.y, cnt = vFx.x, ao = 1.0;
   vec3 extra = vec3(0.0);
@@ -372,6 +386,8 @@ void main() {
   vec3 col = diff + spec + albedo * emis * 1.6;
   col = aces(col * 0.95);
   col = pow(col, vec3(1.0 / 2.2));
+  if (uPass == 2) { float rim = pow(1.0 - NV, 2.2); alpha = clamp(mix(1.0, 0.17, uExp) + rim * 0.85 * uExp, 0.0, 1.0); col = mix(col, col * 0.8 + vec3(0.30, 0.36, 0.44) * rim, uExp); }
+  else if (uPass == 1 && vGh > 0.5) alpha *= mix(1.0, 0.8, uExp);
   oCol = vec4(col * alpha, alpha);
 }`;
 
@@ -383,7 +399,7 @@ function Renderer(canvas, scene, atlasCanvas) {
   const pr = gl.createProgram(); gl.attachShader(pr, compile(gl, gl.VERTEX_SHADER, VS)); gl.attachShader(pr, compile(gl, gl.FRAGMENT_SHADER, FS)); gl.linkProgram(pr);
   if (!gl.getProgramParameter(pr, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(pr));
   this.pr = pr; gl.useProgram(pr);
-  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), roll: U('uRoll'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
+  const U = n => gl.getUniformLocation(pr, n); this.u = { ang: U('uAng'), tilt: U('uTilt'), d: U('uD'), f: U('uF'), asp: U('uAsp'), cy: U('uCy'), roll: U('uRoll'), exp: U('uExp'), off: U('uOff[0]'), gh: U('uGh[0]'), pass: U('uPass'), atlas: U('uAtlas'), time: U('uTime') };
   const mk = (mesh) => {
     const vao = gl.createVertexArray(); gl.bindVertexArray(vao);
     const vb = gl.createBuffer(); gl.bindBuffer(gl.ARRAY_BUFFER, vb); gl.bufferData(gl.ARRAY_BUFFER, new Float32Array(mesh.v), gl.STATIC_DRAW);
@@ -399,26 +415,36 @@ function Renderer(canvas, scene, atlasCanvas) {
   const ext = gl.getExtension('EXT_texture_filter_anisotropic'); if (ext) gl.texParameterf(gl.TEXTURE_2D, ext.TEXTURE_MAX_ANISOTROPY_EXT, 8);
   gl.activeTexture(gl.TEXTURE0); gl.uniform1i(this.u.atlas, 0);
   const b = scene.bounds(); this.cy = (b.ymin + b.ymax) / 2; this.hy = (b.ymax - b.ymin) / 2; this.rad = b.rad;
-  this.tilt = 11 * D2R; this.fov = 26 * D2R; this.roll = -15 * D2R; this.ref = null;
+  this.tilt = 11 * D2R; this.fov = 26 * D2R; this.roll = -15 * D2R; this.ref = null; this.fit = 0.9; this.ex = null;
 }
 Renderer.prototype.resize = function () {
   const c = this.canvas, dpr = Math.min(2, window.devicePixelRatio || 1), w = Math.max(2, Math.round(c.clientWidth * dpr)), h = Math.max(2, Math.round(c.clientHeight * dpr));
   if (c.width !== w || c.height !== h) { c.width = w; c.height = h; }
   this.asp = w / h;
 };
-Renderer.prototype.draw = function (ang) {
+Renderer.prototype.setExplode = function (ex, pb) {          // ex: {off:[mm per part], ghost:[0/1 per part]}; pb: the bounds of each part
+  const gl = this.gl, off = new Float32Array(12), gh = new Float32Array(12); ex.off.forEach((v, i) => { off[i] = v; }); ex.ghost.forEach((v, i) => { gh[i] = v; });
+  gl.useProgram(this.pr); gl.uniform1fv(this.u.off, off); gl.uniform1fv(this.u.gh, gh);
+  let lo = 1e9, hi = -1e9; pb.forEach((b, i) => { if (b) { lo = Math.min(lo, b.ymin + off[i]); hi = Math.max(hi, b.ymax + off[i]); } });
+  this.ex = { cy: (lo + hi) / 2, hy: (hi - lo) / 2 };
+};
+Renderer.prototype.draw = function (ang, exp) {
+  exp = exp || 0;
   const gl = this.gl, c = this.canvas; if (!this.asp) this.resize();
   const tf = Math.tan(this.fov / 2), F = 1 / tf, asp = this.asp;
-  const hy = this.ref ? this.ref.hy : this.hy, rad = this.ref ? this.ref.rad : this.rad;                     // lenses share one scale, so their real sizes compare
+  let hy = this.ref ? this.ref.hy : this.hy, cyv = this.cy; const rad = this.ref ? this.ref.rad : this.rad;
+  let fit = this.fit;
+  if (this.ex && exp > 0) { hy += (this.ex.hy - hy) * exp; cyv += (this.ex.cy - cyv) * exp + exp * 0.1 * this.ex.hy; fit += (1.02 - fit) * exp; }       // taken apart: zoom out to fit, and leave room for the pop-up                     // lenses share one scale, so their real sizes compare
   const radV = this.ref ? this.ref.radV : rad, hv0 = hy * Math.cos(this.tilt) + radV * Math.sin(this.tilt), wv0 = rad, cr = Math.cos(this.roll), sr = Math.abs(Math.sin(this.roll));
   const hv = hv0 * cr + radV * sr, wv = wv0 * cr + hv0 * sr;                                        // what the model takes up on screen, leaning over
-  const D = Math.max(hv * 0.9 / tf, wv * 0.9 / (tf * asp)) + rad;                           // far enough away that all of it fits
+  const D = Math.max(hv * fit / tf, wv * fit / (tf * asp)) + rad;                           // far enough away that all of it fits
   gl.viewport(0, 0, c.width, c.height); gl.clearColor(0, 0, 0, 0); gl.clear(gl.COLOR_BUFFER_BIT | gl.DEPTH_BUFFER_BIT);
   gl.enable(gl.DEPTH_TEST); gl.depthFunc(gl.LEQUAL); gl.disable(gl.CULL_FACE);
   gl.useProgram(this.pr);
-  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, this.cy); gl.uniform1f(u.roll, this.roll); gl.uniform1f(u.time, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 % 1000);
+  const u = this.u; gl.uniform1f(u.ang, ang); gl.uniform1f(u.tilt, this.tilt); gl.uniform1f(u.d, D); gl.uniform1f(u.f, F); gl.uniform1f(u.asp, asp); gl.uniform1f(u.cy, cyv); gl.uniform1f(u.exp, exp); gl.disable(gl.POLYGON_OFFSET_FILL); gl.uniform1f(u.roll, this.roll); gl.uniform1f(u.time, (typeof performance !== 'undefined' ? performance.now() : Date.now()) / 1000 % 1000);
   gl.disable(gl.BLEND); gl.uniform1i(u.pass, 0); gl.bindVertexArray(this.mainM.vao); gl.drawElements(gl.TRIANGLES, this.mainM.n, gl.UNSIGNED_INT, 0);
   if (this.decM) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.enable(gl.POLYGON_OFFSET_FILL); gl.polygonOffset(-1, -2); gl.uniform1i(u.pass, 1); gl.bindVertexArray(this.decM.vao); gl.drawElements(gl.TRIANGLES, this.decM.n, gl.UNSIGNED_INT, 0); gl.disable(gl.POLYGON_OFFSET_FILL); gl.disable(gl.BLEND); }
+  if (this.ex && exp > 0.003) { gl.enable(gl.BLEND); gl.blendFunc(gl.ONE, gl.ONE_MINUS_SRC_ALPHA); gl.uniform1i(u.pass, 2); gl.bindVertexArray(this.mainM.vao); gl.drawElements(gl.TRIANGLES, this.mainM.n, gl.UNSIGNED_INT, 0); gl.disable(gl.BLEND); }     // the outer shells, as glass
 };
 
 /* ---------- profile helper: stack rings from the mount (bottom) to the front, like turning a lens on a lathe ---------- */
@@ -432,25 +458,86 @@ Prof.prototype.band = function (r, h, m, o) {
 };
 Prof.prototype.at = function (r, y, m, f) { const last = this.p[this.p.length - 1]; last.m = last.m || m; this.p.push({ r, y, f: f || 0, m }); this.r = r; this.y = y; return this; };
 
+/* ---------- the insides of the 70-200 (from the cut-away pictures): rear group and board, the OSS stabiliser unit, the cam and gear ring, the focus group and the front element ---------- */
+function hollow(sc, rOut, rIn, y0, y1, mOut, mIn, f) {            // a plain hollow ring
+  sc.lathe([{ r: rIn, y: y0, f: 0, m: mOut }, { r: rOut, y: y0, f: f || 0.3, m: mOut }, { r: rOut, y: y1, f: f || 0.3, m: mOut }, { r: rIn, y: y1, f: 0, m: mIn || MT.felt }, { r: rIn, y: y0, f: 0, m: mIn || MT.felt }], { seg: 96 });
+}
+function glassEl(sc, r, y, dome, edge) {                           // a lens element: a domed disc in a thin black rim
+  const g = []; for (let k = 0; k <= 14; k++) { const t = k / 14; g.push({ r: r * (1 - t), y: y + dome * (1 - (1 - t) * (1 - t)), f: 0, m: MT.glass }); }
+  sc.lathe(g, { seg: 80 }); hollow(sc, r + (edge || 1.6), r - 0.2, y - 0.8, y + 0.9, MT.plastic, MT.plastic, 0.25);
+}
+function radialPin(sc, ang, rBase, y, len, r, mat) {
+  const R = rotY(ang), pp = new Prof(); pp.start(r, mat); pp.band(r, len, mat, { ft: 0.5, fb: 0.1 });
+  const v = mv(R, [rBase, 0, 0]); sc.lathe(pp.p, { seg: 20 }, mmul(R, rotZ(-Math.PI / 2)), [v[0], y, v[2]]);
+}
+function buildInternals(sc, spec, top, A) {
+  const M = MT;
+  // I0: the rear group and the board behind it
+  sc.setPart(6);
+  hollow(sc, 21.5, 18.8, 5, 33, M.anod, M.felt); hollow(sc, 26.2, 21.5, 4.6, 6.6, M.brushed, M.felt);
+  glassEl(sc, 17.4, 11, 3.2); glassEl(sc, 16.2, 22, 2.4);
+  sc.lathe([{ r: 21.8, y: 8.6, f: 0, m: M.pcb }, { r: 26.2, y: 8.6, f: 0, m: M.pcb }, { r: 26.2, y: 9.8, f: 0.2, m: M.pcb }, { r: 21.8, y: 9.8, f: 0, m: M.pcb }, { r: 21.8, y: 8.6, f: 0, m: M.pcb }], { seg: 96 });
+  for (let k = 0; k < 9; k++) { const a = (40 + k * 36) * D2R; sc.rbox(3.4 + (k % 3), 1.3, 2.4, 0.3, k % 2 ? M.plastic : M.brushed, rotY(a), [Math.sin(a) * 24.0, 10.4, Math.cos(a) * 24.0]); }
+  for (let k = 0; k < 8; k++) { const a = (-35 + k * 10) * D2R; sc.rbox(1.6, 1.0, 1.6, 0.25, M.gold, rotY(a), [Math.sin(a) * 19.8, 2.2, Math.cos(a) * 19.8]); }
+  sc.tube([[24.5, 9.2, 0], [26, 14, 0], [26, 24, 0], [24, 34, 0]], 0.9, M.copper, 8);
+  // I1: the OSS unit: two plates on four rails, a floating ring holding a lens and four coils, and the S plate on top
+  sc.setPart(7);
+  sc.rbox(46, 3, 46, 1.4, M.anod, I3, [0, 42.5, 0]); sc.rbox(46, 3, 46, 1.4, M.anod, I3, [0, 66.5, 0]);
+  [[1, 1], [1, -1], [-1, 1], [-1, -1]].forEach(([sx, sz]) => { sc.rbox(2.6, 26, 2.6, 1.0, M.brushed, I3, [sx * 19.5, 54.5, sz * 19.5]); sc.rbox(9, 12, 9, 1.4, M.copper, I3, [sx * 15, 54.5, sz * 15]); });
+  hollow(sc, 21, 16.6, 52, 58, M.brushed, M.felt, 0.5); glassEl(sc, 16.6, 54.6, 2.6, 1.2);
+  sc.rbox(30, 2.2, 30, 1.0, M.brushed, I3, [0, 69.2, 0]); sc.decalQuad(22, 22, A.ossS, MT.decal, rotX(-Math.PI / 2), [0, 70.4, 0]);
+  // I2: the cam barrel with its pins, the toothed ring and the zoom elements
+  sc.setPart(8);
+  hollow(sc, 33.4, 31.0, 78, 116, M.anod, M.felt); hollow(sc, 35.4, 32.6, 86, 94, M.gear, M.felt, 0.4);
+  { const gp = new Prof(); gp.start(35.8, M.gear); gp.band(35.8, 7, M.gear, { cnt: 110, fb: 0.3, ft: 0.3 }); sc.lathe([{ r: 33.0, y: 96, f: 0, m: M.gear }].concat(gp.p.slice(1).map(q => ({ r: q.r, y: q.y + 96, f: q.f, m: q.m, cnt: q.cnt }))).concat([{ r: 33.0, y: 103, f: 0, m: M.felt }, { r: 33.0, y: 96, f: 0, m: M.felt }]), { seg: 120 }); }
+  for (let k = 0; k < 3; k++) { radialPin(sc, (k * 120 + 20) * D2R, 33.0, 106, 4.2, 1.5, M.brushed); radialPin(sc, (k * 120 + 80) * D2R, 33.0, 84, 3.4, 1.1, M.gold); }
+  glassEl(sc, 28.6, 90, 3.6); glassEl(sc, 26.4, 106, -2.2);
+  // I3: the focus group: a barrel, three elements, a retaining ring with screws and bayonet tabs
+  sc.setPart(9);
+  hollow(sc, 37.2, 34.6, 128, 170, M.barrel, M.felt); hollow(sc, 38.6, 33.6, 168, 174, M.brushed, M.felt, 0.4);
+  for (let k = 0; k < 3; k++) { const a = (k * 120 + 10) * D2R; sc.rbox(8, 3, 4, 0.8, M.brushed, rotY(a), [Math.sin(a) * 36.4, 131, Math.cos(a) * 36.4]); }
+  for (let k = 0; k < 6; k++) { const a = (k * 60 + 15) * D2R, sp = new Prof(); sp.start(1.5, M.metal); sp.band(1.5, 0.8, M.metal, { ft: 0.3 }); sc.lathe(sp.p, { seg: 14 }, I3, [Math.sin(a) * 36.2, 174, Math.cos(a) * 36.2]); }
+  glassEl(sc, 33, 140, 5.2); glassEl(sc, 31, 152, 3.4); glassEl(sc, 29.2, 162, 2.2);
+  // I4: the front element, in a silver retaining ring (the glass itself is added by the caller)
+  sc.setPart(10);
+  hollow(sc, 40.1, 36.5, 187.6, 190.8, M.brushed, M.anod, 0.3);
+}
+
 /* ---------- the models ---------- */
 const GM = { plastic: MT.plastic };
 function buildLens(S, spec, atlasRects) {
-  const sc = new Scene(), p = new Prof(), A = atlasRects;
+  const sc = new Scene(), p = new Prof(), A = atlasRects; sc.atlasL = A;
   const rub = (n) => Object.assign({}, MT.rubber), grooveM = MT.felt;
   p.start(spec.flange, MT.plastic);
   p.band(spec.flange, spec.flangeH, spec.flangeMat || MT.metal, { ft: 0.3, fb: 0.2 });
-  const marks = {};
+  const marks = {}, PS = spec.parts, starts = { 0: 0 }; let curPart = 0;
   spec.bands.forEach(b => {
+    const bp = PS ? (PS.of[b.id] === undefined ? curPart : PS.of[b.id]) : 0;
+    if (PS && bp !== curPart) { curPart = bp; starts[bp] = p.p.length; }
     if (b.g) { p.band(b.r, b.g, MT.felt, { fb: 0.1, ft: 0.1 }); return; }
     if (b.cone) { p.at(b.r, p.y + b.cone, b.m, b.f === undefined ? 0.4 : b.f); return; }
-    const y0 = p.y; p.band(b.r, b.h, b.m, { cnt: b.cnt, fb: b.fb, ft: b.ft }); marks[b.id || ('b' + y0)] = { y0, y1: p.y, r: b.r };
+    const y0 = p.y; p.band(b.r, b.h, b.m, { cnt: b.cnt, fb: b.fb, ft: b.ft }); marks[b.id || ('b' + y0)] = { y0, y1: p.y, r: b.r, part: bp };
   });
   const top = p.y, rimR = spec.rim;
   p.at(spec.rimIn, top, spec.rimM || MT.barrel, 0.25);
+  if (!PS) {
   p.at(spec.rimIn, top - spec.depth, MT.void, 0);
   p.at(0, top - spec.depth, MT.void, 0);
   sc.lathe(p.p, { seg: 128 });
+  } else {                                                          // every outer section becomes its own hollow shell, so they can slide apart
+    const ids = Object.keys(starts).map(Number).sort((a, b) => a - b), shells = [];
+    ids.forEach((k, n) => { const a = starts[k], b = n + 1 < ids.length ? starts[ids[n + 1]] : p.p.length; shells.push({ k, pts: p.p.slice(k === 0 ? 1 : a, b) }); });
+    shells.forEach(sh => {
+      const pts = sh.pts.map(q => Object.assign({}, q)), rin = PS.inner[sh.k], y0 = pts[0].y, y1 = pts[pts.length - 1].y;
+      const st = sh.k === 0 && PS.step;
+      const loop = st ? [{ r: st.lo, y: y0, f: 0, m: pts[0].m }].concat(pts, [{ r: st.hi, y: y1, f: 0, m: MT.felt }, { r: st.hi, y: st.y, f: 0, m: MT.felt }, { r: st.lo, y: st.y, f: 0, m: MT.felt }, { r: st.lo, y: y0, f: 0, m: MT.felt }])
+        : [{ r: rin, y: y0, f: 0, m: pts[0].m }].concat(pts, [{ r: rin, y: y1, f: 0, m: MT.felt }, { r: rin, y: y0, f: 0, m: MT.felt }]);
+      sc.setPart(sh.k); sc.lathe(loop, { seg: 128 });
+    });
+    buildInternals(sc, spec, top, A);
+  }
   // the front glass: a slightly domed disc with a coating, sitting down inside the barrel
+  if (PS) sc.setPart(PS.glass);
   const gy = top - spec.depth + 0.2, gr = spec.rimIn - 0.6, g = [];
   for (let k = 0; k <= 16; k++) { const s = k / 16, r = gr * (1 - s); g.push({ r, y: gy + spec.dome * (1 - (1 - s) * (1 - s)) * (1 - 0.0), f: 0, m: MT.glass }); }
   sc.lathe(g, { seg: 96 });
@@ -467,9 +554,11 @@ function buildLens(S, spec, atlasRects) {
   // printed text
   (spec.labels || []).forEach(L => {
     const mk = marks[L.on]; if (!mk) return;
+    if (PS) sc.setPart(mk.part);
     sc.decalArc(mk.r, mk.y0 + L.y0, mk.y0 + L.y1, L.a0, L.a1, A[L.rect], L.mat || MT.decal);
   });
   (spec.extra || []).forEach(fn => fn(sc, marks, top));
+  if (PS) { sc.setPart(0); sc.explode = { off: PS.off, ghost: PS.ghost }; }
   return sc;
 }
 
@@ -498,6 +587,18 @@ function makeAtlas() {
     c.fillStyle = '#f2f6fb'; c.font = `800 52px ${FONT}`; c.fillText('1', 26, 238); c.fillText('2', 262, 238);
     c.strokeStyle = '#38a6ff'; c.lineWidth = 7; [[100, 238], [336, 238]].forEach(([x, y]) => { for (let k = 1; k <= 3; k++) { c.beginPath(); c.arc(x, y + 14, 10 + k * 11, -2.2, -0.94); c.stroke(); } });
     c.strokeStyle = '#38a6ff'; c.lineWidth = 6; [[170, 236], [406, 236]].forEach(([x, y]) => { c.strokeRect(x, y - 16, 44, 30); c.fillStyle = '#38a6ff'; c.fillRect(x + 4, y - 12, 30, 22); });
+  });
+  arc('hoodTxt', 'ALC-SH148', 51.0, 3.2, 26.8, { color: '#8d897d', weight: 600, spacing: 2 });
+  DEFS.hoodWin = () => at.add(1024, 552, (c, W, H) => {                          // the window in the hood: a dark slot with a flap
+    c.fillStyle = '#121316'; c.beginPath(); c.roundRect ? c.roundRect(0, 0, W, H, 46) : c.rect(0, 0, W, H); c.fill();
+    c.fillStyle = '#c9c3b1'; c.beginPath(); c.roundRect ? c.roundRect(46, 34, W - 92, H * 0.46, 26) : c.rect(46, 34, W - 92, H * 0.46); c.fill();
+    c.fillStyle = '#a49e8d'; c.fillRect(W * 0.3, H * 0.42, W * 0.4, 14);
+    c.fillStyle = '#3b3c40'; c.beginPath(); c.roundRect ? c.roundRect(W * 0.2, H * 0.62, W * 0.6, H * 0.26, 18) : c.rect(W * 0.2, H * 0.62, W * 0.6, H * 0.26); c.fill();
+    c.strokeStyle = '#6b6c72'; c.lineWidth = 6; c.stroke();
+  });
+  DEFS.ossS = () => at.add(256, 256, (c, W, H) => {                              // the S on the stabiliser unit
+    c.fillStyle = '#2b2d32'; c.beginPath(); c.roundRect ? c.roundRect(4, 4, W - 8, H - 8, 26) : c.rect(4, 4, W - 8, H - 8); c.fill(); c.strokeStyle = '#7c7e86'; c.lineWidth = 6; c.stroke();
+    c.fillStyle = '#e4e5e9'; c.font = `700 ${H * 0.72}px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('S', W / 2, H * 0.54);
   });
   lab('mbFoot', 'metabones', 24, 5.6, { color: '#f1f1f3', weight: 700, font: '"Trebuchet MS", Helvetica, Arial, sans-serif', spacing: 0.4 });
   arc('mbRing', 'EF-E mount T', 33.4, 3.2, 52, { color: '#dcdde0', weight: 600, spacing: 4 }); arc('mbBrand', 'metabones', 33.4, 2.8, 36, { color: '#cfd0d4', weight: 600, spacing: 3 });
@@ -615,8 +716,11 @@ function lensSpec(kind, L) {
   };
   if (kind === 'gm70200') return {                                                      // the white version, from the reference photo (with its tripod foot)
     flange: 24, flangeH: 3.5, rimIn: 40.4, depth: 8, dome: 3.4, rimM: M.plastic,
+    parts: {                                                                            // 0-4 outer shells, 5 hood, 6-10 the insides, 10 also holds the front glass
+      of: { base: 0, collar: 1, sw: 1, iris: 2, scale: 2, gap: 2, zoom: 2, wfront: 3, focus: 3, front: 4 }, inner: [0, 36.2, 38.8, 39.0, 40.4], step: { lo: 20.5, hi: 27.0, y: 3.5 },
+      off: [-36, -18, 0, 18, 36, 84, -46, -22, 2, 26, 50], ghost: [1, 1, 1, 1, 1, 1, 0, 0, 0, 0, 0], glass: 10 },
     bands: [
-      { id: 'base', r: 29.3, h: 19.5, m: M.whiteB, fb: 0.5, ft: 0.3 }, { cone: 15.5, r: 39.2, m: M.whiteB, f: 0.6 },
+      { id: 'base', r: 29.3, h: 19.5, m: M.whiteB, fb: 0.5, ft: 0.3 }, { id: 'cone', cone: 15.5, r: 39.2, m: M.whiteB, f: 0.6 },
       { id: 'collar', r: 39.2, h: 9.5, m: M.whiteB, fb: 0.3, ft: 0.3 }, { id: 'sw', r: 40.4, h: 22.8, m: M.whiteB, fb: 0.4, ft: 0.3 },
       { id: 'iris', r: 41.6, h: 12.2, m: M.whiteRib, cnt: 220, fb: 0.3, ft: 0.3 }, { id: 'scale', r: 41.7, h: 9.5, m: M.whiteB, fb: 0.3, ft: 0.3 },
       { id: 'gap', r: 41.8, h: 2.8, m: M.whiteB }, { id: 'zoom', r: 42.3, h: 26.4, m: M.rubber, cnt: 130, fb: 0.5, ft: 0.5 },
@@ -628,12 +732,18 @@ function lensSpec(kind, L) {
       { on: 'base', y0: 2.0, y1: 4.8, a0: -50, a1: -16, rect: 'emt200' },
       { on: 'wfront', y0: 5.65, y1: 15.65, a0: 20, a1: 33.4, rect: 'gBadge', mat: MT.decal }],
     extra: [(sc, mk) => {
-      roundButton(sc, mk.wfront, 0, mk.wfront.y0 + 10.65, 8.4, MT.whiteB, MT.whiteB);
+      sc.setPart(3); roundButton(sc, mk.wfront, 0, mk.wfront.y0 + 10.65, 8.4, MT.whiteB, MT.whiteB);
+      sc.setPart(1);
       sc.rbox(30, 16, 10, 2.5, MT.whiteB, I3, [0, 42, 43]); sc.rbox(30, 30, 9, 2.5, MT.whiteB, rotX(0.75), [0, 56, 52]);      // the tripod foot: neck, plate and knob
       sc.rbox(34, 62, 7, 2.5, MT.whiteB, I3, [0, 76, 62]);
-      { const hp = [{ r: 45.0, y: 0, f: 0.3, m: M.plastic }, { r: 45.4, y: 14, f: 0, m: M.plastic }, { r: 55.5, y: 54, f: 0.8, m: M.plastic }, { r: 54.5, y: 54, f: 0.4, m: M.felt }, { r: 44.3, y: 14, f: 0, m: M.felt }, { r: 44.3, y: 0, f: 0.3, m: M.felt }];
-        sc.lathe(hp, { seg: 128, pet: { y0: 36, amp: 0.3 } }, rotX(Math.PI), [0, 184, 0]); }                // the hood, reversed and seated over the focus ring
       const kp = new Prof(); kp.start(10.5, MT.whiteRib); kp.band(10.5, 6, MT.whiteRib, { cnt: 40, ft: 0.8, fb: 0.3 }); sc.lathe(kp.p, { seg: 48 }, rotZ(-Math.PI / 2), [15, 34, 48]);
+      // the hood (ALC-SH148), turned round and seated over the focus ring: nearly straight sides, a slot window near its base, scalloped at the sides
+      sc.setPart(5);
+      const hp = [{ r: 44.8, y: 0, f: 0, m: M.whiteB }, { r: 49.6, y: 0, f: 0.4, m: M.whiteB }, { r: 49.9, y: 8, f: 0, m: M.whiteB }, { r: 51.9, y: 77, f: 0.9, m: M.whiteB },
+        { r: 50.1, y: 77, f: 0.3, m: M.felt }, { r: 47.9, y: 12, f: 0, m: M.felt }, { r: 44.8, y: 12, f: 0, m: M.felt }, { r: 44.8, y: 0, f: 0, m: M.felt }];
+      sc.lathe(hp, { seg: 144, pet: { y0: 38, amp: 0.5 } }, rotX(Math.PI), [0, 201, 0]);
+      sc.decalArc(50.4, 201 - 27, 201 - 13, -14.8, 14.8, sc.atlasL.hoodWin, MT.decal);
+      sc.decalArc(51.5, 201 - 52, 201 - 48.8, -13.4, 13.4, sc.atlasL.hoodTxt, MT.decal);
     }]
   };
   return {                                                                              // canon1635, from the reference photo
@@ -770,8 +880,8 @@ function build(item, L) {
 function mountAll(list) {                                       // list: [{canvas, item}]
   const made = list.map(e => { const L = makeAtlas(); return { sc: build(e.item, L), cv: L.rectOf.cv }; });   // every model gets a small atlas of its own
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else R.tilt = 22 * D2R; if (m === 'lens') { R.ref = { hy: 101, rad: 70, radV: 47 }; R.cy = made[i].sc.bounds().ymin + R.ref.hy; } } catch (err) { console.warn('3D unavailable', err); return null; }
-    return { draw: a => R.draw(a), resize: () => R.resize(), r: R };
+    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
+    return { draw: (a, e) => R.draw(a, e), resize: () => R.resize(), r: R, canExplode: !!(R && R.ex) };
   });
 }
 window.EQ3D = { mountAll, ok: (function () { try { return !!document.createElement('canvas').getContext('webgl2'); } catch (e) { return false; } })() };

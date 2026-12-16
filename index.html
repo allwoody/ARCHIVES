@@ -1168,6 +1168,9 @@
   .eq-model canvas { position: absolute; inset: 0; width: 100%; height: 100%; display: block; cursor: grab; touch-action: pan-y; }
   .eq-model canvas:active { cursor: grabbing; }
   .eq-model::after { content: ""; position: absolute; left: 22%; right: 22%; bottom: 3%; height: 7%; border-radius: 50%; background: radial-gradient(ellipse at center, rgba(0, 0, 0, 0.5), transparent 70%); filter: blur(5px); pointer-events: none; z-index: -1; }
+  .eq-pop { position: absolute; top: 4px; left: 50%; z-index: 4; transform: translate(-50%, -6px); padding: 8px 16px; border: 1px solid rgba(255, 255, 255, 0.55); border-radius: 999px; background: rgba(14, 14, 16, 0.82); color: #fff; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; white-space: nowrap; opacity: 0; pointer-events: none; transition: opacity 0.25s, transform 0.25s, background 0.2s; backdrop-filter: blur(3px); }
+  .eq-open .eq-pop { opacity: 1; pointer-events: auto; transform: translate(-50%, 0); }
+  .eq-pop:hover, .eq-pop:focus-visible { background: rgba(255, 255, 255, 0.92); color: #111; outline: none; }
   .eq-nogl { position: absolute; inset: 0; display: flex; align-items: center; justify-content: center; text-align: center; color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; padding: 20px; }
   .eq-text { flex: none; text-align: center; padding: 10px 6px 0; }
   .eq-name { margin: 0; font-size: calc(var(--efs, 1) * 15px); font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
@@ -3556,10 +3559,15 @@ const equip = (function () {
     raf = 0;
     if (!$('view-equip').classList.contains('on')) return;       // away from the page: stop (render() starts it again)
     const dt = Math.min(0.1, (t - (last || t)) / 1000); last = t;
-    hs.forEach(h => { if (!h.r || !h.vis) return; if (!h.down) { h.v += (0.32 - h.v) * Math.min(1, dt * 1.5); h.a += h.v * dt; } h.r.draw(h.a); });
+    hs.forEach(h => {
+      if (!h.r || !h.vis) return;
+      if (h.e !== h.t) { h.e += (h.t - h.e) * Math.min(1, dt * 5.5); if (Math.abs(h.t - h.e) < 0.002) h.e = h.t; }      // coming apart / back together
+      if (!h.down) { h.v += ((h.t ? 0.12 : 0.32) - h.v) * Math.min(1, dt * 1.5); h.a += h.v * dt; }
+      h.r.draw(h.a, h.e);
+    });
     raf = requestAnimationFrame(frame);
   }
-  function drawOnce() { hs.forEach(h => { if (h.r) { h.r.resize(); h.r.draw(h.a); } }); }
+  function drawOnce() { hs.forEach(h => { if (h.r) { h.r.resize(); h.r.draw(h.a, h.e); } }); }
   function render() {
     const grid = $('eqGrid'), list = Array.isArray(window.EQUIPMENT) ? window.EQUIPMENT : [], key = JSON.stringify(list);
     cancelAnimationFrame(raf); raf = 0; last = 0;
@@ -3575,7 +3583,18 @@ const equip = (function () {
       });
       const ok = window.EQ3D && window.EQ3D.ok, made = ok ? window.EQ3D.mountAll(jobs) : [];
       jobs.forEach((j, i) => {
-        const h = { r: made[i] || null, a: 0.6 + i * 0.9, v: 0.32, vis: true, down: false, box: j.box, cv: j.canvas };
+        const h = { r: made[i] || null, a: 0.6 + i * 0.9, v: 0.32, vis: true, down: false, box: j.box, cv: j.canvas, e: 0, t: 0 };
+        if (h.r && h.r.canExplode && j.item.find) {                          // hover (or tap) to take the lens apart, with a link to the photos shot with it
+          const pop = document.createElement('a'); pop.className = 'eq-pop'; pop.tabIndex = -1; pop.textContent = 'View products with this lens';
+          pop.href = '#index?q=' + encodeURIComponent(j.item.find); j.box.appendChild(pop);
+          const set = on => { h.t = on ? 1 : 0; j.box.classList.toggle('eq-open', !!on); pop.tabIndex = on ? 0 : -1; if (reduceMotion) { h.e = h.t; h.r.draw(h.a, h.e); } };
+          h.set = set;
+          j.box.addEventListener('pointerenter', e => { if (e.pointerType === 'mouse') set(true); });
+          j.box.addEventListener('pointerleave', e => { if (e.pointerType === 'mouse') set(false); });
+          j.box.addEventListener('focusin', () => set(true)); j.box.addEventListener('focusout', e => { if (!j.box.contains(e.relatedTarget)) set(false); });
+          let tx = 0, ty = 0; j.canvas.addEventListener('pointerdown', e => { tx = e.clientX; ty = e.clientY; });
+          j.canvas.addEventListener('pointerup', e => { if (e.pointerType !== 'mouse' && Math.hypot(e.clientX - tx, e.clientY - ty) < 8) set(!h.t); });
+        }
         if (!h.r) { j.canvas.remove(); j.box.insertAdjacentHTML('beforeend', '<div class="eq-nogl">3D preview isn\'t supported in this browser</div>'); }
         let x0 = 0; const cv = j.canvas;
         cv.addEventListener('pointerdown', e => { h.down = true; x0 = e.clientX; h.v = 0; try { cv.setPointerCapture(e.pointerId); } catch (_) {} });
@@ -3587,6 +3606,7 @@ const equip = (function () {
       if (window.IntersectionObserver) { io = new IntersectionObserver(es => es.forEach(en => { const h = hs.find(q => q.box === en.target); if (h) h.vis = en.isIntersecting; }), { rootMargin: '80px' }); hs.forEach(h => io.observe(h.box)); }
       if (window.ResizeObserver) { ro = new ResizeObserver(() => { layout(grid, hs.length); hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); }); ro.observe(grid); }
     }
+    hs.forEach(h => { if (h.set) h.set(false); });                    // coming back to the page: everything starts together
     layout(grid, hs.length);
     requestAnimationFrame(() => { hs.forEach(h => h.r && h.r.resize()); if (reduceMotion) drawOnce(); });
     if (!reduceMotion) raf = requestAnimationFrame(frame);
