@@ -40,6 +40,7 @@ const MT = {
   ledB:     { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.0 },
   ledB2:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 2.6 },
   ledB3:    { c: [0.25, 0.75, 1.0],     m: 0,   r: 0.3,  fx: 0, e: 3.3 },
+  sensorG:  { c: [0.02, 0.015, 0.05],   m: 0,   r: 0.03, fx: 5, e: 0.6 },
   pcb:      { c: [0.03, 0.20, 0.10],    m: 0.2, r: 0.42, fx: 0 },
   copper:   { c: [0.72, 0.38, 0.20],    m: 1,   r: 0.3,  fx: 0 },
   gear:     { c: [0.62, 0.63, 0.67],    m: 0.9, r: 0.34, fx: 1 }
@@ -372,6 +373,7 @@ void main() {
     vec3 sheen = 0.5 + 0.5 * cos(6.2831 * (vec3(0.0, 0.33, 0.67) + ang * 1.35 + 0.1));
     vec3 tint = albedo + sheen * (0.012 + 0.16 * pow(ang, 1.6)) * vec3(0.8, 0.5, 1.0) * (1.0 - 0.8 * step(0.04, albedo.g));
     spec = env(R, 0.04 + grime * 0.4) * (0.04 + 0.6 * fr + 0.05) * (1.0 - grime * 0.35); spec += env(R, 0.6) * grime * 0.05;
+    if (emis > 0.3 && emis < 1.5) { float pv = vL.x * 0.03 + vL.y * 0.05; float w = 0.5 + 0.5 * sin(pv * 6.0 + ang * 2.5 + 1.0); tint += mix(vec3(0.45, 0.16, 0.70), vec3(0.10, 0.55, 0.36), w) * (0.10 + 0.10 * ang); }   // the coated sensor: bands of purple and green
     diff = tint;
     spec *= 0.55 + 0.45 * smoothstep(0.0, 0.5, NV);
     if (albedo.g > 0.03) { spec *= vec3(0.3, 1.0, 0.65) * 2.2; diff += vec3(0.0, 0.05, 0.03) * (0.4 + 2.2 * pow(1.0 - NV, 2.0)); }
@@ -826,8 +828,10 @@ function buildBody(L) {
   // the lens mount: orange rim, silver ring with six screws, the dark throat, the sensor with its colour sheen, contacts
   sc.lathe([{ r: 29.8, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 0, f: 0, m: M.orangeR }, { r: 31.9, y: 1.0, f: 0.3, m: M.orangeR }, { r: 29.8, y: 1.0, f: 0, m: M.orangeR }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ - 0.2]);
   sc.lathe([{ r: 30.7, y: 0, f: 0, m: M.brushed }, { r: 30.7, y: 3.4, f: 0.6, m: M.brushed }, { r: 24.3, y: 3.4, f: 0.5, m: M.brushed }, { r: 24.3, y: -18, f: 0, m: M.void }, { r: 0, y: -18, f: 0, m: M.void }], { seg: 128 }, rotX(Math.PI / 2), [MX, MY, MZ]);
-  sc.rbox(43, 31, 0.6, 0.5, M.void, I3, [MX, MY, MZ + 3.4 - 18 + 0.4]);
-  sc.decalQuad(36.8, 25, L.sens, MT.decalG, I3, [MX, MY, MZ + 3.4 - 18 + 0.74]);
+  sc.lathe([{ r: 0, y: 0, f: 0, m: M.void }, { r: 24.4, y: 0, f: 0, m: M.void }], { seg: 96 }, rotX(Math.PI / 2), [MX, MY, MZ + 0.3]);         // the dark opening of the mount, in front of the body face
+  sc.rbox(39.4, 27.6, 0.3, 0.1, M.void, I3, [MX, MY, MZ + 0.5]);
+  sc.rbox(38.2, 26.4, 0.3, 0.1, M.brushed, I3, [MX, MY, MZ + 0.75]);                                 // the frame around the sensor
+  sc.rbox(36.8, 25, 0.3, 0.1, M.sensorG, I3, [MX, MY, MZ + 1.05]);                                   // the sensor: coated glass with bands of colour that catches the light like the lens elements
   [[26.8, 0], [-26.8, 0], [18.9, 18.9], [-18.9, 18.9], [18.9, -18.9], [-18.9, -18.9]].forEach(([dx, dy]) => {                  // six screws
     const p = new Prof(); p.start(1.9, M.metal); p.band(1.9, 0.5, M.metal, { ft: 0.25 }); sc.lathe(p.p, { seg: 20 }, rotX(Math.PI / 2), [MX + dx, MY + dy, MZ + 3.4]);
     sc.rbox(3.0, 0.45, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]); sc.rbox(0.45, 3.0, 0.3, 0.1, M.void, I3, [MX + dx, MY + dy, MZ + 3.95]);
@@ -899,7 +903,7 @@ function buildMic(L) {
   const sc = new Scene(), M = MT, blk = M.rodeBlk;
   const unit = (x, z, ang, rx, led) => {
     const R = rotY(ang), F = mmul(R, rotX(Math.PI / 2)), P = (a, b, c) => { const v = mv(R, [a, b, c]); return [x + v[0], v[1], z + v[2]]; };
-    sc.rbox(44.5, 45, 18.5, 3.0, blk, R, P(0, 0, 0));
+    sc.rbox(44.5, 45, 18.5, 1.1, blk, R, P(0, 0, 0));
     sc.rbox(20, 34, 4, 1.6, blk, R, P(0, -4, -11)); sc.rbox(20, 4.5, 9, 1.2, blk, R, P(0, -22, -13.2));         // the clip on the back
     { const bp = new Prof(); bp.start(3.8, M.brushed); bp.band(3.8, 0.9, M.brushed, { ft: 0.3 }); bp.at(2.6, 0.9, blk, 0.2); sc.lathe(bp.p, { seg: 24 }, F, P(rx ? -14 : 0, 22.2, 4)); }   // the round power button, on the top edge
     { const lp = new Prof(); lp.start(1.5, led); lp.band(1.5, 0.4, led, { ft: 0.2 }); sc.lathe(lp.p, { seg: 16 }, rotX(0) && mmul(R, I3), P(-17, 22.3, 4)); }   // a status light (blinks)
@@ -907,7 +911,7 @@ function buildMic(L) {
     sc.decalQuad(24, 2.8, L.rWgo, MT.decal, R, P(0, rx ? -1 : -14, 9.31));
     { const gp = new Prof(); gp.start(1.5, M.gold); gp.band(1.5, 0.4, M.gold, { ft: 0.2 }); sc.lathe(gp.p, { seg: 16 }, F, P(0, rx ? 0.5 : -5, 9.25)); }   // the gold dot
     if (rx) {
-      sc.rbox(30, 18, 0.8, 1.6, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -14, 9.4)); sc.decalQuad(27, 16, L.rxScr, MT.decal, R, P(0, -14, 13));
+      sc.rbox(30, 17, 0.5, 0.25, n => (n[2] > 0.7 ? M.screen : blk), R, P(0, -12.4, 9.3)); sc.decalQuad(27, 15, L.rxScr, MT.decal, R, P(0, -12.4, 9.58));
       sc.rbox(1.2, 5, 3, 0.6, M.void, R, P(-22.3, -2, 0));                                                     // the mic input
     } else {
       sc.fur([0, 0, 0], [12.5, 9.5, 7.4], 3.0, 14, R, P(0, 22.5 + 1.6, 0.5));                                      // a furry wind screen sitting on top of the capsule
