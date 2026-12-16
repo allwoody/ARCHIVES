@@ -28,6 +28,12 @@ const SITE = {
     "Find what you love, and let it destroy you."
   ],
 
+  aboutPhotos: [                  // photos under the About text, left to right (files in images/about)
+    { src: "images/about/sideline.jpg", alt: "Aidan on the sideline at the Army-Navy game with a camera on a gimbal" },
+    { src: "images/about/film.jpg", alt: "Aidan in a red and brown striped shirt and sunglasses, shot on film" },
+    { src: "images/about/moose.jpg", alt: "Aidan smiling in a moose hat in a gift shop" }
+  ],
+
   contact: {
     commissions: "open",          // "open" or "closed": shown at the top of the Contact page
     formKey: "9ebb54d5-dea8-4f77-bd17-4818ea870a6b",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
