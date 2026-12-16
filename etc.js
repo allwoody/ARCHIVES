@@ -26,11 +26,11 @@ window.ETC = {
   quotes: [
     { date: "Dec 15, 2026 \u00b7 11:51 PM", text: "Show me your thorns and I'll show you hands ready to bleed.", by: "Unknown" },
     { date: "Dec 14, 2026 \u00b7 9:18 PM", text: "Bend the architecture, make the world around you better.", by: "Unknown" },
-    { date: "Dec 13, 2026 \u00b7 1:42 AM", text: "Watching you dancing up there, changing direction, you painting the sky with your hair.", by: "Quadeca, \u201cTexas Blue\u201d (feat. Kevin Abstract), Scrapyard (2024)" },
-    { date: "Dec 12, 2026 \u00b7 4:07 PM", text: "You wasn't perfect, but you made life worth it.", by: "Kanye West, \u201cBlame Game\u201d (feat. John Legend), My Beautiful Dark Twisted Fantasy (2010)" },
     { date: "Dec 11, 2026 \u00b7 10:33 PM", text: "If nothing saves us from death, at least love should save us from life.", by: "Pablo Neruda (attributed)" },
   ],
   lyrics: [
     { date: "Dec 15, 2026 \u00b7 11:51 PM", text: "Bullet to your rose, then I watch your petals fold", song: "God Is Fair, Sexy Nasty (feat. Kendrick Lamar)", artist: "Mac Miller", album: "The Divine Feminine", year: "2016", cover: "images/etc/the-divine-feminine.jpg", time: "0:47-0:49, 2:07-2:09, 3:27-3:29", length: "8:42" },
+    { date: "Dec 13, 2026 \u00b7 1:42 AM", text: "Watching you dancing up there, changing direction, you painting the sky with your hair", song: "Texas Blue (feat. Kevin Abstract)", artist: "Quadeca", album: "Scrapyard", year: "2024", cover: "images/etc/scrapyard.jpg", time: "2:25-2:34", length: "5:23" },
+    { date: "Dec 12, 2026 \u00b7 4:07 PM", text: "You wasn't perfect, but you made life worth it", song: "Blame Game (feat. John Legend)", artist: "Kanye West", album: "My Beautiful Dark Twisted Fantasy", year: "2010", cover: "images/etc/mbdtf.jpg", time: "2:09-2:11", length: "7:49" },
   ]
 };
