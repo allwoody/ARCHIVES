@@ -1261,10 +1261,9 @@ function buildCase(L) {
   sc.tube([[-176, HB, -D / 2 - 11], [176, HB, -D / 2 - 11]], 5, G, 14, true);
   [-170, -130, -50, 0, 50, 130, 170].forEach(x => sc.rbox(18, 22, 14, 5, G, I3, [x, HB - 9, -D / 2 - 6]));
   // the wheel end: two off-road wheels, each sitting in its own pocket (a dark recess with a moulded hood) so nothing passes through the shell
-  [-1, 1].forEach(sz => { const z = sz * 60, x = -W / 2 - 30;
+  [-1, 1].forEach(sz => { const z = sz * 62, x = -W / 2 + 3;          // the axle sits right at the end wall, so half the tyre is inside the case and half shows
     const p = new Prof(); p.start(36, M.rubber); p.band(36, 32, M.rubber, { cnt: 24, fb: 7, ft: 7 }); p.at(27, 32, M.rubber, 3); p.at(17, 27, M.rubber, 2); p.at(0, 27, M.rubber); sc.lathe(p.p, { seg: 44 }, rotX(Math.PI / 2), [x, 37, z - 16]);
-    sc.extrude(roundPoly([[-45, 0], [45, 0], [45, 40], [0, 82], [-45, 40]], [2, 2, 26, 30, 26], 6), 3, 1, M.void, YZ, [-W / 2 + 2.6, 0, z]);   // the dark pocket on the end wall
-    [-1, 1].forEach(e => sc.extrude(roundPoly([[0, 0], [44, 0], [44, 54], [20, 84], [0, 84]], [0, 6, 14, 10, 0], 5), 7, 2.4, G, mmul(rotY(Math.PI), I3), [-W / 2 + 3, 0, z + e * 22]));   // the moulded hood either side of the tyre
+    sc.extrude(roundPoly([[-21, 0], [21, 0], [21, 44], [-21, 44]], [2, 2, 10, 10], 5), 2, 0.6, M.void, YZ, [-W / 2 + 2.2, 0, z]); sc.extrude(roundPoly([[-21, 0], [21, 0], [21, 44], [-21, 44]], [2, 2, 10, 10], 5), 30, 0.6, M.void, I3, [-W / 2 + 14, 0, z]);   // the cut-out the tyre sits in
     sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 7, y: 0, m: M.brushed }, { r: 7, y: 48, m: M.brushed }, { r: 0, y: 48, m: M.brushed }], { seg: 14 }, rotX(Math.PI / 2), [x, 37, z - 24]); });
   // the other end: the top handle (it is on top when the case stands on its wheels), its grip running across the end
   [-1, 1].forEach(e => sc.extrude(roundPoly([[0, -16], [30, -9], [30, 9], [0, 16]], [0, 4, 4, 0], 3), 16, 3.4, GL, I3, [W / 2 - 3, HB * 0.52, e * 92]));
