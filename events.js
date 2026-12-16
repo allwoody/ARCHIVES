@@ -806,7 +806,7 @@ const COLLECTIONS = [
 
 /* ============================================================
    VIDEOS, SHORTS, FILMS : the three tape shelves under Videography
-     VIDEOS = Showreels,  SHORTS = Shorts (short films, little pieces),  FILMS = Films (bigger projects)
+     VIDEOS = Showreels (the video Look Books: monthly, yearly and favorites reels),  SHORTS = Shorts (short films, little pieces),  FILMS = Films (bigger projects)
    Every tape on every shelf takes the same fields:
    Each one becomes a VHS tape with its title hand-written on the label. Clicking it plays the video
    right on the site, in a pop-up player (the video itself is hosted on YouTube; it can be unlisted).

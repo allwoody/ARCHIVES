@@ -1931,7 +1931,7 @@ function buildNav() {
   const explore = (latest ? link('#' + esc(latest.id), 'latest', 'Latest', latest.title) : '') +
     link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index'); 
   const projects = link('#favorites', 'favorites', 'Look Books', '', 'gold') + BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
-  const videos = link('#tapes', 'tapes', 'Showreels', '', 'gold') + link('#shorts', 'shorts', 'Shorts', '', 'gold') + link('#films', 'films', 'Films', '', 'gold'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
+  const videos = link('#tapes', 'tapes', 'Showreels', '', 'gold') + link('#shorts', 'shorts', 'Shorts') + link('#films', 'films', 'Films'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
   const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#equipment', 'equipment', 'Equipment', 'My cameras and lenses') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
@@ -3587,7 +3587,7 @@ function drawWave(cv) {
    A tape marked locked:true is greyed out with a lock, like an unexplored region on the map. */
 /* three shelves share the VHS look: Showreels, Shorts and Films (the lists live in events.js: VIDEOS, SHORTS, FILMS) */
 const SHELVES = {
-  tapes:  { title: 'Showreels', desc: 'My reels, each kept on its own tape.', list: typeof VIDEOS !== 'undefined' ? VIDEOS : [] },
+  tapes:  { title: 'Showreels', desc: 'The best of each month and year, and my favorites, cut together and kept on tape.', list: typeof VIDEOS !== 'undefined' ? VIDEOS : [] },
   shorts: { title: 'Shorts', desc: 'Short films and little pieces, made here and there.', list: typeof SHORTS !== 'undefined' ? SHORTS : [] },
   films:  { title: 'Films', desc: 'The bigger projects: full productions and films.', list: typeof FILMS !== 'undefined' ? FILMS : [] }
 };
