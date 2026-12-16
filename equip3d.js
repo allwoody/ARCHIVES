@@ -1228,23 +1228,23 @@ const FACE = { top: I3, front: rotX(Math.PI / 2), back: rotX(-Math.PI / 2), righ
 /* ---------- Condition 1 Case #300 (closed on show, opens on hover): x long, y up, z deep; the lid swings on its back edge ---------- */
 function buildCase(L) {
   // Condition 1 #300, rebuilt from the photos: ext 554.7 x 351 x 228.6 mm (21.84" x 13.82" x 9"). x runs along the length, z is the depth (+z = front), y is up.
-  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 131, HL = 65, Rr = 95, RB = 20;
+  const sc = new Scene(), M = MT, W = 554.7, D = 351, HB = 131, HL = 65, Rr = 60, RB = 20, RT = 30, BI = 4;
   const lidY = HB + HL, FL = rotX(Math.PI), TOPR = rotX(-Math.PI / 2), YZ = rotY(-Math.PI / 2), G = M.caseG, GL = M.caseL;
   const rrPath = (w, d, r, y) => { const o = []; [[1, 1, 0], [-1, 1, 90], [-1, -1, 180], [1, -1, 270]].forEach(([sx, sz, a0]) => { for (let k = 0; k <= 8; k++) { const a = (a0 + 90 * k / 8) * D2R; o.push([sx * (w / 2 - r) + r * Math.cos(a), y, sz * (d / 2 - r) + r * Math.sin(a)]); } }); return [o[o.length - 2], o[o.length - 1]].concat(o, [o[0], o[1]]); };
   const oct = (w, d, c, r) => roundPoly([[-w / 2 + c, -d / 2], [w / 2 - c, -d / 2], [w / 2, -d / 2 + c], [w / 2, d / 2 - c], [w / 2 - c, d / 2], [-w / 2 + c, d / 2], [-w / 2, d / 2 - c], [-w / 2, -d / 2 + c]], r, 4);
-  const ball = (y0, up) => { const S = []; for (let t = 0; t <= 8; t++) { const a = t / 8 * Math.PI / 2, ins = RB * (1 - Math.cos(a)), y = y0 + (up ? 1 : -1) * RB * Math.sin(a), w = W - 6 - 2 * ins, d = D - 6 - 2 * ins; S.push({ y, x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, r: Math.max(4, Rr - 3 - ins) }); } if (!up) S.reverse(); sc.loft(S, G, I3, [0, 0, 0]); };   // a rounded edge that rolls over like a ball, top or bottom
+  const ball = (y0, up, R, bi) => { const S = []; for (let t = 0; t <= 8; t++) { const a = t / 8 * Math.PI / 2, ins = R * (1 - Math.cos(a)), y = y0 + (up ? 1 : -1) * R * Math.sin(a), w = W - 6 - 2 * bi - 2 * ins, d = D - 6 - 2 * bi - 2 * ins; S.push({ y, x0: -w / 2, x1: w / 2, z0: -d / 2, z1: d / 2, r: Math.max(4, Rr - 3 - bi - ins) }); } if (!up) S.reverse(); sc.loft(S, G, I3, [0, 0, 0]); };   // a rounded edge that rolls over like a ball, top or bottom
   const rib = (x, z, nz, h, y0) => sc.rbox(10, h, 7, 3.2, G, I3, [x, y0 + h / 2, z + nz * 3]);                       // a vertical moulded rib standing off a long wall
   const erib = (z, x, nx, h, y0) => sc.rbox(7, h, 10, 3.2, G, I3, [x + nx * 3, y0 + h / 2, z]);                      // the same on an end wall
   // ================= part 0: the base =================
   sc.setPart(0);
-  sc.tray(W - 6, D - 6, HB - RB, Rr - 3, 9, 10, G, M.felt2, I3, [0, RB, 0]);
-  ball(RB, false);                                                                                       // the rounded underside
+  sc.tray(W - 6 - 2 * BI, D - 6 - 2 * BI, HB - RB, Rr - 3 - BI, 9, 10, G, M.felt2, I3, [0, RB, 0]);
+  ball(RB, false, RB, BI);                                                                                       // the rounded underside
   sc.tube(rrPath(W + 2, D + 2, Rr + 1, HB - 5), 5.5, G, 14, false);                                           // the base half of the thick seam band
   // long-wall ribs: pairs near each end on the front and back, as in the photos
-  [-125, 125].forEach(x => rib(x, D / 2 - 3, 1, HB - 30, 20));
-  [-170, -150, 150, 170].forEach(x => rib(x, -D / 2 + 3, -1, HB - 30, 20));
+  [-125, 125].forEach(x => rib(x, D / 2 - 3 - BI, 1, HB - 30, 20));
+  [-170, -150, 150, 170].forEach(x => rib(x, -D / 2 + 3 + BI, -1, HB - 30, 20));
   // end-wall ribs
-  [-1, 1].forEach(nx => [-70, -52, 52, 70].forEach(z => erib(z, nx * (W / 2 - 3), nx, HB - 40, 24)));
+  [-1, 1].forEach(nx => [-70, -52, 52, 70].forEach(z => erib(z, nx * (W / 2 - 3 - BI), nx, HB - 40, 24)));
   // the front: a rail along the seam, the carry handle folded down from it, the pressure valve under it
   sc.tube([[-172, HB - 10, D / 2 + 13], [172, HB - 10, D / 2 + 13]], 7, G, 16, true);                    // the rail along the seam
   [-1, 1].forEach(k => sc.rbox(20, 26, 12, 5, G, I3, [k * 172, HB - 10, D / 2 + 6]));
@@ -1255,18 +1255,18 @@ function buildCase(L) {
   [-1, 1].forEach(k => sc.extrude(truss, 14, 3.4, GL, YZ, [k * 100, HB - 10, D / 2 + 20], null, twin));
   { const g = new Prof(); g.p.push({ r: 0, y: -100, m: GL }, { r: 10, y: -100, m: GL }, { r: 10, y: -82, m: GL }, { r: 13.5, y: -78, f: 3, m: M.rubG }, { r: 13.5, y: 78, f: 3, m: M.rubG }, { r: 10, y: 82, m: GL }, { r: 10, y: 100, m: GL }, { r: 0, y: 100, m: GL });
     sc.lathe(g.p, { seg: 28 }, rotZ(Math.PI / 2), [0, HB - 100, D / 2 + 20]); }
-  sc.extrude(roundPoly([[-14, 10], [14, 10], [10, -12], [-10, -12]], 3, 3), 4, 1.2, G, I3, [0, HB - 44, D / 2 + 2]); sc.lathe([{ r: 0, y: 0, m: M.caseT }, { r: 5.5, y: 0, f: 1, m: M.caseT }, { r: 5.5, y: 4, f: 1.4, m: M.caseT }, { r: 0, y: 4, m: M.caseT }], { seg: 20 }, rotX(Math.PI / 2), [0, HB - 45, D / 2 + 3.5]);
-  [-1, 1].forEach(k => sc.rbox(34, 12, 10, 3, G, I3, [k * (W / 2 - 122), HB - 62, D / 2 + 5]));            // the keepers the latches hook under
+  sc.extrude(roundPoly([[-14, 10], [14, 10], [10, -12], [-10, -12]], 3, 3), 4, 1.2, G, I3, [0, HB - 44, D / 2 + 2 - BI]); sc.lathe([{ r: 0, y: 0, m: M.caseT }, { r: 5.5, y: 0, f: 1, m: M.caseT }, { r: 5.5, y: 4, f: 1.4, m: M.caseT }, { r: 0, y: 4, m: M.caseT }], { seg: 20 }, rotX(Math.PI / 2), [0, HB - 45, D / 2 + 3.5 - BI]);
+  [-1, 1].forEach(k => sc.rbox(34, 12, 10, 3, G, I3, [k * (W / 2 - 122), HB - 62, D / 2 + 5 - BI]));            // the keepers the latches hook under
   // the back: a hinge bar along the seam with six knuckle blocks
   sc.tube([[-176, HB, -D / 2 - 11], [176, HB, -D / 2 - 11]], 5, G, 14, true);
   [-170, -130, -50, 0, 50, 130, 170].forEach(x => sc.rbox(18, 22, 14, 5, G, I3, [x, HB - 9, -D / 2 - 6]));
   // the wheel end: two off-road wheels, each sitting in its own pocket (a dark recess with a moulded hood) so nothing passes through the shell
-  [-1, 1].forEach(sz => { const z = sz * 62, x = -W / 2 + 3;          // the axle sits right at the end wall, so half the tyre is inside the case and half shows
+  [-1, 1].forEach(sz => { const z = sz * (D / 2 - 25 - 16), rc = Rr - 3 - BI, dz = Math.max(0, Math.abs(z) - (D / 2 - 3 - BI - rc)), x = -(W / 2 - 3 - BI) + (rc - Math.sqrt(rc * rc - dz * dz));          // the axle sits right at the end wall, so half the tyre is inside the case and half shows
     const p = new Prof(); p.start(36, M.rubber); p.band(36, 32, M.rubber, { cnt: 24, fb: 7, ft: 7 }); p.at(27, 32, M.rubber, 3); p.at(17, 27, M.rubber, 2); p.at(0, 27, M.rubber); sc.lathe(p.p, { seg: 44 }, rotX(Math.PI / 2), [x, 37, z - 16]);
-    sc.extrude(roundPoly([[-21, 0], [21, 0], [21, 44], [-21, 44]], [2, 2, 10, 10], 5), 2, 0.6, M.void, YZ, [-W / 2 + 2.2, 0, z]); sc.extrude(roundPoly([[-21, 0], [21, 0], [21, 44], [-21, 44]], [2, 2, 10, 10], 5), 30, 0.6, M.void, I3, [-W / 2 + 14, 0, z]);   // the cut-out the tyre sits in
+    sc.extrude(roundPoly([[-21, 0], [21, 0], [21, 44], [-21, 44]], [2, 2, 10, 10], 5), 36, 0.6, M.void, I3, [x + 10, 0, z]);   // the cut-out the tyre sits in
     sc.lathe([{ r: 0, y: 0, m: M.brushed }, { r: 7, y: 0, m: M.brushed }, { r: 7, y: 48, m: M.brushed }, { r: 0, y: 48, m: M.brushed }], { seg: 14 }, rotX(Math.PI / 2), [x, 37, z - 24]); });
   // the other end: the top handle (it is on top when the case stands on its wheels), its grip running across the end
-  [-1, 1].forEach(e => sc.extrude(roundPoly([[0, -16], [30, -9], [30, 9], [0, 16]], [0, 4, 4, 0], 3), 16, 3.4, GL, I3, [W / 2 - 3, HB * 0.52, e * 92]));
+  [-1, 1].forEach(e => sc.extrude(roundPoly([[0, -16], [30, -9], [30, 9], [0, 16]], [0, 4, 4, 0], 3), 16, 3.4, GL, I3, [W / 2 - 3 - BI, HB * 0.52, e * 92]));
   { const g = new Prof(); g.p.push({ r: 0, y: -100, m: GL }, { r: 10, y: -100, m: GL }, { r: 10, y: -84, m: GL }, { r: 12.5, y: -78, f: 3, m: M.rubG }, { r: 12.5, y: 78, f: 3, m: M.rubG }, { r: 10, y: 84, m: GL }, { r: 10, y: 100, m: GL }, { r: 0, y: 100, m: GL }); sc.lathe(g.p, { seg: 26 }, rotX(Math.PI / 2), [W / 2 + 24, HB * 0.52, 0]); }
   // the padded divider insert
   const dv = (w, d, x, z, h) => { h = (h || 100) - 22; sc.rbox(w, h, d, 3.5, M.felt2, I3, [x, RB + 10 + h / 2, z]); };
@@ -1276,8 +1276,8 @@ function buildCase(L) {
   [-1, 1].forEach(k => [-29, 29].forEach(o => sc.rbox(8, 70, 14, 3.2, G, I3, [k * (W / 2 - 122) + o, HB - 48, D / 2 + 6])));   // the guard ribs either side of each latch, on the base
   // ================= part 1: the lid =================
   sc.setPart(1);
-  sc.tray(W - 6, D - 6, HL - RB, Rr - 3, 9, 8, G, M.fabricB, FL, [0, lidY - RB, 0]);
-  ball(lidY - RB, true);                                                                                 // the rounded top edge
+  sc.tray(W - 6, D - 6, HL - RT, Rr - 3, 9, 8, G, M.fabricB, FL, [0, lidY - RT, 0]);
+  ball(lidY - RT, true, RT, 0);                                                                                 // the rounded top edge
   sc.tube(rrPath(W + 2, D + 2, Rr + 1, HB + 5), 5.5, G, 14, false);                                           // the lid's lip
   sc.extrude(oct(W - 30, D - 30, 92, 34), 6, 2.4, G, TOPR, [0, lidY + 0.5, 0]);                             // the deck
   // the moulding on top: thin raised ribs drawn round the octagon, the deck edge and the corner diamonds (the big areas stay flat)
@@ -1291,7 +1291,7 @@ function buildCase(L) {
   [-1, 1].forEach(k => { sc.rbox(46, 24, 12, 4, G, I3, [k * (W / 2 - 122), HB + 30, D / 2 + 2]); sc.tube([[k * (W / 2 - 122) - 20, HB + 26, D / 2 + 11], [k * (W / 2 - 122) + 20, HB + 26, D / 2 + 11]], 3.2, M.brushed, 12, true); });   // the latch seats on the lid
   [-150, -90, 90, 150].forEach(x => sc.rbox(30, 20, 12, 5, G, I3, [x, HB + 9, -D / 2 - 6]));
   [-1, 1].forEach(k => [-29, 29].forEach(o => sc.extrude(roundPoly([[0, -2], [17, -2], [17, 24], [0, 40]], [0, 2, 4, 0], 3), 8, 2.4, G, YZ, [k * (W / 2 - 122) + o, HB + 2, D / 2 - 2])));   // the guard wings either side of each latch, on the lid
-  const lidC = lidY - RB;
+  const lidC = lidY - RT;
   // the organizer in the lid
   const oy = lidC - 12;
   sc.rbox(498, 3, 300, 1.4, M.fabricB, I3, [0, lidC - 9.5, 0]);
