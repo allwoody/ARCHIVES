@@ -5,7 +5,7 @@
 
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
-           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "case" a hard case (explode: true makes it open on hover)
+           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "case" a hard case  |  "laptop" my MacBook (explode: true makes the case and laptop open on hover)
    group: "Camera bodies"                the heading the item is listed under (items with the same group sit in one row, in this order)
    explode: true + find: "words"   optional. Hovering the model takes it apart, with a pop-up "View products with this lens" that opens
                                    the Index filtered to photos whose lens contains those words. All three lenses have their insides built.
@@ -48,5 +48,8 @@ window.EQUIPMENT = [
     desc: "A four-section aluminum monopod with a fluid-drag video head, a pan bar, flip locks and a fold-out three-legged base. It keeps the camera steady for long events and pans smoothly. (The model shows the long middle shaft shortened.)" },
   { name: "Condition 1 Case #300 (G Metal Grey)", kind: "Hard case · padded dividers + lid organizer",
     group: "Cases", model: "case", explode: true,
-    desc: "A TSA-compliant, carry-on-sized wheeled hard case in G Metal Grey. Interior 19.66\" x 11.18\" x 7.5\", exterior 21.84\" x 13.82\" x 9\", with a padded divider insert and an organizer in the lid. Hover to open it." }
+    desc: "A TSA-compliant, carry-on-sized wheeled hard case in G Metal Grey. Interior 19.66\" x 11.18\" x 7.5\", exterior 21.84\" x 13.82\" x 9\", with a padded divider insert and an organizer in the lid. Hover to open it." },
+  { name: "MacBook Pro 14\" (M5)", kind: "Laptop · Space Black",
+    group: "Computer", model: "laptop", explode: true,
+    desc: "My editing machine: the 14-inch MacBook Pro with the M5 chip in Space Black, in a clear hard shell covered in my stickers. Hover to open it." }
 ];

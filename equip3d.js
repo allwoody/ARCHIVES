@@ -391,7 +391,8 @@ Scene.prototype.bounds = function () {
 };
 
 /* ---------- the label atlas (all printed text is drawn once on a canvas) ---------- */
-const EQLOGO = (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.src = 'images/allwood.png'; return im; })() : null;
+const EQIMG = src => (typeof Image !== 'undefined') ? (() => { const im = new Image(); im.src = src; return im; })() : null;
+const EQLOGO = EQIMG('images/allwood.png'), EQLID = EQIMG('images/equip/macbook-lid.jpg');
 function Atlas() { this.cv = document.createElement('canvas'); this.cv.width = 2048; this.cv.height = 1024; this.cx = this.cv.getContext('2d'); this.x = 0; this.y = 0; this.rowH = 0; this.live = []; this.cv.__atlas = this; }
 Atlas.prototype.add = function (w, h, draw) {                 // w,h in atlas pixels; returns the rect as [u0,v0,u1,v1]
   if (this.x + w > 2048) { this.x = 0; this.y += this.rowH + 4; this.rowH = 0; }
@@ -890,6 +891,15 @@ function makeAtlas() {
     if (EQLOGO && EQLOGO.complete && EQLOGO.naturalWidth) { const k = Math.min(W * 0.72 / EQLOGO.naturalWidth, H * 0.72 / EQLOGO.naturalHeight), w = EQLOGO.naturalWidth * k, h = EQLOGO.naturalHeight * k; c.drawImage(EQLOGO, (W - w) / 2, (H - h) / 2, w, h); }
     else { c.fillStyle = '#d9dade'; c.font = `700 64px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Allwood', W / 2, H / 2); }
   });
+  DEFS.mbLid = () => at.addLive(1160, 820, (c, W, H) => { c.fillStyle = '#121214'; c.fillRect(0, 0, W, H); if (EQLID && EQLID.complete && EQLID.naturalWidth) c.drawImage(EQLID, 0, 0, W, H); });
+  DEFS.mbScreen = () => at.addLive(440, 300, (c, W, H) => {                                  // the display: black glass, the notch, my logo in the middle
+    c.fillStyle = '#020203'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.beginPath(); c.roundRect ? c.roundRect(W / 2 - 28, -8, 56, 22, 6) : c.rect(W / 2 - 28, 0, 56, 14); c.fill();
+    if (EQLOGO && EQLOGO.complete && EQLOGO.naturalWidth) { const k = Math.min(W * 0.42 / EQLOGO.naturalWidth, H * 0.42 / EQLOGO.naturalHeight), w = EQLOGO.naturalWidth * k, h = EQLOGO.naturalHeight * k; c.drawImage(EQLOGO, (W - w) / 2, (H - h) / 2, w, h); } });
+  DEFS.mbKeys = () => at.add(420, 180, (c, W, H) => {                                      // the keyboard: black keys with grey legends-free caps
+    c.fillStyle = '#0b0b0c'; c.fillRect(0, 0, W, H); c.fillStyle = '#1a1a1c';
+    const rows = [[14, 0.62], [14, 1], [14, 1], [13, 1], [12, 1], [10, 1]], kh = H / 6.4;
+    rows.forEach(([n, hk], r) => { const y = 4 + r * (kh + 2) - (r ? kh * 0.38 : 0); const kw = (W - 12 - (n - 1) * 3) / n; for (let i = 0; i < n; i++) { const w = (r === 5 && i === 4) ? kw * 4 : kw; const x = 6 + i * (kw + 3) - (r === 5 && i > 4 ? -kw * 3 : 0); if (r === 5 && i > 4 && i < 8) continue; c.beginPath(); c.roundRect ? c.roundRect(x, y, w, kh * hk, 3) : c.rect(x, y, w, kh * hk); c.fill(); } });
+  });
   DEFS.c1Label = () => at.add(520, 300, (c, W, H) => {                            // the Condition 1 case label
     c.fillStyle = '#2a2b2e'; c.beginPath(); c.roundRect ? c.roundRect(2, 2, W - 4, H - 4, 22) : c.rect(2, 2, W - 4, H - 4); c.fill();
     c.textBaseline = 'alphabetic'; c.textAlign = 'left'; c.fillStyle = '#f2f2f4'; c.font = `700 70px ${FONT}`; c.fillText('condition', 26, 100);
@@ -1261,6 +1271,7 @@ function buildCase(L) {
   dv(510, 10, 0, -56); dv(510, 10, 0, 56);
   [-190, -80, 30, 140, 230].forEach(x => dv(10, 104, x, -110, 92)); [-150, -20, 120].forEach(x => dv(10, 102, x, 0, 100)); [-200, -95, 15, 125, 232].forEach(x => dv(10, 104, x, 110, 92));
   [-180, 0, 180].forEach(x => { sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, -56]); sc.rbox(26, 5, 22, 1.6, M.caseT, I3, [x, 112, 56]); });
+  [-1, 1].forEach(k => [-29, 29].forEach(o => sc.rbox(8, 70, 14, 3.2, G, I3, [k * (W / 2 - 122) + o, HB - 48, D / 2 + 6])));   // the guard ribs either side of each latch, on the base
   // ================= part 1: the lid =================
   sc.setPart(1);
   sc.tray(W - 6, D - 6, HL, Rr - 3, 9, 8, G, M.fabricB, FL, [0, lidY, 0]);
@@ -1269,14 +1280,15 @@ function buildCase(L) {
   sc.extrude(oct(W - 30, D - 30, 92, 34), 6, 2.4, G, TOPR, [0, lidY + 0.5, 0]);                             // the deck
   // the moulding on top: thin raised ribs drawn round the octagon, the deck edge and the corner diamonds (the big areas stay flat)
   const ring = (outer, inner, h, y) => sc.extrude(outer, h, 0.9, G, TOPR, [0, y, 0], null, [inner]);
-  ring(oct(W - 136, D - 126, 78, 22), oct(W - 146, D - 136, 75, 18), 4, lidY + 5.4);
-  ring(oct(W - 48, D - 48, 88, 30), oct(W - 56, D - 56, 85, 26), 3.2, lidY + 5);
+  ring(oct(W - 136, D - 126, 34, 12), oct(W - 146, D - 136, 31, 9), 4, lidY + 5.4);
+  ring(oct(W - 48, D - 48, 70, 40), oct(W - 56, D - 56, 67, 36), 3.2, lidY + 5);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => { const x = sx * (W / 2 - 62), z = sz * (D / 2 - 62);
     sc.extrude(roundPoly([[0, -24], [24, 0], [0, 24], [-24, 0]], 4, 3), 4, 0.9, G, TOPR, [x, lidY + 5.4, z], null, [roundPoly([[0, -18], [18, 0], [0, 18], [-18, 0]], 3, 3)]); });
   [-1, 1].forEach(sx => sc.lathe([{ r: 0, y: 0, m: GL }, { r: 9, y: 0, f: 1, m: GL }, { r: 9, y: 2.4, f: 1, m: GL }, { r: 0, y: 2.4, m: GL }], { seg: 24 }, I3, [sx * (W / 2 - 98), lidY + 3, -(D / 2 - 36)]));   // the two purge vents at the back
-  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [150, lidY + 3.62, 52]);
+  sc.decalQuad(96, 55.4, L.c1Label, MT.decal, TOPR, [120, lidY + 3.62, 38]);
   [-1, 1].forEach(k => { sc.rbox(46, 24, 12, 4, G, I3, [k * (W / 2 - 122), HB + 30, D / 2 + 2]); sc.tube([[k * (W / 2 - 122) - 20, HB + 26, D / 2 + 11], [k * (W / 2 - 122) + 20, HB + 26, D / 2 + 11]], 3.2, M.brushed, 12, true); });   // the latch seats on the lid
   [-150, -90, 90, 150].forEach(x => sc.rbox(30, 20, 12, 5, G, I3, [x, HB + 9, -D / 2 - 6]));
+  [-1, 1].forEach(k => [-29, 29].forEach(o => sc.extrude(roundPoly([[0, -2], [17, -2], [17, 24], [0, 40]], [0, 2, 4, 0], 3), 8, 2.4, G, YZ, [k * (W / 2 - 122) + o, HB + 2, D / 2 - 2])));   // the guard wings either side of each latch, on the lid
   // the organizer in the lid
   const oy = lidY - 12;
   sc.rbox(498, 3, 300, 1.4, M.fabricB, I3, [0, lidY - 9.5, 0]);
@@ -1407,6 +1419,33 @@ function buildTop(L) {
 }
 
 /* ---------- build everything and hand back drawing handles ---------- */
+/* ---------- my MacBook Pro 14" (M5), Space Black, in a clear hard shell with my stickers (the lid is a straightened photo of it) ---------- */
+function buildLaptop(L) {
+  const sc = new Scene(), M = MT, W = 312.6, D = 221.2, HB = 9.2, TOPR = rotX(-Math.PI / 2);
+  const AL = { c: [0.055, 0.056, 0.062], m: 0.85, r: 0.36, fx: 7 }, SH = { c: [0.07, 0.07, 0.075], m: 0, r: 0.08, fx: 10 };
+  // the base, wrapped in the clear shell, with the clear shell's white feet
+  sc.setPart(0);
+  sc.rbox(W, HB, D, 3.4, AL, I3, [0, HB / 2, 0]);
+  sc.rbox(W + 2.2, 2.2, D + 2.2, 1, SH, I3, [0, 1.1, 0]);
+  [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => sc.lathe([{ r: 0, y: 0, m: M.snow }, { r: 8, y: 0, f: 1.4, m: M.snow }, { r: 8, y: 2.4, f: 1, m: M.snow }, { r: 0, y: 2.4, m: M.snow }], { seg: 24 }, rotX(Math.PI), [sx * (W / 2 - 26), 0, sz * (D / 2 - 24)]));
+  // ports: MagSafe, two Thunderbolt and the headphone jack on the left; HDMI, SD and Thunderbolt on the right
+  const port = (x, z, w, h) => sc.rbox(0.6, h, w, Math.min(h, w) / 2 - 0.05, M.void, I3, [x, 4.8, z]);
+  port(-W / 2 - 0.2, -64, 14, 2.6); port(-W / 2 - 0.2, -38, 9, 3.2); port(-W / 2 - 0.2, -20, 9, 3.2); sc.lathe([{ r: 0, y: 0, m: M.void }, { r: 1.9, y: 0, m: M.void }], { seg: 14 }, FACE.left, [-W / 2 - 0.3, 4.8, 2]);
+  port(W / 2 + 0.2, -40, 15, 4.2); port(W / 2 + 0.2, -10, 24, 1.6); port(W / 2 + 0.2, 34, 9, 3.2);
+  // inside: keyboard, speaker grilles and trackpad (seen when the lid is up)
+  sc.decalQuad(272, 116, L.mbKeys, MT.decal, TOPR, [0, HB + 0.05, -24]);
+  sc.rbox(118, 0.3, 74, 1.5, { c: [0.07, 0.07, 0.078], m: 0.4, r: 0.3, fx: 7 }, I3, [0, HB + 0.05, 62]);
+  // the lid: aluminium, then the clear shell with the stickers on it
+  sc.setPart(1);
+  sc.rbox(W, 5.4, D, 2.6, AL, I3, [0, HB + 2.8, 0]);
+  sc.rbox(W + 2.2, 1.2, D + 2.2, 0.55, SH, I3, [0, HB + 6.1, 0]);
+  sc.decalQuad(W, D, L.mbLid, MT.decal, TOPR, [0, HB + 6.74, 0]);
+  sc.decalQuad(W - 8, D - 8, L.mbScreen, MT.decal, rotX(Math.PI / 2), [0, HB + 0.05, 0]);           // the display, facing down while the lid is shut
+  sc.setPart(0);
+  sc.explode = { off: [0, 0], ghost: [0, 0], hinge: [[0, 0, 0, 0], [-1.92, HB, -D / 2 + 2, 0]] };
+  return sc;
+}
+
 function build(item, L) {
   if (item.model === 'body') return buildBody(L);
   if (item.model === 'adapter') return buildAdapter(L);
@@ -1417,14 +1456,15 @@ function build(item, L) {
   if (item.model === 'cage') return buildCage(L);
   if (item.model === 'side') return buildSide(L);
   if (item.model === 'top') return buildTop(L);
+  if (item.model === 'laptop') return buildLaptop(L);
   const spec = lensSpec(item.spec, L); spec.labels = (spec.labels || []).map(l => Object.assign({}, l)); 
   return buildLens(null, spec, L);
 }
 function mountAll(list) {                                       // list: [{canvas, item}]
   const made = list.map(e => { const L = makeAtlas(); return { sc: build(e.item, L), cv: L.rectOf.cv }; });   // every model gets a small atlas of its own
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else if (m === 'mono') { R.tilt = 10 * D2R; R.roll = -20 * D2R; } else if (m === 'case') { R.tilt = 26 * D2R; R.roll = -6 * D2R; } else if (m === 'cage' || m === 'side' || m === 'top') { R.tilt = 18 * D2R; R.roll = -8 * D2R; } else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
-    if (R && EQLOGO && !(EQLOGO.complete && EQLOGO.naturalWidth)) EQLOGO.addEventListener('load', () => { try { R.refreshAtlas(); } catch (_) {} }, { once: true });
+    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') R.roll = 0; else if (m === 'mono') { R.tilt = 10 * D2R; R.roll = -20 * D2R; } else if (m === 'case' || m === 'laptop') { R.tilt = 26 * D2R; R.roll = -6 * D2R; } else if (m === 'cage' || m === 'side' || m === 'top') { R.tilt = 18 * D2R; R.roll = -8 * D2R; } else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
+    [EQLOGO, EQLID].forEach(im => { if (R && im && !(im.complete && im.naturalWidth)) im.addEventListener('load', () => { try { R.refreshAtlas(); } catch (_) {} }, { once: true }); });
     return { draw: (a, e, v) => R.draw(a, e, v), resize: () => R.resize(), r: R, canExplode: !!(R && R.ex) };
   });
 }
