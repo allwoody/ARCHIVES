@@ -36,6 +36,12 @@ const SITE = {
   ],
 
   contact: {
+    // Current location, shown next to commission status. Each switches on automatically at its "from" date (Eastern time).
+    locations: [
+      { from: "2026-01-01T00:00:00-05:00", place: "Los Angeles, California" },
+      { from: "2027-01-02T00:00:00-05:00", place: "Arundel, Maryland" },
+      { from: "2027-02-02T00:00:00-05:00", place: "Fayetteville, North Carolina" }
+    ],
     commissions: "open",          // "open" or "closed": shown at the top of the Contact page
     formKey: "9ebb54d5-dea8-4f77-bd17-4818ea870a6b",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
     // your email is no longer shown on the page; the form sends messages to you instead
