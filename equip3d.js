@@ -891,7 +891,7 @@ function makeAtlas() {
     if (EQLOGO && EQLOGO.complete && EQLOGO.naturalWidth) { const k = Math.min(W * 0.72 / EQLOGO.naturalWidth, H * 0.72 / EQLOGO.naturalHeight), w = EQLOGO.naturalWidth * k, h = EQLOGO.naturalHeight * k; c.drawImage(EQLOGO, (W - w) / 2, (H - h) / 2, w, h); }
     else { c.fillStyle = '#d9dade'; c.font = `700 64px ${FONT}`; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText('Allwood', W / 2, H / 2); }
   });
-  DEFS.mbLid = () => at.addLive(1160, 820, (c, W, H) => { c.fillStyle = '#121214'; c.fillRect(0, 0, W, H); if (EQLID && EQLID.complete && EQLID.naturalWidth) c.drawImage(EQLID, 0, 0, W, H); });
+  DEFS.mbLid = () => at.addLive(1160, 820, (c, W, H) => { c.clearRect(0, 0, W, H); c.save(); c.beginPath(); c.roundRect ? c.roundRect(0, 0, W, H, 37) : c.rect(0, 0, W, H); c.clip(); c.fillStyle = '#121214'; c.fillRect(0, 0, W, H); if (EQLID && EQLID.complete && EQLID.naturalWidth) c.drawImage(EQLID, 0, 0, W, H); c.restore(); });
   DEFS.mbScreen = () => at.addLive(440, 300, (c, W, H) => {                                  // the display: black glass, the notch, my logo in the middle
     c.fillStyle = '#020203'; c.fillRect(0, 0, W, H); c.fillStyle = '#000'; c.beginPath(); c.roundRect ? c.roundRect(W / 2 - 28, -8, 56, 22, 6) : c.rect(W / 2 - 28, 0, 56, 14); c.fill();
     if (EQLOGO && EQLOGO.complete && EQLOGO.naturalWidth) { const k = Math.min(W * 0.42 / EQLOGO.naturalWidth, H * 0.42 / EQLOGO.naturalHeight), w = EQLOGO.naturalWidth * k, h = EQLOGO.naturalHeight * k; c.drawImage(EQLOGO, (W - w) / 2, (H - h) / 2, w, h); } });
@@ -1428,8 +1428,9 @@ function buildLaptop(L) {
   const AL = { c: [0.055, 0.056, 0.062], m: 0.85, r: 0.36, fx: 7 }, SH = { c: [0.07, 0.07, 0.075], m: 0, r: 0.08, fx: 10 };
   // the base, wrapped in the clear shell, with the clear shell's white feet
   sc.setPart(0);
-  sc.rbox(W, HB, D, 3.4, AL, I3, [0, HB / 2, 0]);
-  sc.rbox(W + 2.2, 2.2, D + 2.2, 1, SH, I3, [0, 1.1, 0]);
+  const RC = 9, slabR = (w, d, h, bev, mat, y) => sc.extrude(roundPoly(rectP(-w / 2, -d / 2, w / 2, d / 2), RC + (w - W) / 2, 8), h, bev, mat, TOPR, [0, y, 0]);   // rounded corners, like the real one
+  slabR(W, D, HB, 3.4, AL, HB / 2);
+  slabR(W + 2.2, D + 2.2, 2.2, 1, SH, 1.1);
   [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([sx, sz]) => sc.lathe([{ r: 0, y: 0, m: M.snow }, { r: 8, y: 0, f: 1.4, m: M.snow }, { r: 8, y: 2.4, f: 1, m: M.snow }, { r: 0, y: 2.4, m: M.snow }], { seg: 24 }, rotX(Math.PI), [sx * (W / 2 - 26), 0, sz * (D / 2 - 24)]));
   // ports: MagSafe, two Thunderbolt and the headphone jack on the left; HDMI, SD and Thunderbolt on the right
   const port = (x, z, w, h) => sc.rbox(0.6, h, w, Math.min(h, w) / 2 - 0.05, M.void, I3, [x, 4.8, z]);
@@ -1440,8 +1441,8 @@ function buildLaptop(L) {
   sc.rbox(118, 0.3, 58, 1.5, { c: [0.07, 0.07, 0.078], m: 0.4, r: 0.3, fx: 7 }, I3, [0, HB + 0.05, 71]);
   // the lid: aluminium, then the clear shell with the stickers on it
   sc.setPart(1);
-  sc.rbox(W, 5.4, D, 2.6, AL, I3, [0, HB + 2.8, 0]);
-  sc.rbox(W + 2.2, 1.2, D + 2.2, 0.55, SH, I3, [0, HB + 6.1, 0]);
+  slabR(W, D, 5.4, 2.6, AL, HB + 2.8);
+  slabR(W + 2.2, D + 2.2, 1.2, 0.55, SH, HB + 6.1);
   sc.decalQuad(W, D, L.mbLid, MT.decal, mmul(rotY(Math.PI), TOPR), [0, HB + 6.74, 0]);   // turned round so the stickers read the right way up from the hinge side
   sc.decalQuad(W - 8, D - 8, L.mbScreen, MT.decal, rotX(Math.PI / 2), [0, HB + 0.05, 0]);           // the display, facing down while the lid is shut
   sc.setPart(0);
