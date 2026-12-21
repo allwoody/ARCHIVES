@@ -668,6 +668,34 @@
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
+  /* Song of the day: each cover is a record sleeve in shrink-wrap, the record half out of it */
+  .vy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 54px 30px; padding-top: 10px; }
+  .vy-item { display: flex; flex-direction: column; gap: 16px; }
+  .vy-art { position: relative; width: 200px; height: 200px; margin-right: 100px; --vt: #333; }
+  .vy-sleeve { position: absolute; inset: 0; z-index: 2; box-shadow: 0 10px 24px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.4); }
+  .vy-sleeve img { display: block; width: 100%; height: 100%; object-fit: cover; }
+  .vy-wrap { position: absolute; inset: -2px; border-radius: 2px; pointer-events: none; border: 1px solid rgba(255,255,255,0.10);
+    background: linear-gradient(118deg, rgba(255,255,255,0) 22%, rgba(255,255,255,0.26) 33%, rgba(255,255,255,0.05) 40%, rgba(255,255,255,0) 52%, rgba(255,255,255,0.10) 74%, rgba(255,255,255,0) 82%),
+      linear-gradient(28deg, rgba(255,255,255,0) 60%, rgba(255,255,255,0.08) 64%, rgba(255,255,255,0) 68%),
+      radial-gradient(120% 90% at 100% 0%, rgba(255,255,255,0.10), rgba(255,255,255,0) 40%);
+    box-shadow: inset 0 0 0 1px rgba(255,255,255,0.04), inset 0 0 18px rgba(255,255,255,0.05); }
+  .vy-rec { position: absolute; top: 6px; left: 6px; width: 188px; height: 188px; border-radius: 50%; z-index: 1; translate: 46% 0; transition: translate 0.6s cubic-bezier(.2,.7,.2,1);
+    background:
+      repeating-radial-gradient(circle at 50% 50%, rgba(0,0,0,0) 0 1.1px, rgba(0,0,0,0.38) 1.1px 1.7px, rgba(255,255,255,0.05) 1.7px 2.2px),
+      conic-gradient(from 30deg, rgba(255,255,255,0) 0deg, rgba(255,255,255,0.42) 22deg, rgba(255,255,255,0) 46deg, rgba(255,255,255,0) 160deg, rgba(255,255,255,0.32) 200deg, rgba(255,255,255,0) 228deg, rgba(255,255,255,0) 360deg),
+      radial-gradient(circle, color-mix(in srgb, var(--vt) 22%, #0c0c0d) 0 100%);
+    box-shadow: 0 6px 16px rgba(0,0,0,0.5), inset 0 0 0 2px rgba(255,255,255,0.05); }
+  .vy-rec::before { content: ''; position: absolute; inset: 0; border-radius: 50%; background: radial-gradient(circle, transparent 0 33%, rgba(0,0,0,0.5) 33.5% 35%, transparent 35.5% 95%, rgba(255,255,255,0.08) 96% 97%, transparent 97.5%); }
+  .vy-label { position: absolute; inset: 33.5%; border-radius: 50%; background-size: cover; background-position: center; filter: saturate(1.1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vt) 60%, #000); transition: rotate 1.2s ease; }
+  .vy-label::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0,0,0,0.6); }
+  .vy-item:hover .vy-rec { translate: 54% 0; }
+  .vy-item:hover .vy-label { rotate: 200deg; }
+  .vy-txt { display: flex; flex-direction: column; gap: 3px; max-width: 330px; }
+  .vy-txt > * { margin: 0 !important; } .vy-txt .vy-title { margin-bottom: 4px !important; }
+  .vy-title { margin: 2px 0 0; font-size: 17px; font-weight: 600; color: var(--ink); }
+  .vy-track { font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; color: #f4b81f; opacity: 0.85; }
+  @media (max-width: 520px) { .vy-art { width: 180px; height: 180px; margin-right: 90px; } .vy-rec { width: 168px; height: 168px; } }
+  @media (prefers-reduced-motion: reduce) { .vy-rec, .vy-label { transition: none; } }
   /* the bone-paper Quotes page */
   #qPaper { position: fixed; inset: 0; z-index: 9998; overflow-y: auto; background: #efe8da; opacity: 0; transition: opacity 0.55s ease; padding: 70px 5vw 90px calc(var(--sidebar) - 82px); box-sizing: border-box; }
   #qPaper.on { opacity: 1; }
@@ -3608,7 +3636,7 @@ function renderEtc() {
   const when = t => t.date ? `<span class="etc-date">${esc(t.date)}</span>` : '';
   const dot = (...a) => a.filter(Boolean).map(esc).join(' &middot; ');
   const SECS = [
-    { key: 'songs', label: 'Song of the day', html: t => `<div class="etc-item song">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${when(t)}<p class="etc-song"><b>${esc(t.title)}</b></p><span class="etc-by">${dot(t.artist, t.album)}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
+    { key: 'songs', label: 'Song of the day', html: t => `<div class="vy-item"><div class="vy-art">${t.cover ? `<div class="vy-rec"><div class="vy-label" style="background-image:url('${esc(t.cover)}')"></div></div><div class="vy-sleeve"><img src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy"><span class="vy-wrap" aria-hidden="true"></span></div>` : ''}</div><div class="vy-txt">${when(t)}<p class="vy-title">${esc(t.title)}</p><span class="vy-track">${t.track ? `Track ${esc(t.track)} &middot; ` : ''}${esc(t.album || '')}</span><span class="etc-by">${esc(t.artist || '')}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
     { key: 'quotes', label: 'Quotes', html: t => {                      // a staggered wall: size by length, a slight tilt and one of a few card looks, all fixed per quote
       let h = 7; for (const ch of t.text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
       const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', SH = ['#17171a', '#1f1e1e', '#222221', '#2b2a29', '#3c3b3a', '#454442', '#4d4c4a', '#575653', '#62605d', '#8a8884', '#949290', '#9b9994'], si = (h >>> 9) % SH.length, look = 'scrap' + (si >= 9 ? ' lt' : ''), RD = ['#7c1612', '#8a1814', '#951b16', '#a01d17', '#ab1f18', '#b6211a', '#c1231b', '#cc251c', '#d6281d'], red = RD[(h >>> 13) % RD.length], tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
@@ -3618,7 +3646,7 @@ function renderEtc() {
   const sec = SECS.find(x => x.key === etcTab);
   if (etcTab === 'quotes') return openQuotes(list('quotes'), sec.html);
   closeQuotes();
-  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || !etcTab);
   document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab);
   if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
@@ -3637,8 +3665,11 @@ function renderEtc() {
   }
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">${esc(sec.label)}</span>`;
   const items = list(sec.key);
-  $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
+  $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
+  document.querySelectorAll('#etcBody .vy-sleeve img').forEach(img => {               // tint each record with its cover's colour
+    const go = () => { try { const c = document.createElement('canvas'); c.width = c.height = 12; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 12, 12); const d = x.getImageData(0, 0, 12, 12).data; let r = 0, g = 0, b = 0; for (let i = 0; i < d.length; i += 4) { r += d[i]; g += d[i + 1]; b += d[i + 2]; } const n = d.length / 4; img.closest('.vy-art').style.setProperty('--vt', `rgb(${r / n | 0},${g / n | 0},${b / n | 0})`); } catch (_) {} };
+    img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true }); });
 }
 /* A waveform strip for a lyric: the whole song left to right, with the stretch where the lyric is sung in gold.
    The bar heights are drawn from a pattern (the site can't read the audio itself); the gold mark sits at the lyric's real time in the song. */
