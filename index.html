@@ -659,18 +659,25 @@
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
   .qwall { columns: 4 250px; column-gap: 30px; }
-  .qc { break-inside: avoid; position: relative; margin: 0 0 26px; padding: 22px 22px 18px; border-radius: 10px; transform: rotate(var(--tilt)); transition: transform 0.25s ease, box-shadow 0.25s ease; }
-  .qc:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,0.35); }
-  .qc.d1 { margin-top: 14px; } .qc.d2 { margin-top: 34px; }
-  .qc blockquote { margin: 0; font-family: 'Reenie Beanie', 'Bradley Hand', cursive; font-style: normal; letter-spacing: 0.01em; color: var(--ink); white-space: pre-line; position: relative; }
+  .qc { break-inside: avoid; position: relative; margin: 0 0 30px; padding: 18px 22px 20px; transform: rotate(var(--tilt)); transition: transform 0.25s ease, box-shadow 0.25s ease; }
+  .qc:hover { transform: rotate(0deg) translateY(-3px); }
+  .qc.d1 { margin-top: 16px; } .qc.d2 { margin-top: 36px; }
+  .qc blockquote { margin: 0; font-family: 'Reenie Beanie', 'Bradley Hand', cursive; font-style: normal; letter-spacing: 0.01em; color: var(--ink); white-space: pre-line; }
   .qc.xl blockquote { font-size: 40px; line-height: 1.05; } .qc.l blockquote { font-size: 32px; line-height: 1.1; } .qc.m blockquote { font-size: 27px; line-height: 1.15; } .qc.s blockquote { font-size: 24px; line-height: 1.2; }
-  .qc .qm { position: absolute; top: -14px; left: 10px; font-family: Georgia, serif; font-size: 74px; line-height: 1; color: rgba(244,184,31,0.28); pointer-events: none; }
+  .qc .qm { display: block; height: 22px; margin: 0 0 6px; font-family: Georgia, serif; font-size: 46px; line-height: 0.9; color: rgba(244,184,31,0.6); pointer-events: none; }   /* sits above the words, never over them */
   .qc figcaption { margin-top: 12px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
-  .qc.plain { padding-left: 6px; padding-right: 6px; } .qc.plain .qm { left: -6px; }
-  .qc.box { border: 1px solid rgba(var(--rgb-ink), 0.16); }
-  .qc.fill { background: rgba(0,0,0,0.28); }
-  .qc.gold { border-left: 2px solid rgba(244,184,31,0.7); border-radius: 0 10px 10px 0; background: linear-gradient(90deg, rgba(244,184,31,0.07), transparent 70%); }
-  .qc.gold .qm { color: rgba(244,184,31,0.5); }
+  /* a scrap of off-white paper taped up */
+  .qc.note { background: #ece6d6; box-shadow: 0 6px 16px rgba(0,0,0,0.35); }
+  .qc.note blockquote { color: #24221e; } .qc.note figcaption { color: #6b665b; } .qc.note .qm { color: #b8860b; }
+  .qc.note::before { content: ''; position: absolute; top: -10px; left: 50%; width: 78px; height: 20px; transform: translateX(-50%) rotate(-3deg); background: rgba(230,224,205,0.55); box-shadow: 0 1px 3px rgba(0,0,0,0.25); }
+  .qc.note:hover { box-shadow: 0 12px 26px rgba(0,0,0,0.45); }
+  /* a torn dark scrap */
+  .qc.scrap { background: #17171a; padding-bottom: 28px; clip-path: polygon(0 2%, 8% 0, 22% 1.5%, 37% 0, 55% 2%, 71% 0.5%, 86% 2%, 100% 0, 100% 94%, 92% 100%, 80% 96%, 66% 99.5%, 51% 95.5%, 37% 99%, 22% 95%, 9% 99%, 0 95%); }
+  /* lined notebook paper, see-through */
+  .qc.ruled { padding-left: 30px; background-image: linear-gradient(90deg, transparent 18px, rgba(196,72,72,0.45) 18px 19px, transparent 19px), repeating-linear-gradient(180deg, transparent 0 calc(1.1em - 1px), rgba(120,150,190,0.18) calc(1.1em - 1px) 1.1em); border-top: 1px solid rgba(var(--rgb-ink), 0.14); border-bottom: 1px solid rgba(var(--rgb-ink), 0.14); }
+  /* just the ink, with a short pen stroke under it */
+  .qc.bare { padding-left: 4px; padding-right: 4px; }
+  .qc.bare::after { content: ''; display: block; width: 46px; height: 2px; margin-top: 14px; background: rgba(244,184,31,0.55); border-radius: 2px; transform: rotate(-2deg); }
   @media (prefers-reduced-motion: reduce) { .qc, .qc:hover { transition: none; } }
   .etc-item { margin: 0 0 20px; padding: 0 0 20px; border-bottom: 1px solid rgba(var(--rgb-ink), 0.12); }
   .etc-item:last-child { border-bottom: 0; }
@@ -3573,7 +3580,7 @@ function renderEtc() {
     { key: 'songs', label: 'Song of the day', html: t => `<div class="etc-item song">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${when(t)}<p class="etc-song"><b>${esc(t.title)}</b></p><span class="etc-by">${dot(t.artist, t.album)}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
     { key: 'quotes', label: 'Quotes', html: t => {                      // a staggered wall: size by length, a slight tilt and one of a few card looks, all fixed per quote
       let h = 7; for (const ch of t.text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-      const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', look = ['plain', 'box', 'fill', 'gold'][h % 4], tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
+      const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', look = ['note', 'scrap', 'ruled', 'bare'][h % 4], tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
       return `<figure class="qc ${sz} ${look} d${drop}" style="--tilt:${tilt}deg"><span class="qm" aria-hidden="true">&ldquo;</span><blockquote>${esc(t.text)}</blockquote>${t.by && t.by !== 'Unknown' ? `<figcaption>&mdash; ${esc(t.by)}</figcaption>` : ''}</figure>`; } },
     { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l${t.cover ? ' song' : ''}">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.song || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${t.song ? `<span class="etc-by etc-songname">${esc(t.song)}</span>` : ''}<p>${esc(t.text)}</p>${t.artist || t.album || t.year ? `<span class="etc-by">${dot(t.artist, t.album, t.year)}</span>` : ''}${t.length ? `<canvas class="etc-wave" data-len="${esc(t.length)}" data-at="${esc(t.time || '')}" data-span="${esc(String(t.span || 8))}" data-seed="${esc(t.song || t.text)}" aria-label="Waveform of the song with the lyric's place highlighted"></canvas><span class="etc-wtip" hidden></span>` : ''}</div></div>` }
   ];
