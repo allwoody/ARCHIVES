@@ -43,17 +43,6 @@ const SITE = {
       { from: "2027-02-02T00:00:00-05:00", place: "Fayetteville, North Carolina" }
     ],
     // Rates, shown beside the form on the Contact page.
-    rates: {
-      items: [
-        { label: "Deposit", price: "$150", note: "Non-refundable, holds your date, and counts toward your total" },
-        { label: "Hourly", price: "$100 / hr", note: "Includes post-production" }
-      ],
-      notes: [
-        "Your deposit goes toward the final cost: a $150 deposit and 3 hours of work comes to $300 total, not $450.",
-        "Rates may shift a little with location, but I try to keep them steady.",
-        "Final files delivered in whatever format works best for you."
-      ]
-    },
     commissions: "open",          // "open" or "closed": shown at the top of the Contact page
     formKey: "9ebb54d5-dea8-4f77-bd17-4818ea870a6b",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
     // your email is no longer shown on the page; the form sends messages to you instead
