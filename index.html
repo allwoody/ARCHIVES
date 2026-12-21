@@ -15,7 +15,7 @@
 <!-- Inter: a free typeface that closely matches the look of NB International, the font A24 uses -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&family=Special+Elite&family=Reenie+Beanie&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&family=Special+Elite&family=Reenie+Beanie&family=Zeyada&display=swap">
 <!--
   index.html is the CODE of the site. Your content (events, photos, About,
   Contact) lives in events.js, so you can replace this file with a newer
@@ -668,6 +668,23 @@
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
+  /* the bone-paper Quotes page */
+  #qPaper { position: fixed; inset: 0; z-index: 9998; overflow-y: auto; background: #efe8da; opacity: 0; transition: opacity 0.55s ease; padding: 70px 5vw 90px calc(var(--sidebar) - 82px); box-sizing: border-box; }
+  #qPaper.on { opacity: 1; }
+  html.q-raw, html.q-raw body { overflow: hidden; }
+  .qp-back { position: fixed; top: 20px; left: 22px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #6d665a; text-decoration: none !important; }
+  .qp-back:hover { color: #a01d17; }
+  #qPaper .qwall { columns: 4 250px; column-gap: 30px; }
+  #qPaper .qc { background: #efe8da; clip-path: none; padding: 20px 24px 22px; border-radius: 3px; box-shadow: 0 1px 2px rgba(60,45,30,0.10), 0 6px 18px rgba(60,45,30,0.13);
+    opacity: 0; translate: 0 18px; transition: opacity 0.7s ease var(--d, 0.3s), translate 0.8s cubic-bezier(.2,.7,.2,1) var(--d, 0.3s), transform 0.25s ease, box-shadow 0.25s ease; }
+  #qPaper.on .qc { opacity: 1; translate: 0 0; }
+  #qPaper .qc:hover { box-shadow: 0 2px 4px rgba(60,45,30,0.12), 0 12px 26px rgba(60,45,30,0.18); }
+  #qPaper .qc blockquote { font-family: 'Zeyada', 'Reenie Beanie', cursive; color: var(--red, #a01d17); text-shadow: none; }
+  #qPaper .qc.xl blockquote { font-size: 42px; line-height: 1.1; } #qPaper .qc.l blockquote { font-size: 34px; line-height: 1.15; } #qPaper .qc.m blockquote { font-size: 29px; line-height: 1.2; } #qPaper .qc.s blockquote { font-size: 26px; line-height: 1.25; }
+  #qPaper .qc .qm { color: var(--red, #a01d17); opacity: 0.55; }
+  #qPaper .qc figcaption { color: #7a7266; }
+  @media (max-width: 760px) { #qPaper { padding: 64px 18px 70px; } }
+  @media (prefers-reduced-motion: reduce) { #qPaper, #qPaper .qc { transition: none; } }
   .qwall { columns: 4 250px; column-gap: 30px; }
   .qc { break-inside: avoid; position: relative; margin: 0 0 30px; padding: 18px 22px 20px; transform: rotate(var(--tilt)); transition: transform 0.25s ease, box-shadow 0.25s ease; }
   .qc:hover { transform: rotate(0deg) translateY(-3px); }
@@ -3592,11 +3609,13 @@ function renderEtc() {
     { key: 'songs', label: 'Song of the day', html: t => `<div class="etc-item song">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${when(t)}<p class="etc-song"><b>${esc(t.title)}</b></p><span class="etc-by">${dot(t.artist, t.album)}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
     { key: 'quotes', label: 'Quotes', html: t => {                      // a staggered wall: size by length, a slight tilt and one of a few card looks, all fixed per quote
       let h = 7; for (const ch of t.text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
-      const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', SH = ['#17171a', '#1f1e1e', '#222221', '#2b2a29', '#3c3b3a', '#454442', '#4d4c4a', '#575653', '#62605d', '#8a8884', '#949290', '#9b9994'], si = (h >>> 9) % SH.length, look = 'scrap' + (si >= 9 ? ' lt' : ''), tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
-      return `<figure class="qc ${sz} ${look} d${drop}" style="--tilt:${tilt}deg;--qbg:${SH[si]}"><span class="qm" aria-hidden="true">&ldquo;</span><blockquote>${esc(t.text)}</blockquote>${t.by && t.by !== 'Unknown' ? `<figcaption>&mdash; ${esc(t.by)}</figcaption>` : ''}</figure>`; } },
+      const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', SH = ['#17171a', '#1f1e1e', '#222221', '#2b2a29', '#3c3b3a', '#454442', '#4d4c4a', '#575653', '#62605d', '#8a8884', '#949290', '#9b9994'], si = (h >>> 9) % SH.length, look = 'scrap' + (si >= 9 ? ' lt' : ''), RD = ['#7c1612', '#8a1814', '#951b16', '#a01d17', '#ab1f18', '#b6211a', '#c1231b', '#cc251c', '#d6281d'], red = RD[(h >>> 13) % RD.length], tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
+      return `<figure class="qc ${sz} ${look} d${drop}" style="--tilt:${tilt}deg;--qbg:${SH[si]};--red:${red}"><span class="qm" aria-hidden="true">&ldquo;</span><blockquote>${esc(t.text)}</blockquote>${t.by && t.by !== 'Unknown' ? `<figcaption>&mdash; ${esc(t.by)}</figcaption>` : ''}</figure>`; } },
     { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l${t.cover ? ' song' : ''}">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.song || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${t.song ? `<span class="etc-by etc-songname">${esc(t.song)}</span>` : ''}<p>${esc(t.text)}</p>${t.artist || t.album || t.year ? `<span class="etc-by">${dot(t.artist, t.album, t.year)}</span>` : ''}${t.length ? `<canvas class="etc-wave" data-len="${esc(t.length)}" data-at="${esc(t.time || '')}" data-span="${esc(String(t.span || 8))}" data-seed="${esc(t.song || t.text)}" aria-label="Waveform of the song with the lyric's place highlighted"></canvas><span class="etc-wtip" hidden></span>` : ''}</div></div>` }
   ];
   const sec = SECS.find(x => x.key === etcTab);
+  if (etcTab === 'quotes') return openQuotes(list('quotes'), sec.html);
+  closeQuotes();
   document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || !etcTab);
   document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab);
   if (etcTab === 'notes') return renderNotes(E.notes);
@@ -3629,6 +3648,17 @@ async function unsealNotes(N, pw) {
   const key = await S.deriveKey({ name: 'PBKDF2', salt: b64(N.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: b64(N.iv) }, key, b64(N.data))));
 }
+/* Quotes: the page brightens to bone paper over everything, the site fades away and the quotes drift in, written in red. */
+function openQuotes(items, html) {
+  let pg = $('qPaper'); const fresh = !pg;
+  if (fresh) { pg = document.createElement('div'); pg.id = 'qPaper'; document.body.appendChild(pg); }
+  pg.innerHTML = `<a class="qp-back" href="#etc">&larr; Etcetera</a><section class="qwall">${items.map(t => html(t)).join('')}</section>`;
+  pg.querySelectorAll('.qc').forEach((el, i) => el.style.setProperty('--d', (0.35 + i * 0.045).toFixed(2) + 's'));
+  document.documentElement.classList.add('q-raw');
+  if (fresh) { pg.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on'))); } else pg.classList.add('on');
+}
+function closeQuotes() { const pg = $('qPaper'); if (!pg) return; pg.classList.remove('on'); document.documentElement.classList.remove('q-raw'); setTimeout(() => { if (!pg.classList.contains('on')) pg.remove(); }, 600); }
+window.addEventListener('hashchange', () => { if (!/^#etc\?quotes/.test(location.hash)) closeQuotes(); });
 function closePaper() { const pg = $('ntPaper'); if (pg) pg.remove(); document.documentElement.classList.remove('nt-raw'); }
 window.addEventListener('hashchange', () => { if (!/^#etc\?notes/.test(location.hash)) closePaper(); });
 function renderNotes(N) {
