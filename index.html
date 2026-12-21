@@ -1466,6 +1466,20 @@
   .cf-socials a { letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
   /* about page: the bio on the left, photos in the space to its right */
   #view-about .text-page { max-width: 1180px; }
+  #view-contact .text-page { max-width: 1080px; }
+  .cf-grid { display: flex; gap: 56px; align-items: flex-start; }
+  .cf-main { flex: 0 1 560px; min-width: 0; }
+  .cf-rates { flex: 0 1 340px; margin-top: 82px; padding: 26px 28px 22px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0,0,0,0.22); }
+  .cf-rates h2 { margin: 0 0 18px; font-size: 12px; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .cr-item { padding: 0 0 16px; margin: 0 0 16px; border-bottom: 1px solid var(--line); }
+  .cr-top { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+  .cr-label { font-size: 13px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
+  .cr-price { font-size: 22px; font-weight: 700; color: #f4b81f; white-space: nowrap; }
+  .cr-note { margin: 4px 0 0; font-size: 13px; color: var(--muted); }
+  .cr-fine { margin: 0 0 8px; font-size: 13px; line-height: 1.5; color: var(--muted); }
+  @media (max-width: 900px) { .cf-grid { flex-direction: column; gap: 30px; } .cf-rates { margin-top: 0; width: 100%; box-sizing: border-box; max-width: 560px; } }
+  /* About and Contact fit the window: scaled down a touch if needed, and the page only scrolls if the message box is dragged past the bottom */
+  html.fit-lock, html.fit-lock body { overflow: hidden; }
   #aboutBody { display: flex; gap: 48px; align-items: flex-start; }
   .about-text { flex: 0 1 560px; min-width: 0; }
   .about-quote { font-style: italic; margin-top: 1.9em !important; padding-left: 14px; border-left: 2px solid var(--line); color: var(--muted); }
@@ -1938,7 +1952,9 @@ logoVid.init();
       return `<a href="${esc(l.url || '#')}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`;
     }).join('') + '</div>';
   }
-  $('contactBody').innerHTML = h;
+  const rt = ct.rates;
+  const rates = rt && (rt.items || []).length ? `<aside class="cf-rates"><h2>Rates</h2>${rt.items.map(r => `<div class="cr-item"><div class="cr-top"><span class="cr-label">${esc(r.label)}</span><span class="cr-price">${esc(r.price)}</span></div>${r.note ? `<p class="cr-note">${esc(r.note)}</p>` : ''}</div>`).join('')}${(rt.notes || []).map(n => `<p class="cr-fine">${esc(n)}</p>`).join('')}</aside>` : '';
+  $('contactBody').innerHTML = `<div class="cf-grid"><div class="cf-main">${h}</div>${rates}</div>`;
   /* The form is sent through Web3Forms (a free form-to-email service), so your address is never shown on the page.
      Its access key goes in SITE.contact.formKey in events.js. */
   const form = $('contactForm'), msg = form.querySelector('.cf-msg'), btn = form.querySelector('button');
@@ -2182,6 +2198,22 @@ document.addEventListener('click', e => { if (!e.target.closest('#homeNav')) doc
 let entering = false;
 document.body.appendChild($('navHint'));            // directly under the page, so the blur on the home page can never shift where it sits                                  // true while the Enter-site spray is running
 document.body.appendChild($('view-landing'));        // outside <main>, so blurring the page underneath can never shift the photo wall
+function fitPage() {
+  const name = ['about', 'contact'].find(v => $('view-' + v).classList.contains('on'));
+  document.documentElement.classList.remove('fit-lock');
+  document.querySelectorAll('#view-about .text-page, #view-contact .text-page').forEach(tp => { if (!name || !tp.closest('#view-' + name)) tp.style.zoom = ''; });
+  if (!name || innerWidth < 900) return;
+  const tp = document.querySelector('#view-' + name + ' .text-page');
+  if (!fitPage.user) {
+    tp.style.zoom = '';
+    const over = document.documentElement.scrollHeight - innerHeight;
+    if (over > 0) { const h = tp.getBoundingClientRect().height; tp.style.zoom = Math.max(0.55, (h - over - 4) / h).toFixed(3); }
+  }
+  if (document.documentElement.scrollHeight <= innerHeight + 1) { document.documentElement.classList.add('fit-lock'); scrollTo(0, 0); }
+}
+addEventListener('resize', () => { fitPage.user = false; fitPage(); });
+setTimeout(() => { const ta = document.querySelector('#contactForm textarea'); if (!ta || !window.ResizeObserver) return; let h0 = 0;
+  new ResizeObserver(() => { const h = ta.offsetHeight; if (h0 && h !== h0 && $('view-contact').classList.contains('on')) { fitPage.user = true; fitPage(); } h0 = h; }).observe(ta); }, 0);   // dragging the message box bigger lets the page scroll
 function showView(name) {
   views.forEach(v => { if (v === 'landing' && entering && name !== 'landing') return; $('view-' + v).classList.toggle('on', v === name); });   // the live photo wall stays up until it has been painted over
   if (name === 'home' && !document.body.classList.contains('is-home')) { hoverArmed = false; hovering = false; }   // arriving with the cursor already on the row: it keeps moving until the cursor leaves and comes back
@@ -2189,6 +2221,7 @@ function showView(name) {
   if (name === 'home') { clearTimeout(navTimer); document.body.classList.remove('nav-hidden'); }   // the home page menu stays put and open
   else if (name !== 'landing') armNavHide(5250);                  // other pages: the menu tucks away again a few seconds after the page opens
   document.body.classList.toggle('is-landing', name === 'landing');
+  fitPage.user = false; requestAnimationFrame(() => requestAnimationFrame(fitPage)); setTimeout(fitPage, 700);
 }
 
 /* ---------- home marquee ----------
