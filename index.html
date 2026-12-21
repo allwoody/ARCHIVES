@@ -652,6 +652,16 @@
   /* etcetera: quiet notebook pages */
   .text-page.etc { max-width: 640px; }
   .text-page.etc.wide { max-width: none; padding-right: 4vw; }
+  .text-page.etc.land { display: flex; flex-direction: column; min-height: calc(100vh - 120px); box-sizing: border-box; }
+  .text-page.etc.land #etcBody { flex: 1; display: flex; align-items: center; }
+  .text-page.etc.land .etc-panels { width: 100%; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; margin: 0; }
+  .text-page.etc.land .etc-panel { min-height: 210px; animation: epBob 5.5s ease-in-out infinite; }
+  .text-page.etc.land .etc-panel:nth-child(2) { animation-delay: -1.4s; animation-duration: 6.1s; }
+  .text-page.etc.land .etc-panel:nth-child(3) { animation-delay: -2.9s; animation-duration: 5.2s; }
+  .text-page.etc.land .etc-panel:nth-child(4) { animation-delay: -4.1s; animation-duration: 6.6s; }
+  .text-page.etc.land .etc-panel:hover { animation-play-state: paused; }
+  @keyframes epBob { 0%, 100% { translate: 0 0; rotate: 0deg; } 25% { translate: 0 -5px; rotate: -0.6deg; } 50% { translate: 0 -2px; rotate: 0.4deg; } 75% { translate: 0 -6px; rotate: 0.7deg; } }
+  @media (prefers-reduced-motion: reduce) { .text-page.etc.land .etc-panel { animation: none; } }
   .etc .etc-intro { color: var(--muted); font-size: 13px; margin: -8px 0 18px; }
   .etc-tabs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 26px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
   .etc-tabs button { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 1px solid transparent; }
@@ -3586,7 +3596,8 @@ function renderEtc() {
     { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l${t.cover ? ' song' : ''}">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.song || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${t.song ? `<span class="etc-by etc-songname">${esc(t.song)}</span>` : ''}<p>${esc(t.text)}</p>${t.artist || t.album || t.year ? `<span class="etc-by">${dot(t.artist, t.album, t.year)}</span>` : ''}${t.length ? `<canvas class="etc-wave" data-len="${esc(t.length)}" data-at="${esc(t.time || '')}" data-span="${esc(String(t.span || 8))}" data-seed="${esc(t.song || t.text)}" aria-label="Waveform of the song with the lyric's place highlighted"></canvas><span class="etc-wtip" hidden></span>` : ''}</div></div>` }
   ];
   const sec = SECS.find(x => x.key === etcTab);
-  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes');
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab);
   if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
   if (!sec) {                                                         // the landing: one panel per list, with how many are in it and the newest one
