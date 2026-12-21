@@ -685,6 +685,16 @@
   .ep-peek { font-size: 13px; color: var(--muted); font-style: italic; overflow: hidden; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; }
   .ep-go { margin-top: auto; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .etc-panel:hover .ep-go { color: #f4b81f; }
+  .etc-panel.lock .ep-n { color: #f4b81f; letter-spacing: 0.08em; text-transform: uppercase; font-size: 11px; }
+  .nt-gate { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 300px; margin: 40px auto; text-align: center; color: var(--muted); }
+  .nt-gate p { margin: 0; }
+  .nt-gate input { width: 100%; padding: 10px 14px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0,0,0,0.25); color: var(--ink); font: inherit; text-align: center; }
+  .nt-gate input:focus { outline: none; border-color: rgba(244, 184, 31, 0.6); }
+  .nt-gate button, .nt-lock { padding: 8px 20px; border: 1px solid var(--line); border-radius: 999px; background: none; color: var(--ink); font: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; }
+  .nt-gate button:hover, .nt-lock:hover { border-color: rgba(244, 184, 31, 0.6); color: #f4b81f; }
+  .nt-err { color: #d1655f; font-size: 13px; }
+  .etc-item.n p { white-space: pre-wrap; }
+  .nt-lock { display: block; margin: 24px auto 0; }
   .etc-back { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-decoration: none !important; margin-right: 16px; }
   .etc-back:hover { color: var(--ink); }
   .etc-cur { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
@@ -3537,16 +3547,19 @@ function renderEtc() {
     { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l${t.cover ? ' song' : ''}">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.song || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${t.song ? `<span class="etc-by etc-songname">${esc(t.song)}</span>` : ''}<p>${esc(t.text)}</p>${t.artist || t.album || t.year ? `<span class="etc-by">${dot(t.artist, t.album, t.year)}</span>` : ''}${t.length ? `<canvas class="etc-wave" data-len="${esc(t.length)}" data-at="${esc(t.time || '')}" data-span="${esc(String(t.span || 8))}" data-seed="${esc(t.song || t.text)}" aria-label="Waveform of the song with the lyric's place highlighted"></canvas><span class="etc-wtip" hidden></span>` : ''}</div></div>` }
   ];
   const sec = SECS.find(x => x.key === etcTab);
+  if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
   if (!sec) {                                                         // the landing: one panel per list, with how many are in it and the newest one
     $('etcTabs').innerHTML = '';
     const SV = d => `<svg viewBox="0 0 24 24" width="26" height="26" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
     const ICON = { songs: '&#9835;',
       quotes: SV('<path d="M20 3c-6 1-11 6-13 13l-1.5 4.5"/><path d="M20 3c-.5 4-2.5 8-6.5 10.5L8.5 15"/><path d="M12.5 9.5 9 12"/><path d="M4 21h6"/>'),   // a quill pen
-      lyrics: SV('<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/><path d="M9 6.5h2M9 9h2"/>') };   // a studio microphone
+      lyrics: SV('<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/><path d="M9 6.5h2M9 9h2"/>'),   // a studio microphone
+      notes: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>') };   // a padlock
     $('etcBody').innerHTML = '<div class="etc-panels">' + SECS.map(x => { const it = list(x.key), first = it[0] || {};
       const peek = x.key === 'songs' ? (first.title ? first.title + (first.artist ? ' \u00b7 ' + first.artist : '') : '') : (first.text || '');
-      return `<a class="etc-panel" href="#etc?${x.key}"><span class="ep-ico">${ICON[x.key]}</span><span class="ep-ttl">${esc(x.label)}</span><span class="ep-n">${it.length} ${it.length === 1 ? 'entry' : 'entries'}</span>${peek ? `<span class="ep-peek">${esc(peek)}</span>` : ''}<span class="ep-go">Open &rarr;</span></a>`; }).join('') + '</div>';
+      return `<a class="etc-panel" href="#etc?${x.key}"><span class="ep-ico">${ICON[x.key]}</span><span class="ep-ttl">${esc(x.label)}</span><span class="ep-n">${it.length} ${it.length === 1 ? 'entry' : 'entries'}</span>${peek ? `<span class="ep-peek">${esc(peek)}</span>` : ''}<span class="ep-go">Open &rarr;</span></a>`; }).join('')
+      + (E.notes ? `<a class="etc-panel lock" href="#etc?notes"><span class="ep-ico">${ICON.notes}</span><span class="ep-ttl">Notes to self</span><span class="ep-n">Locked</span><span class="ep-go">${notesOpen ? 'Open' : 'Unlock'} &rarr;</span></a>` : '') + '</div>';
     return;
   }
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">${esc(sec.label)}</span>`;
@@ -3556,6 +3569,29 @@ function renderEtc() {
 }
 /* A waveform strip for a lyric: the whole song left to right, with the stretch where the lyric is sung in gold.
    The bar heights are drawn from a pattern (the site can't read the audio itself); the gold mark sits at the lyric's real time in the song. */
+/* Notes to self: the entries sit encrypted in etc.js and are only decrypted here, in the visitor's browser, with the right password. */
+let notesOpen = null;
+const b64 = s => Uint8Array.from(atob(s), c => c.charCodeAt(0));
+async function unsealNotes(N, pw) {
+  const S = crypto.subtle, base = await S.importKey('raw', new TextEncoder().encode(pw), 'PBKDF2', false, ['deriveKey']);
+  const key = await S.deriveKey({ name: 'PBKDF2', salt: b64(N.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
+  return JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: b64(N.iv) }, key, b64(N.data))));
+}
+function renderNotes(N) {
+  $('etcIntro').hidden = true;
+  $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">Notes to self</span>`;
+  if (notesOpen) {
+    $('etcBody').innerHTML = (notesOpen.length ? `<section class="etc-sec">${notesOpen.map(t => `<div class="etc-item n">${t.date ? `<span class="etc-date">${esc(t.date)}</span>` : ''}${String(t.text || '').split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>`).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`)
+      + `<button class="nt-lock" type="button">Lock</button>`;
+    $('etcBody').querySelector('.nt-lock').onclick = () => { notesOpen = null; renderNotes(N); };
+    return;
+  }
+  $('etcBody').innerHTML = `<form class="nt-gate" autocomplete="off"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg><p>This page is locked.</p><input type="password" name="pw" placeholder="Password" aria-label="Password" required><button type="submit">Unlock</button><span class="nt-err" hidden>That's not it.</span></form>`;
+  const f = $('etcBody').querySelector('.nt-gate'), err = f.querySelector('.nt-err');
+  f.onsubmit = async e => { e.preventDefault(); err.hidden = true; const b = f.querySelector('button'); b.disabled = true;
+    try { notesOpen = await unsealNotes(N, f.pw.value); renderNotes(N); } catch (_) { err.hidden = false; f.pw.select(); } b.disabled = false; };
+  setTimeout(() => f.pw.focus(), 50);
+}
 function drawWave(cv) {
   const sec = v => { const p = String(v || '').split(':').map(Number); return p.length === 2 ? p[0] * 60 + p[1] : (+v || 0); };
   const len = sec(cv.dataset.len); if (!len) return;

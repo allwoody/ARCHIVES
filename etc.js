@@ -55,5 +55,7 @@ window.ETC = {
     { date: "Dec 12, 2026 \u00b7 4:07 PM", text: "You wasn't perfect, but you made life worth it", song: "Blame Game (feat. John Legend)", artist: "Kanye West", album: "My Beautiful Dark Twisted Fantasy", year: "2010", cover: "images/etc/mbdtf.jpg", time: "2:09-2:11", length: "7:49" },
     { date: "Dec 18, 2026 \u00b7 9:22 PM", text: "I went to Heaven, brought it back with me. I brought the Devil out to scrap with me.", song: "43", artist: "Kenny Mason", album: "Angelic Hoodrat: Supercut", year: "2021", cover: "images/etc/angelic-hoodrat-supercut.jpg", time: "1:09-1:13", length: "2:59" },
     { date: "Dec 21, 2026 \u00b7 2:03 AM", text: "I am all the days that you choose to ignore", song: "All I Need", artist: "Radiohead", album: "In Rainbows", year: "2007", cover: "images/etc/in-rainbows.jpg", time: "1:02-1:10", length: "3:48" },
-  ]
+  ],
+  // Notes to self: locked. Entries are encrypted with the password (AES-GCM), so they can't be read from this file. Claude re-seals this when you add one.
+  notes: {"salt":"vZ4u6QggojLmHJgsYs4hLg==","iv":"QxetxW5smy2j0EV3","data":"e/bscXZipc1nztELQi0tq/LhiQ=="}
 };
