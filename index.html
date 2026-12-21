@@ -15,7 +15,7 @@
 <!-- Inter: a free typeface that closely matches the look of NB International, the font A24 uses -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&family=Special+Elite&display=swap">
 <!--
   index.html is the CODE of the site. Your content (events, photos, About,
   Contact) lives in events.js, so you can replace this file with a newer
@@ -695,7 +695,19 @@
   .nt-err { color: #d1655f; font-size: 13px; }
   .etc-item.n p { white-space: pre-wrap; }
   .etc-item.q p { white-space: pre-line; }
-  .nt-lock { display: block; margin: 24px auto 0; }
+  #ntPaper { position: fixed; inset: 0; z-index: 9999; overflow-y: auto; color: #2b2a27;
+    background-color: #f3eedf;
+    background-image: linear-gradient(90deg, transparent 0 calc(4vw + 46px), rgba(196,72,72,0.35) calc(4vw + 46px) calc(4vw + 47px), transparent calc(4vw + 47px)),
+      repeating-linear-gradient(180deg, transparent 0 31px, rgba(90,130,180,0.22) 31px 32px);
+    background-attachment: local; font-family: 'Special Elite', 'Courier New', Courier, monospace; }
+  html.nt-raw, html.nt-raw body { overflow: hidden; }
+  .ntp-back { position: fixed; top: 18px; left: 20px; font-size: 14px; color: #2b2a27; text-decoration: none !important; letter-spacing: 0.04em; }
+  .ntp-back:hover { text-decoration: underline !important; }
+  .ntp-sheet { padding: 67px calc(4vw + 64px) 96px; max-width: none; margin: 0; box-sizing: border-box; width: 100%; font-size: 17px; line-height: 32px; }
+  .ntp-entry + .ntp-entry { margin-top: 64px; }
+  .ntp-date { font-size: 14px; opacity: 0.65; }
+  .ntp-sheet p { margin: 0 0 32px; }
+  @media (max-width: 640px) { .ntp-sheet { padding: 64px 22px 80px 56px; font-size: 16px; } #ntPaper { background-image: linear-gradient(90deg, transparent 0 40px, rgba(196,72,72,0.35) 40px 41px, transparent 41px), repeating-linear-gradient(180deg, transparent 0 31px, rgba(90,130,180,0.22) 31px 32px); } }
   .etc-back { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); text-decoration: none !important; margin-right: 16px; }
   .etc-back:hover { color: var(--ink); }
   .etc-cur { font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--ink); }
@@ -3578,13 +3590,16 @@ async function unsealNotes(N, pw) {
   const key = await S.deriveKey({ name: 'PBKDF2', salt: b64(N.salt), iterations: 250000, hash: 'SHA-256' }, base, { name: 'AES-GCM', length: 256 }, false, ['decrypt']);
   return JSON.parse(new TextDecoder().decode(await S.decrypt({ name: 'AES-GCM', iv: b64(N.iv) }, key, b64(N.data))));
 }
+function closePaper() { const pg = $('ntPaper'); if (pg) pg.remove(); document.documentElement.classList.remove('nt-raw'); }
+window.addEventListener('hashchange', () => { if (!/^#etc\?notes/.test(location.hash)) closePaper(); });
 function renderNotes(N) {
   $('etcIntro').hidden = true;
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">Notes to self</span>`;
-  if (notesOpen) {
-    $('etcBody').innerHTML = (notesOpen.length ? `<section class="etc-sec">${notesOpen.map(t => `<div class="etc-item n">${t.date ? `<span class="etc-date">${esc(t.date)}</span>` : ''}${String(t.text || '').split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</div>`).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`)
-      + `<button class="nt-lock" type="button">Lock</button>`;
-    $('etcBody').querySelector('.nt-lock').onclick = () => { notesOpen = null; renderNotes(N); };
+  if (notesOpen) {                                                    // unlocked: a plain sheet of paper over the whole site, nothing but the way back
+    let pg = $('ntPaper'); if (!pg) { pg = document.createElement('div'); pg.id = 'ntPaper'; document.body.appendChild(pg); }
+    pg.innerHTML = `<a class="ntp-back" href="#etc">&larr; Et cetera</a><div class="ntp-sheet">${notesOpen.length ? notesOpen.map(t => `<article class="ntp-entry">${t.date ? `<div class="ntp-date">${esc(t.date)}</div>` : ''}${String(t.text || '').split(/\n+/).map(p => `<p>${esc(p)}</p>`).join('')}</article>`).join('') : '<p>Nothing here yet.</p>'}</div>`;
+    document.documentElement.classList.add('nt-raw'); pg.scrollTop = 0;
+    $('etcBody').innerHTML = '';
     return;
   }
   $('etcBody').innerHTML = `<form class="nt-gate" autocomplete="off"><svg viewBox="0 0 24 24" width="30" height="30" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" aria-hidden="true"><rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/></svg><p>This page is locked.</p><input type="password" name="pw" placeholder="Password" aria-label="Password" required><button type="submit">Unlock</button><span class="nt-err" hidden>That's not it.</span></form>`;
