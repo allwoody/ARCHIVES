@@ -672,9 +672,11 @@
   #qPaper { position: fixed; inset: 0; z-index: 9998; overflow-y: auto; background: #efe8da; opacity: 0; transition: opacity 0.55s ease; padding: 70px 5vw 90px calc(var(--sidebar) - 82px); box-sizing: border-box; }
   #qPaper.on { opacity: 1; }
   html.q-raw, html.q-raw body { overflow: hidden; }
-  .qp-back { position: fixed; top: 20px; left: 22px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #6d665a; text-decoration: none !important; }
+  .qp-back { position: absolute; top: 20px; left: 22px; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: #6d665a; text-decoration: none !important; }
   .qp-back:hover { color: #a01d17; }
-  #qPaper .qwall { columns: 4 250px; column-gap: 30px; }
+  #qPaper .qwall { columns: 4 250px; column-gap: 30px; position: relative; z-index: 1; }
+  #qDots { position: fixed; inset: 0; width: 100%; height: 100%; pointer-events: none; z-index: 0; }
+  .qp-back { z-index: 2; }
   #qPaper .qc { background: #efe8da; clip-path: none; padding: 20px 24px 22px; border-radius: 3px; box-shadow: 0 1px 2px rgba(60,45,30,0.10), 0 6px 18px rgba(60,45,30,0.13);
     opacity: 0; translate: 0 18px; transition: opacity 0.7s ease var(--d, 0.3s), translate 0.8s cubic-bezier(.2,.7,.2,1) var(--d, 0.3s), transform 0.25s ease, box-shadow 0.25s ease; }
   #qPaper.on .qc { opacity: 1; translate: 0 0; }
@@ -3652,10 +3654,35 @@ async function unsealNotes(N, pw) {
 function openQuotes(items, html) {
   let pg = $('qPaper'); const fresh = !pg;
   if (fresh) { pg = document.createElement('div'); pg.id = 'qPaper'; document.body.appendChild(pg); }
-  pg.innerHTML = `<a class="qp-back" href="#etc">&larr; Etcetera</a><section class="qwall">${items.map(t => html(t)).join('')}</section>`;
+  pg.innerHTML = `<canvas id="qDots" aria-hidden="true"></canvas><a class="qp-back" href="#etc">&larr; Etcetera</a><section class="qwall">${items.map(t => html(t)).join('')}</section>`;
   pg.querySelectorAll('.qc').forEach((el, i) => el.style.setProperty('--d', (0.35 + i * 0.045).toFixed(2) + 's'));
   document.documentElement.classList.add('q-raw');
+  qDots(pg);
   if (fresh) { pg.scrollTop = 0; requestAnimationFrame(() => requestAnimationFrame(() => pg.classList.add('on'))); } else pg.classList.add('on');
+}
+/* Tiny red dots behind the quotes: they drift up at a steady pace; scrolling pushes them at about twice the scroll speed, and that push fades back to the drift over about a second. */
+function qDots(pg) {
+  const cv = pg.querySelector('#qDots'), c = cv.getContext('2d'), RD = ['#7c1612', '#8a1814', '#951b16', '#a01d17', '#ab1f18', '#b6211a', '#c1231b', '#cc251c', '#d6281d'];
+  const T = 700, dots = []; let r = 9;
+  const rnd = () => (r = (r * 16807) % 2147483647) / 2147483647;
+  for (let i = 0; i < 260; i++) dots.push([rnd() * T, rnd() * T, 0.7 + rnd() * 1.3, RD[(rnd() * RD.length) | 0], 0.35 + rnd() * 0.45]);
+  const BASE = -14;                                                    // px per second, upward
+  let off = 0, v = BASE, last = performance.now(), lastY = pg.scrollTop, lastS = last;
+  pg.addEventListener('scroll', () => { const n = performance.now(), dt = Math.max(16, n - lastS) / 1000, dy = pg.scrollTop - lastY; v = -2 * dy / dt; lastY = pg.scrollTop; lastS = n; }, { passive: true });
+  const fit = () => { const d = Math.min(2, devicePixelRatio || 1); cv.width = innerWidth * d; cv.height = innerHeight * d; c.setTransform(d, 0, 0, d, 0, 0); };
+  fit(); addEventListener('resize', fit);
+  const step = n => {
+    if (!cv.isConnected) { removeEventListener('resize', fit); return; }
+    const dt = Math.min(0.05, (n - last) / 1000); last = n;
+    if (n - lastS > 60) v += (BASE - v) * (1 - Math.exp(-dt / 0.45));   // after scrolling stops, ease back to the drift (mostly settled in ~1s)
+    off = ((off + v * dt) % T + T) % T;
+    c.clearRect(0, 0, innerWidth, innerHeight);
+    for (let ty = -T; ty < innerHeight + T; ty += T) for (let tx = 0; tx < innerWidth; tx += T)
+      for (const [x, y, rr, col, a] of dots) { const yy = ty + ((y + off) % T); if (yy < -4 || yy > innerHeight + 4) continue; c.globalAlpha = a; c.fillStyle = col; c.beginPath(); c.arc(tx + x, yy, rr, 0, 6.283); c.fill(); }
+    if (!still) requestAnimationFrame(step);
+  };
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  requestAnimationFrame(step);
 }
 function closeQuotes() { const pg = $('qPaper'); if (!pg) return; pg.classList.remove('on'); document.documentElement.classList.remove('q-raw'); setTimeout(() => { if (!pg.classList.contains('on')) pg.remove(); }, 600); }
 window.addEventListener('hashchange', () => { if (!/^#etc\?quotes/.test(location.hash)) closeQuotes(); });
