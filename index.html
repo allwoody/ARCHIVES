@@ -15,7 +15,7 @@
 <!-- Inter: a free typeface that closely matches the look of NB International, the font A24 uses -->
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&family=Special+Elite&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500;600;700&family=Oswald:wght@400;500;600&family=Roboto+Slab:wght@700;800&family=Sedgwick+Ave+Display&family=Special+Elite&family=Reenie+Beanie&display=swap">
 <!--
   index.html is the CODE of the site. Your content (events, photos, About,
   Contact) lives in events.js, so you can replace this file with a newer
@@ -651,18 +651,19 @@
 
   /* etcetera: quiet notebook pages */
   .text-page.etc { max-width: 640px; }
+  .text-page.etc.wide { max-width: none; padding-right: 4vw; }
   .etc .etc-intro { color: var(--muted); font-size: 13px; margin: -8px 0 18px; }
   .etc-tabs { display: flex; flex-wrap: wrap; gap: 6px 16px; margin: 0 0 26px; padding: 0 0 12px; border-bottom: 1px solid var(--line); }
   .etc-tabs button { background: none; border: 0; padding: 2px 0; font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; color: var(--muted); cursor: pointer; border-bottom: 1px solid transparent; }
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
-  .qwall { columns: 3 230px; column-gap: 26px; }
+  .qwall { columns: 4 250px; column-gap: 30px; }
   .qc { break-inside: avoid; position: relative; margin: 0 0 26px; padding: 22px 22px 18px; border-radius: 10px; transform: rotate(var(--tilt)); transition: transform 0.25s ease, box-shadow 0.25s ease; }
   .qc:hover { transform: rotate(0deg) translateY(-3px); box-shadow: 0 12px 28px rgba(0,0,0,0.35); }
   .qc.d1 { margin-top: 14px; } .qc.d2 { margin-top: 34px; }
-  .qc blockquote { margin: 0; font-family: Georgia, 'Times New Roman', serif; font-style: italic; color: var(--ink); white-space: pre-line; position: relative; }
-  .qc.xl blockquote { font-size: 27px; line-height: 1.2; } .qc.l blockquote { font-size: 21px; line-height: 1.3; } .qc.m blockquote { font-size: 17px; line-height: 1.45; } .qc.s blockquote { font-size: 15px; line-height: 1.55; }
+  .qc blockquote { margin: 0; font-family: 'Reenie Beanie', 'Bradley Hand', cursive; font-style: normal; letter-spacing: 0.01em; color: var(--ink); white-space: pre-line; position: relative; }
+  .qc.xl blockquote { font-size: 40px; line-height: 1.05; } .qc.l blockquote { font-size: 32px; line-height: 1.1; } .qc.m blockquote { font-size: 27px; line-height: 1.15; } .qc.s blockquote { font-size: 24px; line-height: 1.2; }
   .qc .qm { position: absolute; top: -14px; left: 10px; font-family: Georgia, serif; font-size: 74px; line-height: 1; color: rgba(244,184,31,0.28); pointer-events: none; }
   .qc figcaption { margin-top: 12px; font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
   .qc.plain { padding-left: 6px; padding-right: 6px; } .qc.plain .qm { left: -6px; }
@@ -3577,6 +3578,7 @@ function renderEtc() {
     { key: 'lyrics', label: 'Lyrics', html: t => `<div class="etc-item l${t.cover ? ' song' : ''}">${t.cover ? `<img class="etc-cover" src="${esc(t.cover)}" alt="${esc((t.album || t.song || '') + ' cover')}" loading="lazy" onerror="this.remove()">` : ''}<div class="etc-txt">${t.song ? `<span class="etc-by etc-songname">${esc(t.song)}</span>` : ''}<p>${esc(t.text)}</p>${t.artist || t.album || t.year ? `<span class="etc-by">${dot(t.artist, t.album, t.year)}</span>` : ''}${t.length ? `<canvas class="etc-wave" data-len="${esc(t.length)}" data-at="${esc(t.time || '')}" data-span="${esc(String(t.span || 8))}" data-seed="${esc(t.song || t.text)}" aria-label="Waveform of the song with the lyric's place highlighted"></canvas><span class="etc-wtip" hidden></span>` : ''}</div></div>` }
   ];
   const sec = SECS.find(x => x.key === etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes');
   if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
   if (!sec) {                                                         // the landing: one panel per list, with how many are in it and the newest one
