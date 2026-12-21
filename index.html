@@ -651,6 +651,11 @@
 
   /* etcetera: quiet notebook pages */
   .text-page.etc { max-width: 640px; }
+  .text-page.etc.etc-out #etcBody, .text-page.etc.etc-out #etcTabs, .text-page.etc.etc-out #etcIntro { opacity: 0; translate: 0 -10px; transition: opacity 0.24s ease, translate 0.24s ease; }
+  .text-page.etc.etc-in #etcBody, .text-page.etc.etc-in #etcTabs, .text-page.etc.etc-in #etcIntro { animation: etcIn 0.55s cubic-bezier(.2,.7,.2,1) both; }
+  .text-page.etc.etc-in #etcBody { animation-delay: 0.06s; }
+  @keyframes etcIn { from { opacity: 0; translate: 0 14px; } to { opacity: 1; translate: 0 0; } }
+  .text-page.etc.land .nt-gate { margin: 0 auto; }
   .text-page.etc.wide { max-width: none; padding-right: 4vw; }
   .text-page.etc.land { display: flex; flex-direction: column; min-height: calc(100vh - 120px); box-sizing: border-box; }
   .text-page.etc.land #etcBody { flex: 1; display: flex; align-items: center; }
@@ -3627,8 +3632,18 @@ startWobble();
 let etcTab = null;
 /* when a scheduled entry's time comes while the page is open, it appears without a reload */
 setInterval(() => { const v = $('view-etc'); if (!v || !v.classList.contains('on')) return; const E = (typeof ETC !== 'undefined' && ETC) || {}, n = Date.now();
-  const due = ['songs', 'quotes', 'lyrics'].some(k => (E[k] || []).some(t => t && t.live && Date.parse(t.live) <= n && Date.parse(t.live) > n - 60000)); if (due) renderEtc(); }, 30000);
+  const due = ['songs', 'quotes', 'lyrics'].some(k => (E[k] || []).some(t => t && t.live && Date.parse(t.live) <= n && Date.parse(t.live) > n - 60000)); if (due) renderEtcNow(); }, 30000);
+/* moving between Etcetera pages: the old page fades down and out, the new one fades up in (Quotes has its own) */
+let etcShown = null;
 function renderEtc() {
+  const body = $('etcBody'), wrap = document.querySelector('#view-etc .text-page'), from = etcShown, to = etcTab || '';
+  etcShown = to;
+  const still = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  if (still || from === null || from === to || to === 'quotes' || from === 'quotes' || !$('view-etc').classList.contains('on')) { renderEtcNow(); if (!still && to !== 'quotes') { wrap.classList.remove('etc-in'); void wrap.offsetWidth; wrap.classList.add('etc-in'); } return; }
+  wrap.classList.add('etc-out');
+  setTimeout(() => { wrap.classList.remove('etc-out'); renderEtcNow(); wrap.classList.remove('etc-in'); void wrap.offsetWidth; wrap.classList.add('etc-in'); }, 260);
+}
+function renderEtcNow() {
   const E = (typeof ETC !== 'undefined' && ETC) || {};
   const now = Date.now(), isLive = t => !(t && t.live && Date.parse(t.live) > now);   // a scheduled entry stays hidden until its go-live time
   const list = k => Array.isArray(E[k]) ? E[k].filter(isLive) : [];
@@ -3636,7 +3651,7 @@ function renderEtc() {
   const when = t => t.date ? `<span class="etc-date">${esc(t.date)}</span>` : '';
   const dot = (...a) => a.filter(Boolean).map(esc).join(' &middot; ');
   const SECS = [
-    { key: 'songs', label: 'Song of the day', html: t => `<div class="vy-item"><div class="vy-art">${t.cover ? `<div class="vy-rec"><div class="vy-label" style="background-image:url('${esc(t.cover)}')"></div></div><div class="vy-sleeve"><img src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy"><span class="vy-wrap" aria-hidden="true"></span></div>` : ''}</div><div class="vy-txt">${when(t)}<p class="vy-title">${esc(t.title)}</p><span class="vy-track">${t.track ? `Track ${esc(t.track)} &middot; ` : ''}${esc(t.album || '')}</span><span class="etc-by">${esc(t.artist || '')}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
+    { key: 'songs', label: 'Song of the day', html: t => `<div class="vy-item"><div class="vy-art">${t.cover ? `<div class="vy-rec"><div class="vy-label" style="background-image:url('${esc(t.cover)}')"></div></div><div class="vy-sleeve"><img src="${esc(t.cover)}" alt="${esc((t.album || t.title || '') + ' cover')}" loading="lazy"><span class="vy-wrap" aria-hidden="true"></span></div>` : ''}</div><div class="vy-txt">${when(t)}<p class="vy-title">${esc(t.title)}</p><span class="vy-track">${t.disc ? `Disc ${esc(t.disc)} &middot; ` : ''}${t.track ? `Track ${esc(t.track)} &middot; ` : ''}${esc(t.album || '')}</span><span class="etc-by">${esc(t.artist || '')}</span>${t.note ? `<p class="etc-note">${esc(t.note)}</p>` : ''}${safe(t.link) ? `<a class="etc-listen" href="${esc(safe(t.link))}" target="_blank" rel="noopener">Listen &rarr;</a>` : ''}</div></div>` },
     { key: 'quotes', label: 'Quotes', html: t => {                      // a staggered wall: size by length, a slight tilt and one of a few card looks, all fixed per quote
       let h = 7; for (const ch of t.text) h = (h * 31 + ch.charCodeAt(0)) >>> 0;
       const n = t.text.length, sz = n < 34 ? 'xl' : n < 70 ? 'l' : n < 120 ? 'm' : 's', SH = ['#17171a', '#1f1e1e', '#222221', '#2b2a29', '#3c3b3a', '#454442', '#4d4c4a', '#575653', '#62605d', '#8a8884', '#949290', '#9b9994'], si = (h >>> 9) % SH.length, look = 'scrap' + (si >= 9 ? ' lt' : ''), RD = ['#7c1612', '#8a1814', '#951b16', '#a01d17', '#ab1f18', '#b6211a', '#c1231b', '#cc251c', '#d6281d'], red = RD[(h >>> 13) % RD.length], tilt = ((h >> 3) % 7 - 3) * 0.35, drop = (h >> 6) % 3;
@@ -3646,8 +3661,8 @@ function renderEtc() {
   const sec = SECS.find(x => x.key === etcTab);
   if (etcTab === 'quotes') return openQuotes(list('quotes'), sec.html);
   closeQuotes();
-  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || !etcTab);
-  document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || etcTab === 'notes' || !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab || (etcTab === 'notes' && !notesOpen));
   if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
   if (!sec) {                                                         // the landing: one panel per list, with how many are in it and the newest one
