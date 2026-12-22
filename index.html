@@ -1194,7 +1194,12 @@
     perspective: 2400px; perspective-origin: 50% 40%;
     transition: transform 0.9s cubic-bezier(0.55, 0, 0.2, 1);
   }
-  .mag-book { position: absolute; inset: 0; transform-style: preserve-3d; }
+  /* The pages lie flat on top of each other, stacked by z-index, each one turning in its own 3D space. Putting them all
+     in ONE shared 3D space made browsers (Safari above all) guess which of two pages at the same depth is in front,
+     and they guessed differently every frame: pages flickered, half-showed and covered the buttons. Only the
+     close-the-book turn, which needs a solid book, uses the shared space for its short run. */
+  .mag-book { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 50% 40%; }
+  .mag-book.solid { transform-style: preserve-3d; perspective: none; }
   .mag-shadow { position: absolute; left: 3%; right: 3%; bottom: -14px; height: 26px; background: radial-gradient(ellipse at center, rgba(0,0,0,0.55), transparent 70%); filter: blur(6px); z-index: 0; pointer-events: none; }
   .bk-slab { position: absolute; pointer-events: none; backface-visibility: visible; }
   .mag-spine { position: absolute; left: 50%; top: 0; bottom: 0; width: 2px; margin-left: -1px; background: rgba(0, 0, 0, 0.5); z-index: 0; }
@@ -4926,7 +4931,7 @@ requestAnimationFrame(frame);
       slab(x0, `left:X0;top:calc(100% - ${T / 2}px);width:${pw}px;height:${T}px;background:repeating-linear-gradient(0deg,#f2f0e8 0 1px,#cfcabb 1px 2px);transform:translateZ(-${T / 2}px) rotateX(-90deg)`);
       slab(x0, `left:X0;top:0;width:${pw}px;height:100%;background:#e9e6dc;transform:translateZ(-${T}px)`);
     };
-    build(0);
+    book.classList.add('solid'); build(0);
     book.style.transformOrigin = '25% 50%';
     const lift = P + 'translateZ(55px) rotateX(-4deg) ';
     const a = book.animate([{ transform: P + 'rotateY(0deg)' }, { transform: lift + 'rotateY(90deg)' }], { duration: d1, easing: 'cubic-bezier(0.5, 0, 0.9, 0.7)', fill: 'forwards' });
@@ -4938,7 +4943,7 @@ requestAnimationFrame(frame);
       const b = book.animate([{ transform: lift + 'rotateY(-90deg)' }, { transform: P + 'rotateY(0deg)' }], { duration: d2, easing: 'cubic-bezier(0.15, 0.5, 0.3, 1)' });
       book.style.visibility = '';
       return b.finished;
-    }).then(() => { slabs.splice(0).forEach(d => d.remove()); book.style.transformOrigin = ''; busy = false; show(); });
+    }).then(() => { slabs.splice(0).forEach(d => d.remove()); book.classList.remove('solid'); book.style.transformOrigin = ''; busy = false; show(); });
   }
   /* all the pages riffle back to the cover together: quick, overlapping, one smooth sweep */
   function returnToCover() {
