@@ -1206,6 +1206,12 @@
   .leaf { position: absolute; left: 50%; top: 0; width: var(--pw); height: 100%; transform-style: preserve-3d; transform-origin: 0 50%; }
   .leaf.flipped { transform: rotateY(-180deg); }
   .leaf.hid { visibility: hidden; }
+  /* Showcase only: its holo foil shimmers non-stop. Inside a page that turns in 3D, Chrome repaints that shimmer on its own
+     layer, and that layer ignores the page's "hide my back" rule, so the cover and page 1 showed through each other and
+     flickered. Inside the open book the foil holds still (it keeps the exact frame it had when the book opened). */
+  .leaf .foil, .leaf .foil *, .leaf .foillogo { animation-play-state: paused !important; }
+  .leaf .pg.endcover .foilwrap { filter: none; }
+  .leaf .pg { contain: paint; }
   .pg { position: absolute; inset: 0; backface-visibility: hidden; -webkit-backface-visibility: hidden; overflow: hidden;
     background: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='240' height='240'><filter id='f' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .32  0 0 0 0 .27  0 0 0 0 .2  0 0 0 .6 -.14'/></filter><rect width='100%25' height='100%25' filter='url(%23f)' opacity='.55'/></svg>"), url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='520' height='520'><filter id='g' x='0' y='0' width='100%25' height='100%25'><feTurbulence type='fractalNoise' baseFrequency='.012 .02' numOctaves='2' seed='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .45  0 0 0 0 .38  0 0 0 0 .26  0 0 0 .5 -.16'/></filter><rect width='100%25' height='100%25' filter='url(%23g)' opacity='.5'/></svg>"), #ecebe6; color: #1d1e20; display: flex; flex-direction: column; }   /* a little tooth in the paper, under everything printed on it */
   .pg.front { border-radius: 0 5px 5px 0; }
