@@ -21,10 +21,12 @@ const SITE = {
   logo: "images/allwood.png",      // your logo file, uploaded to the images folder
 
   about: [
-    "My name is Aidan Allwood. I'm a 23-year-old filmmaker and photographer from San Francisco, California, and I've been telling stories with a camera since growing up in the Bay Area.",
-    "I currently serve in the military in Public Affairs. In that role I plan, shoot, edit and produce photo and video work, and I handle the audio and technical side when something goes wrong. It has taught me to work on tight deadlines, adapt to changing conditions, and deliver work that is accurate and ready to publish.",
+    // a link inside the text is written [words](#page), e.g. [here](#contact)
+    "My name is Aidan Allwood. I'm a 23-year-old filmmaker and photographer from San Francisco, California. I've been creating media for about ten years, but it was after joining the military in 2022 that my shooting and production work grew into something more serious, with real experience behind it.",
+    "I currently serve in Public Affairs, where I plan, shoot, edit and produce photo and video work, and handle the audio and technical side when something goes wrong. It has taught me to work on tight deadlines, adapt to changing conditions, and deliver work that is accurate and ready to publish.",
+    "My specialty is sports and fast-paced action, though I'm comfortable shooting in any style. So far I've covered events for Duke University, UNC and the Fayetteville Woodpeckers, and I'm always looking to work with new teams, brands and people.",
     "My goals cover two areas. In sports, I want to photograph for Bay Area teams and capture the moments fans remember. In film, I want to direct my own short films and, over time, larger productions, including an A24 horror film, an original Black Mirror episode, and a stylized biopic of an athlete.",
-    "This archive collects my photography and film work so far. If you have a project in mind, I'd be glad to hear about it.",
+    "This archive collects my photography and film work so far. If you have a project in mind, you can see my availability and book me [here](#contact).",
     { quote: "Find what you love, and let it destroy you." }   // set apart, in italics
   ],
 

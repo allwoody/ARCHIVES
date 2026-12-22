@@ -1501,6 +1501,7 @@
   #view-about .text-page, #view-contact .text-page { margin-left: auto; margin-right: auto; text-align: center; }
   #view-contact h1 { text-align: center; }
   #view-about .text-page > h1 { display: none; }
+  .about-link { color: #f4b81f; text-decoration: underline; text-underline-offset: 3px; }
   .about-h { margin: 0 0 18px; font-size: 30px; font-weight: 800; letter-spacing: 0.06em; text-transform: uppercase; color: var(--ink); text-align: center; }
   #aboutBody { justify-content: center; }
   .about-quote { padding-left: 0; border-left: 0; }
@@ -1936,8 +1937,8 @@ logoVid.init();
 (function setupTextPages() {
   const about = Array.isArray(site.about) ? site.about : [];
   const aph = Array.isArray(site.aboutPhotos) ? site.aboutPhotos : [];
-  const para = p => (p && typeof p === 'object' && p.quote) ? `<p class="about-quote">${esc(p.quote)}</p>` : `<p>${esc(p)}</p>`;
-  $('aboutBody').innerHTML = '<div class="about-text"><h2 class="about-h">About</h2>' + about.map(para).join('') +
+  const para = p => (p && typeof p === 'object' && p.quote) ? `<p class="about-quote">${esc(p.quote)}</p>` : `<p>${esc(p).replace(/\[([^\]]+)\]\((#[a-z?=&-]*|https:\/\/[^)\s"]+)\)/g, (m, t, u) => `<a class="about-link" href="${u}"${u[0] === '#' ? '' : ' target="_blank" rel="noopener"'}>${t}</a>`)}</p>`;
+  $('aboutBody').innerHTML = '<div class="about-text"><h2 class="about-h">About me</h2>' + about.map(para).join('') +
     (site.signature ? `<img class="about-sig" src="${esc(site.signature)}" alt="Signature">` : '') + '</div>' +
     (aph.length ? '<div class="about-photos">' + aph.map(ph => { const o = typeof ph === 'string' ? { src: ph } : ph;
       return `<figure><span class="ph"><img src="${esc(o.src)}" alt="${esc(o.alt || '')}" loading="lazy" decoding="async"></span></figure>`; }).join('') + '</div>' : '');
