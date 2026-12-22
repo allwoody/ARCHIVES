@@ -1497,6 +1497,16 @@
   .about-photos figure:nth-child(2) .ph { aspect-ratio: 4 / 3; } .about-photos figure:nth-child(2) img { object-position: 38% 30%; }
   .about-photos figure:nth-child(3) { right: 0; top: 0; --r: 5deg; z-index: 1; }
   .about-photos figure:nth-child(3) img { object-position: 50% 30%; }
+  /* About and Contact: everything centred in the space beside the sidebar */
+  #view-about .text-page, #view-contact .text-page { margin-left: auto; margin-right: auto; text-align: center; }
+  #view-about h1, #view-contact h1 { text-align: center; }
+  #aboutBody { justify-content: center; }
+  .about-quote { padding-left: 0; border-left: 0; }
+  .cf-grid { justify-content: center; }
+  .cf-main { text-align: center; }
+  .cf-main .cf-loc, .cf-main .cf-socials { justify-content: center; }
+  .cf-main .cf-status { margin-left: auto; margin-right: auto; }
+  .cf-main form { text-align: left; }
   @media (max-width: 900px) { #aboutBody { flex-direction: column; } .about-photos { max-width: 460px; width: 100%; align-self: center; } }
   /* the video player that opens when a tape is clicked */
   .tp-player { position: fixed; inset: 0; z-index: 200; display: none; align-items: center; justify-content: center; padding: 24px; background: rgba(10, 10, 11, 0.86); backdrop-filter: blur(6px); }
