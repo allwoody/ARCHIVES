@@ -3557,6 +3557,8 @@ async function renderCollection(c, focusSrc) {
       : `<span class="ph">${pad(idx + 1)}</span>`;
     b.addEventListener('click', () => openLb(pos));
     attachPeek(b, c, p, idx);
+    if (cols && p.src) { const im = b.querySelector('img'), fit = () => { const r = im.naturalWidth / im.naturalHeight; if (r && Math.abs(r - e.ratio) > 0.02) { b.style.aspectRatio = String(r); dimCache.set(p.src, r); } };
+      im.complete && im.naturalWidth ? fit() : im.addEventListener('load', fit, { once: true }); }     // the tile takes the photo's real shape once it loads, so a vertical is never cropped
     (cols ? colEls[place[i]] : grid).appendChild(b);
   });
   if (focusSrc) {                                                    // arriving from a Look Book: scroll to that photo and let it glow for a moment
@@ -4809,7 +4811,7 @@ requestAnimationFrame(frame);
   function resetCards() { [...stage.children].forEach(el => { el.style.visibility = ''; el.style.transition = ''; el.style.removeProperty('--ot'); }); }
 
   async function enterMagazine(c) {
-    if (moving || !c) return; moving = true;
+    if (moving || !c) return; moving = true; bookOpenedAt = performance.now();
     const card = stage.children[act];
     grid.classList.add('going'); card.style.scale = '1';
     [...stage.children].forEach(el => { if (el !== card) { el.style.setProperty('--ot', '0.35s'); el.style.setProperty('--o', '0'); el.style.pointerEvents = 'none'; } });
@@ -4973,7 +4975,7 @@ requestAnimationFrame(frame);
   stage.addEventListener('keydown', e => { if ((e.key === 'Enter' || e.key === ' ') && e.target.classList.contains('mg-card')) { e.preventDefault(); e.target.click(); } });
   $('mgPrev').addEventListener('click', () => goFlow(-1));
   $('mgNext').addEventListener('click', () => goFlow(1));
-  let flowDrag = false, fdx = null, wheelAt = 0;
+  let flowDrag = false, fdx = null, wheelAt = 0, bookOpenedAt = 0;
   stage.addEventListener('pointerdown', e => { fdx = e.clientX; flowDrag = false; });
   stage.addEventListener('pointermove', e => { if (fdx !== null && Math.abs(e.clientX - fdx) > 48) { flowDrag = true; goFlow(e.clientX < fdx ? 1 : -1); fdx = e.clientX; } });
   window.addEventListener('pointerup', () => { fdx = null; setTimeout(() => { flowDrag = false; }, 0); });
@@ -4984,13 +4986,19 @@ requestAnimationFrame(frame);
     const now = performance.now(); if (now - wheelAt < 280) return; wheelAt = now;
     goFlow(d > 0 ? 1 : -1);
   }, { passive: false });
-  let pageWheel = 0;
-  viewer.addEventListener('wheel', e => {                              // the wheel turns pages; it never scrolls the page
+  /* the wheel turns pages; it never scrolls the page. One swipe = one turn: a trackpad keeps sending a tail of
+     small, wobbling events after a swipe (and after the swipe that opened the book), so a turn only fires at the
+     start of a fresh gesture, once enough movement in one direction has built up. */
+  let wheelLast = 0, wheelSum = 0, wheelSpent = false;
+  viewer.addEventListener('wheel', e => {
     e.preventDefault();
-    const d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
-    if (Math.abs(d) < 6 || busy || moving) return;
-    const now = performance.now(); if (now - pageWheel < 420) return; pageWheel = now;
-    flip(d > 0 ? 1 : -1);
+    const now = performance.now(), d = Math.abs(e.deltaX) > Math.abs(e.deltaY) ? e.deltaX : e.deltaY;
+    if (now - wheelLast > 220) { wheelSum = 0; wheelSpent = false; }      // a pause = a new gesture
+    wheelLast = now;
+    if (now - bookOpenedAt < 900 || busy || moving || wheelSpent) return;
+    wheelSum += d;
+    if (Math.abs(wheelSum) < 40) return;
+    wheelSpent = true; flip(wheelSum > 0 ? 1 : -1); wheelSum = 0;
   }, { passive: false });
   $('magBack').addEventListener('click', async () => {
     for (let k = 0; busy && k < 100; k++) await new Promise(r => setTimeout(r, 30));      // a page still turning finishes first
