@@ -42,7 +42,7 @@ window.ETC = {
     { date: "Dec 18, 2026 \u00b7 11:06 AM", live: "2026-12-18T11:06:00-05:00", title: "Biking (Solo)", track: "1", artist: "Frank Ocean", album: "Biking (Solo) - Single", cover: "images/etc/biking.jpg" },
     { date: "Dec 17, 2026 \u00b7 6:04 PM", live: "2026-12-17T18:04:00-05:00", title: "BAILE INoLVIDABLE", track: "3", artist: "Bad Bunny", album: "DeBÍ TiRAR MáS FOToS", cover: "images/etc/debi-tirar.jpg" },
     { date: "Dec 16, 2026 \u00b7 3:42 PM", live: "2026-12-16T15:42:00-05:00", title: "You & The 6", track: "15", artist: "Drake", album: "If You're Reading This It's Too Late", cover: "images/etc/iyrtitl.jpg" },
-    { date: "Dec 15, 2026 \u00b7 11:51 PM", title: "Live Long", disc: "2", track: "3", artist: "J. Cole", album: "4 Your Eyez Only (10th Anniversary Edition)", cover: "images/etc/4-your-eyez-only-10th.jpg", note: "One of the previously unreleased songs on the anniversary edition, out December 11, 2026." },
+    { date: "Dec 15, 2026 \u00b7 11:51 PM", title: "Live Long", disc: "2", track: "3", artist: "J. Cole", album: "4 Your Eyez Only (10th Anniversary Edition)", cover: "images/etc/4-your-eyez-only-10th.jpg" },
   ],
   quotes: [
     { date: "Dec 21, 2026 \u00b7 2:41 AM", text: "Ain't it evil, to live backwards?", by: "Unknown" },
