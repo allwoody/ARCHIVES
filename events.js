@@ -21,10 +21,10 @@ const SITE = {
   logo: "images/allwood.png",      // your logo file, uploaded to the images folder
 
   about: [
-    "I'm Aidan Allwood, a 23-year-old filmmaker and photographer from San Francisco, California, raised on Bay Area grit and a steady diet of movies. Film, cinema and digital media aren't a hobby for me; they're how I make sense of the world.",
-    "My sights are set on two frames at once. On the sidelines, I want to shoot for the Bay Area's teams, catching the split second that turns into history. Behind the camera, I want to direct my own short films and, one day, major productions. The list is specific: an A24 horror film, an original Black Mirror episode (or several), and a stylized biopic of an athlete whose story deserves more than a highlight reel.",
-    "Right now I serve in the military with Public Affairs, where I create, produce, capture and troubleshoot audio and visual work from a perspective most storytellers never get. Along the way I work with the industry to build toward bigger opportunities, one shot at a time.",
-    "This is my archive: the work so far, and the work still coming.",
+    "My name is Aidan Allwood. I'm a 23-year-old filmmaker and photographer from San Francisco, California, and I've been telling stories with a camera since growing up in the Bay Area.",
+    "I currently serve in the military in Public Affairs. In that role I plan, shoot, edit and produce photo and video work, and I handle the audio and technical side when something goes wrong. It has taught me to work on tight deadlines, adapt to changing conditions, and deliver work that is accurate and ready to publish.",
+    "My goals cover two areas. In sports, I want to photograph for Bay Area teams and capture the moments fans remember. In film, I want to direct my own short films and, over time, larger productions, including an A24 horror film, an original Black Mirror episode, and a stylized biopic of an athlete.",
+    "This archive collects my photography and film work so far. If you have a project in mind, I'd be glad to hear about it.",
     { quote: "Find what you love, and let it destroy you." }   // set apart, in italics
   ],
 
