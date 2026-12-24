@@ -673,8 +673,19 @@
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
+  /* Lyrics: one song per full-width row, cover on the left, the words centred in the space beside it */
+  .lyr-wall .etc-item.l { display: grid; grid-template-columns: clamp(150px, 16vw, 240px) 1fr; align-items: center; gap: 0 clamp(28px, 4vw, 64px);
+    max-width: 1180px; margin: 0 auto; padding: 44px 2vw; border-bottom: 1px solid var(--line); }
+  .lyr-wall .etc-item.l:last-child { border-bottom: 0; }
+  .lyr-wall .etc-item .etc-cover { width: 100%; height: auto; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
+  .lyr-wall .etc-txt { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
+  .lyr-wall .etc-songname { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
+  .lyr-wall .etc-item.l p, .lyr-wall .etc-item.l.song p { border-left: 0; padding: 0; margin: 4px 0; font-size: clamp(19px, 1.9vw, 27px); line-height: 1.45; max-width: 760px; color: var(--ink); }
+  .lyr-wall .etc-item .etc-wave { width: 100%; max-width: 760px; height: 56px; margin-top: 14px; }
+  .lyr-wall .etc-item.l:not(.song) { grid-template-columns: 1fr; }
+  @media (max-width: 640px) { .lyr-wall .etc-item.l { grid-template-columns: 1fr; gap: 18px; justify-items: center; } .lyr-wall .etc-item .etc-cover { width: 60%; } }
   /* Song of the day: each cover is a record sleeve in shrink-wrap, the record half out of it */
-  .vy-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(310px, 1fr)); gap: 54px 30px; padding-top: 10px; }
+  .vy-grid { display: grid; grid-template-columns: repeat(auto-fill, 330px); justify-content: center; gap: 54px 48px; padding: 10px 0 0 2vw; }
   .vy-item { display: flex; flex-direction: column; gap: 16px; }
   .vy-art { position: relative; width: 200px; height: 200px; margin-right: 100px; --vt: #333; }
   .vy-sleeve { position: absolute; inset: 0; z-index: 2; box-shadow: 0 10px 24px rgba(0,0,0,0.5), 0 2px 4px rgba(0,0,0,0.4); }
@@ -3747,7 +3758,7 @@ function renderEtcNow() {
   const sec = SECS.find(x => x.key === etcTab);
   if (etcTab === 'quotes') return openQuotes(list('quotes'), sec.html);
   closeQuotes();
-  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || etcTab === 'notes' || !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || etcTab === 'lyrics' || etcTab === 'notes' || !etcTab);
   document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab || (etcTab === 'notes' && !notesOpen));
   if (etcTab === 'notes') return renderNotes(E.notes);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
@@ -3766,7 +3777,7 @@ function renderEtcNow() {
   }
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">${esc(sec.label)}</span>`;
   const items = list(sec.key);
-  $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
+  $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : sec.key === 'lyrics' ? ' lyr-wall' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
   /* each record's design: from the vinyls list in etc.js, or a soft marble in the cover's own colours */
   const VINYLS = (window.ETC && ETC.vinyls) || {};
