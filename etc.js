@@ -21,6 +21,28 @@
    live: "2026-12-16T15:42:00-05:00"  optional: the entry stays hidden until that moment (Eastern time), then appears on its own.
    ============================================================ */
 window.ETC = {
+  // Record designs, by cover. style: marble (soft blended swirl), splatter (spots on a base), pinwheel (stripes),
+  // half (two halves), clear (see-through tinted), chrome (mirror silver). colors: first is the base.
+  // A cover not listed here gets a soft marble from its own colours automatically.
+  vinyls: {
+    "images/etc/coastal-grooves.jpg":       { style: "splatter", clear: true, colors: ["#f4f1ee", "#e98fb3", "#c45c86"] },
+    "images/etc/a-stranger-to-you.jpg":     { style: "clear", colors: ["#a9c4bb"] },
+    "images/etc/house-of-balloons.jpg":     { style: "marble", colors: ["#d9d6cf", "#2a2a2a", "#8a8781"] },
+    "images/etc/scrapyard.jpg":             { style: "splatter", colors: ["#ecebe6", "#1e1e1e", "#6f6f6f"] },
+    "images/etc/i-let-it-in.jpg":           { style: "splatter", clear: true, colors: ["#3a3530", "#e9b44c", "#f5d78a"] },
+    "images/etc/iyrtitl.jpg":               { style: "half", colors: ["#f2f0ea", "#151515"] },
+    "images/etc/bulldawg.jpg":              { style: "marble", colors: ["#5a3d26", "#c8873b", "#2a211a"] },
+    "images/etc/internet-money-yes.jpg":    { style: "pinwheel", colors: ["#f1f0ec", "#141414"] },
+    "images/etc/nwts.jpg":                  { style: "marble", colors: ["#5ba6e3", "#eef5fb", "#2f74c0"] },
+    "images/etc/swimming.jpg":              { style: "clear", colors: ["#e9a9bd"] },
+    "images/etc/so-far-gone.jpg":           { style: "splatter", colors: ["#141414", "#c4262e", "#f2f2f2"] },
+    "images/etc/raoul.jpg":                 { style: "marble", colors: ["#d9c8a2", "#7a5536", "#efe3c6"] },
+    "images/etc/wish-you-were-here.jpg":    { style: "half", colors: ["#e8742f", "#8fb4d4"] },
+    "images/etc/dino.jpg":                  { style: "chrome", colors: ["#c9c9c9"] },
+    "images/etc/biking.jpg":                { style: "marble", colors: ["#c9452b", "#e9a04a", "#3b2a20"] },
+    "images/etc/debi-tirar.jpg":            { style: "splatter", colors: ["#4d7a3a", "#f2f2ee", "#9cc46a"] },
+    "images/etc/4-your-eyez-only-10th.jpg": { style: "marble", colors: ["#e2e6e3", "#3d6e66", "#9fb5ad"] }
+  },
   songs: [
     { date: "Jan 4, 2027 \u00b7 12:51 PM", live: "2027-01-04T12:51:00-05:00", title: "Sutphin Boulevard", track: "2", artist: "Blood Orange", album: "Coastal Grooves", cover: "images/etc/coastal-grooves.jpg" },
     { date: "Jan 3, 2027 \u00b7 7:23 PM", live: "2027-01-03T19:23:00-05:00", title: "Gifted Every Strength", track: "13", artist: "Loathe", album: "A Stranger to You", cover: "images/etc/a-stranger-to-you.jpg" },

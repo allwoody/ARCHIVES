@@ -715,6 +715,12 @@
   .vy-label { position: absolute; inset: 33.5%; border-radius: 50%; background-size: cover; background-position: center; filter: saturate(1.1); box-shadow: 0 0 0 2px color-mix(in srgb, var(--vt) 60%, #000); }
   .vy-label::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0,0,0,0.6); }
   .vy-item:hover .vy-rec { translate: 54% 0; }
+  /* record designs (see "vinyls" in etc.js): the pattern sits on its own layer under the label, so it can be softened */
+  .vy-disc.st { background: #0c0c0d; overflow: hidden; }
+  .vy-disc.st::before { content: ''; position: absolute; inset: -5%; background: var(--pat); filter: blur(var(--bl, 0px)); }
+  .vy-disc .vy-label { z-index: 1; }
+  .vy-rec.clear { background: transparent; box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(255,255,255,0.18); }
+  .vy-rec.clear .vy-disc.st { background: transparent; }
   .vy-item:hover .vy-disc { rotate: 200deg; }
   .vy-txt { display: flex; flex-direction: column; gap: 3px; max-width: 330px; }
   .vy-txt > * { margin: 0 !important; } .vy-txt .vy-title { margin-bottom: 4px !important; }
@@ -3762,6 +3768,26 @@ function renderEtcNow() {
   const items = list(sec.key);
   $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
+  /* each record's design: from the vinyls list in etc.js, or a soft marble in the cover's own colours */
+  const VINYLS = (window.ETC && ETC.vinyls) || {};
+  const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
+  const vinylPat = (v, key) => {
+    const r = seeded(key), c = v.colors, [a, b = a, d = b] = c;
+    if (v.style === 'marble') { const L = []; for (let i = 0; i < 9; i++) L.push(`radial-gradient(${30 + r() * 30}% ${22 + r() * 26}% at ${r() * 100}% ${r() * 100}%, ${[b, d, a][i % 3]}, transparent 70%)`);
+      return { bg: L.join(',') + `, conic-gradient(from ${r() * 360 | 0}deg, ${a}, ${b}, ${a}, ${d}, ${a}, ${b}, ${a})`, bl: '4px' }; }
+    if (v.style === 'splatter') { const L = []; for (let i = 0; i < 70; i++) { const ang = r() * 6.283, rad = 18 + r() * 30, x = 50 + Math.cos(ang) * rad, y = 50 + Math.sin(ang) * rad, sz = 0.8 + r() * 2.6; L.push(`radial-gradient(${sz * (1 + r())}% ${sz}% at ${x.toFixed(1)}% ${y.toFixed(1)}%, ${i % 4 === 3 ? d : b} 60%, transparent 100%)`); }
+      return { bg: L.join(',') + `, ${v.clear ? `radial-gradient(circle, ${a}22, ${a}40)` : a}`, bl: '0.5px' }; }
+    if (v.style === 'pinwheel') return { bg: `repeating-conic-gradient(from ${r() * 30 | 0}deg, ${a} 0 7.5deg, ${b} 7.5deg 15deg)`, bl: '0.6px' };
+    if (v.style === 'half') return { bg: `linear-gradient(${60 + r() * 60 | 0}deg, ${a} 48%, color-mix(in srgb, ${a} 50%, ${b}) 50%, ${b} 52%)`, bl: '1px' };
+    if (v.style === 'clear') return { bg: `radial-gradient(circle, ${a}30 0 40%, ${a}55 70%, ${a}80 100%)`, bl: '0px', clear: true };
+    if (v.style === 'chrome') return { bg: 'conic-gradient(from 15deg, #6d6f73, #f4f5f7, #8a8c90, #dcdee2, #55575b, #f7f8fa, #9a9ca0, #e6e8ec, #6d6f73)', bl: '0.5px' };
+    return null;
+  };
+  document.querySelectorAll('#etcBody .vy-art').forEach(art => {
+    const img = art.querySelector('.vy-sleeve img'), key = img && img.getAttribute('src'), v = key && VINYLS[key], disc = art.querySelector('.vy-disc'), rec = art.querySelector('.vy-rec');
+    const pat = v ? vinylPat(v, key) : null;
+    if (pat && disc) { disc.classList.add('st'); disc.style.setProperty('--pat', pat.bg); disc.style.setProperty('--bl', pat.bl); if (pat.clear || v.clear) rec.classList.add('clear'); art.dataset.set = '1'; }
+  });
   document.querySelectorAll('#etcBody .vy-sleeve img').forEach(img => {               // tint each record with its cover's colour
     const go = () => { try {
       const c = document.createElement('canvas'); c.width = c.height = 24; const x = c.getContext('2d'); x.drawImage(img, 0, 0, 24, 24); const d = x.getImageData(0, 0, 24, 24).data;
@@ -3774,6 +3800,7 @@ function renderEtcNow() {
       const pick = Object.values(bins).sort((p, q) => q.w - p.w).slice(0, 3).map(o => { let r = o.r / o.n, g = o.g / o.n, b = o.b / o.n; const av = (r + g + b) / 3; r = av + (r - av) * 1.6; g = av + (g - av) * 1.6; b = av + (b - av) * 1.6; r = Math.max(0, r); g = Math.max(0, g); b = Math.max(0, b); const m = Math.max(r, g, b, 1), lift = m < 110 ? 110 / m : 1; return `rgb(${Math.min(255, r * lift) | 0},${Math.min(255, g * lift) | 0},${Math.min(255, b * lift) | 0})`; });
       const n = d.length / 4, avg = `rgb(${ar / n | 0},${ag / n | 0},${ab / n | 0})`; while (pick.length < 3) pick.push(pick[0] || avg);
       const art = img.closest('.vy-art'), rec = art.querySelector('.vy-rec'); art.style.setProperty('--vt', avg);
+      if (!art.dataset.set) { const disc = art.querySelector('.vy-disc'), pat = disc && vinylPat({ style: 'marble', colors: pick }, img.getAttribute('src')); if (pat) { disc.classList.add('st'); disc.style.setProperty('--pat', pat.bg); disc.style.setProperty('--bl', pat.bl); } }
       if (rec) { rec.style.setProperty('--c1', pick[0]); rec.style.setProperty('--c2', pick[1]); rec.style.setProperty('--c3', pick[2]); rec.style.setProperty('--sw', ((pick.join('').length * 37) % 360) + 'deg'); }
     } catch (_) {} };
     img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true }); });
