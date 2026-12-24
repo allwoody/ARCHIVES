@@ -3777,6 +3777,7 @@ function renderEtcNow() {
   }
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">${esc(sec.label)}</span>`;
   const items = list(sec.key);
+  if (sec.key === 'lyrics') for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }   // lyrics come up in a new order every visit
   $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : sec.key === 'lyrics' ? ' lyr-wall' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
   /* each record's design: from the vinyls list in etc.js, or a soft marble in the cover's own colours */
