@@ -4034,7 +4034,15 @@ function renderEtcNow() {
   }
   $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">${esc(sec.label)}</span>`;
   const items = list(sec.key);
-  if (sec.key === 'lyrics') for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }   // lyrics come up in a new order every visit
+  if (sec.key === 'lyrics') {                                         // a new order every visit, never two from the same album in a row
+    const alb = t => (t.album || t.cover || t.song || '').toLowerCase();
+    for (let i = items.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [items[i], items[j]] = [items[j], items[i]]; }
+    for (let i = 1; i < items.length; i++) if (alb(items[i]) === alb(items[i - 1])) {
+      let j = items.findIndex((t, k) => k > i && alb(t) !== alb(items[i - 1]) && (k + 1 >= items.length || alb(items[k + 1]) !== alb(items[i])) && alb(items[k - 1]) !== alb(items[i]));
+      if (j < 0) j = items.findIndex((t, k) => k < i - 1 && alb(t) !== alb(items[i - 1]) && (k === 0 || alb(items[k - 1]) !== alb(items[i])) && alb(items[k + 1]) !== alb(items[i]) && k + 1 !== i - 1);
+      if (j >= 0) [items[i], items[j]] = [items[j], items[i]];
+    }
+  }
   $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : sec.key === 'lyrics' ? ' lyr-wall' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
   /* each record's design: from the vinyls list in etc.js, or a soft marble in the cover's own colours */
