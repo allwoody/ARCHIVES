@@ -1516,6 +1516,34 @@
   /* about page: the bio on the left, photos in the space to its right */
   #view-about .text-page { max-width: 1480px; }
   #view-contact .text-page { max-width: 1080px; }
+  /* Book me */
+  #view-book .text-page { max-width: 760px; margin: 0 auto; text-align: center; }
+  #view-book h1 { text-align: center; }
+  .bk-sub { margin: -6px 0 26px; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
+  .cf.bk { max-width: 680px; margin: 0 auto; text-align: left; }
+  .cf.bk button[type=submit] { align-self: center; background: #f4b81f; color: #1b1b1b; margin-top: 6px; }
+  .bk-req { color: #f4b81f; margin-left: 3px; }
+  .cf select { background: rgba(0,0,0,0.18); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; font-size: 15px; padding: 10px 12px; letter-spacing: 0; text-transform: none; outline: none; }
+  .cf select option { background: #222; color: var(--ink); }
+  .cf .bad { border-color: #e59a95 !important; }
+  .cf input::placeholder, .cf textarea::placeholder { color: var(--muted); opacity: 0.6; text-transform: none; letter-spacing: 0; }
+  .bk-datewrap { position: relative; }
+  .bk-date { cursor: pointer; }
+  .bk-cal { position: absolute; top: 100%; left: 0; z-index: 30; margin-top: 6px; width: 290px; padding: 12px; background: #262626; border: 1px solid var(--line); border-radius: 10px; box-shadow: 0 14px 34px rgba(0,0,0,0.55); text-transform: none; letter-spacing: 0; color: var(--ink); font-size: 13px; }
+  .bc-head { display: flex; align-items: center; justify-content: space-between; margin-bottom: 8px; font-weight: 700; }
+  .cf .bc-nav { background: none; border: 0; color: var(--ink); font-size: 20px; cursor: pointer; padding: 0 8px; }
+  .bc-dow, .bc-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 3px; text-align: center; }
+  .bc-dow span { color: var(--muted); font-size: 11px; padding: 2px 0; }
+  .cf .bc-grid button { background: none; border: 0; border-radius: 6px; color: var(--ink); padding: 7px 0; font: inherit; cursor: pointer; }
+  .bc-grid button:hover:not(:disabled) { background: rgba(244,184,31,0.15); }
+  .bc-grid button.today { box-shadow: inset 0 0 0 1px var(--muted); }
+  .cf .bc-grid button.rng { background: rgba(244,184,31,0.2); }
+  .cf .bc-grid button.sel { background: #f4b81f; color: #1b1b1b; font-weight: 700; }
+  .bc-grid button.past { color: var(--muted); opacity: 0.35; cursor: default; }
+  .bc-multi { flex-direction: row !important; align-items: center; gap: 8px !important; margin-top: 10px; padding: 8px 10px; border: 1px solid var(--line); border-radius: 6px; font-size: 12px !important; color: var(--ink) !important; text-transform: none !important; letter-spacing: 0 !important; cursor: pointer; }
+  .bc-foot { display: flex; justify-content: space-between; margin-top: 10px; }
+  .cf .bc-foot button { background: none; border: 1px solid var(--line); border-radius: 6px; color: var(--ink); padding: 5px 12px; font: inherit; font-size: 12px; cursor: pointer; }
+  .cf .bc-foot .bc-done { background: #f4b81f; color: #1b1b1b; border-color: #f4b81f; }
   .cf-grid { display: flex; gap: 56px; align-items: flex-start; }
   .cf-main { flex: 0 1 560px; min-width: 0; }
   .cf-rates { flex: 0 1 340px; margin-top: 82px; padding: 26px 28px 22px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0,0,0,0.22); }
@@ -1786,6 +1814,15 @@
     </div>
   </section>
 
+  <!-- book me -->
+  <section class="view" id="view-book">
+    <div class="text-page">
+      <h1>Book me</h1>
+      <p class="bk-sub">Tell me about your project</p>
+      <div id="bookBody"></div>
+    </div>
+  </section>
+
   <!-- contact -->
   <section class="view" id="view-contact">
     <div class="text-page">
@@ -1854,7 +1891,7 @@ const pad = n => String(n).padStart(2, '0');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 const nav = $('nav'), grid = $('grid'), track = $('track'), marquee = $('marquee');
-const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'contact', 'favorites', 'tapes', 'etc', 'equip'];
+const views = ['landing', 'home', 'globe', 'index', 'collection', 'about', 'book', 'contact', 'favorites', 'tapes', 'etc', 'equip'];
 const homeOn = () => $('view-home').classList.contains('on');
 const globeOn = () => $('view-globe').classList.contains('on');
 const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -2039,6 +2076,95 @@ logoVid.init();
   });
 })();
 
+
+/* ---------- Book me: a booking request form, sent to the same inbox as Contact (Web3Forms) ---------- */
+(function setupBooking() {
+  const ct = site.contact || {};
+  const req = '<span class="bk-req" aria-hidden="true">*</span>';
+  const opts = a => a.map(o => `<option>${esc(o)}</option>`).join('');
+  $('bookBody').innerHTML = `
+  <form class="cf bk" id="bookForm" novalidate>
+    <div class="cf-row"><label><span>Your name${req}</span><input name="name" type="text" autocomplete="name" required maxlength="120"></label>
+    <label><span>Your email${req}</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
+    <label><span>Phone <span class="cf-opt">(optional)</span></span><input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="In case it's easier to talk it through"></label>
+    <div class="cf-row"><label><span>Type of shoot${req}</span><select name="type" required><option value="">Choose one</option>${opts(['Sports', 'Event', 'Brand and lifestyle', 'Product', 'Corporate and headshots', 'Social media content', 'High-end commercial', 'Portraits', 'Film or video', 'Something else'])}</select></label>
+    <label><span>Photo, video or both${req}</span><select name="media" required><option value="">Choose one</option>${opts(['Photo', 'Video', 'Both'])}</select></label></div>
+    <label><span>About your project${req}</span><textarea name="project" rows="5" required maxlength="5000" placeholder="What's happening and what do you need captured? e.g. \u201cOur club's home opener. Game action, warm-ups and the crowd for our socials and season recap.\u201d"></textarea></label>
+    <div class="cf-row"><label class="bk-datewrap"><span>Event date${req}</span><input name="date" type="text" readonly required placeholder="Pick a date" class="bk-date" aria-haspopup="dialog"><div class="bk-cal" hidden></div></label>
+    <label><span>Coverage needed${req}</span><select name="coverage" required><option value="">Choose one</option>${opts(['Half day (1 to 4 hours)', 'Full day (4 to 10 hours)', 'More than one day', 'Not sure yet'])}</select></label></div>
+    <div class="cf-row"><label><span>Location${req}</span><input name="location" type="text" required maxlength="200" placeholder="City, venue, etc."></label>
+    <label><span>Start time <span class="cf-opt">(optional)</span></span><input name="start" type="text" maxlength="60" placeholder="e.g. 6:30 PM, or flexible"></label></div>
+    <div class="cf-row"><label><span>Estimated budget${req}</span><input name="budget" type="text" required maxlength="120" placeholder="e.g. $500, $500 to $1,000, or not sure yet"></label>
+    <label><span>Where the images will be used${req}</span><select name="use" required><option value="">Choose one</option>${opts(['Personal', 'Social media and website', 'Paid advertising', 'Editorial or press', 'Merchandise or products', 'Not sure yet'])}</select></label></div>
+    <label><span>Needed by <span class="cf-opt">(optional)</span></span><input name="deadline" type="text" maxlength="80" placeholder="When you need the photos or video delivered"></label>
+    <label><span>Inspiration links <span class="cf-opt">(optional)</span></span><input name="links" type="text" maxlength="600" placeholder="Instagram posts, mood boards or work of mine you liked"></label>
+    <label><span>Additional details <span class="cf-opt">(optional)</span></span><textarea name="details" rows="4" maxlength="5000" placeholder="Anything else that helps: shot list, number of people, parking or access, team or venue media rules, dress code, etc."></textarea></label>
+    <label><span>How did you hear about me? <span class="cf-opt">(optional)</span></span><input name="heard" type="text" maxlength="120"></label>
+    <input type="checkbox" name="botcheck" class="cf-hp" tabindex="-1" autocomplete="off">
+    <button type="submit">Send booking request</button>
+    <p class="cf-msg" role="status" aria-live="polite"></p>
+  </form>`;
+  const form = $('bookForm'), msg = form.querySelector('.cf-msg'), btn = form.querySelector('button[type=submit]');
+  /* the date picker: a small calendar under the field; tick "Multiple dates" to pick a range */
+  const inp = form.querySelector('.bk-date'), cal = form.querySelector('.bk-cal');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  let view = new Date(today.getFullYear(), today.getMonth(), 1), multi = false, a = null, b = null;
+  const fmt = d => d.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  const same = (x, y) => x && y && x.getTime() === y.getTime();
+  const write = () => { inp.value = !a ? '' : (multi && b && !same(a, b)) ? `${fmt(a)} to ${fmt(b)}` : fmt(a); };
+  const draw = () => {
+    const y = view.getFullYear(), m = view.getMonth(), first = new Date(y, m, 1).getDay(), days = new Date(y, m + 1, 0).getDate();
+    let g = '';
+    for (let i = 0; i < first; i++) g += '<span></span>';
+    for (let d = 1; d <= days; d++) {
+      const dt = new Date(y, m, d), past = dt < today, inR = a && b && dt >= a && dt <= b;
+      g += `<button type="button" data-d="${d}" class="${past ? 'past' : ''}${same(dt, a) || same(dt, b) ? ' sel' : ''}${inR ? ' rng' : ''}${same(dt, today) ? ' today' : ''}"${past ? ' disabled' : ''}>${d}</button>`;
+    }
+    cal.innerHTML = `<div class="bc-head"><button type="button" class="bc-nav" data-n="-1" aria-label="Previous month">&lsaquo;</button><span>${view.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}</span><button type="button" class="bc-nav" data-n="1" aria-label="Next month">&rsaquo;</button></div>
+      <div class="bc-dow">${['S', 'M', 'T', 'W', 'T', 'F', 'S'].map(x => `<span>${x}</span>`).join('')}</div><div class="bc-grid">${g}</div>
+      <label class="bc-multi"><input type="checkbox"${multi ? ' checked' : ''}> Multiple dates (pick a first and last day)</label>
+      <div class="bc-foot"><button type="button" class="bc-clear">Clear</button><button type="button" class="bc-done">Done</button></div>`;
+  };
+  const openCal = () => { cal.hidden = false; draw(); };
+  inp.addEventListener('click', openCal);
+  inp.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); openCal(); } if (e.key === 'Escape') cal.hidden = true; });
+  cal.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const t = e.target.closest('button, input'); if (!t) return;
+    if (t.matches('input[type=checkbox]')) { multi = !multi; b = null; write(); draw(); return; }
+    if (t.classList.contains('bc-nav')) { view = new Date(view.getFullYear(), view.getMonth() + +t.dataset.n, 1); draw(); return; }
+    if (t.classList.contains('bc-clear')) { a = b = null; write(); draw(); return; }
+    if (t.classList.contains('bc-done')) { cal.hidden = true; return; }
+    if (t.dataset.d) {
+      const d = new Date(view.getFullYear(), view.getMonth(), +t.dataset.d);
+      if (!multi) { a = d; b = null; write(); draw(); setTimeout(() => { cal.hidden = true; }, 160); return; }
+      if (!a || b) { a = d; b = null; } else if (d < a) { b = a; a = d; } else b = d;
+      write(); draw();
+    }
+  });
+  document.addEventListener('click', e => { if (!cal.hidden && !e.target.closest('.bk-datewrap')) cal.hidden = true; });
+  form.addEventListener('submit', async e => {
+    e.preventDefault();
+    const f = new FormData(form); if (f.get('botcheck')) return;
+    const v = k => String(f.get(k) || '').trim();
+    const need = { name: 'your name', email: 'your email', type: 'the type of shoot', media: 'photo, video or both', project: 'about your project', date: 'the event date', coverage: 'coverage needed', location: 'the location', budget: 'an estimated budget', use: 'where the images will be used' };
+    form.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
+    const miss = Object.keys(need).filter(k => !v(k) || (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v(k))));
+    if (miss.length) { miss.forEach(k => form.elements[k].classList.add('bad')); msg.textContent = 'Please fill in ' + miss.map(k => need[k]).join(', ') + '.'; msg.className = 'cf-msg err'; form.elements[miss[0]].focus(); return; }
+    if (!ct.formKey) { msg.textContent = 'Booking isn\'t switched on yet. Please try again soon.'; msg.className = 'cf-msg err'; return; }
+    btn.disabled = true; msg.textContent = 'Sending...'; msg.className = 'cf-msg';
+    const lines = [['Type of shoot', 'type'], ['Photo / video', 'media'], ['Event date', 'date'], ['Coverage', 'coverage'], ['Location', 'location'], ['Start time', 'start'], ['Budget', 'budget'], ['Usage', 'use'], ['Needed by', 'deadline'], ['Inspiration', 'links'], ['Heard about me', 'heard']];
+    const message = 'ABOUT THE PROJECT\n' + v('project') + '\n\n' + lines.map(([l, k]) => `${l}: ${v(k) || '(not given)'}`).join('\n') + '\n\nADDITIONAL DETAILS\n' + (v('details') || '(none)');
+    try {
+      const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+        body: JSON.stringify({ access_key: ct.formKey, subject: 'Booking request: ' + v('type') + ' on ' + v('date') + ' (' + v('name') + ')', from_name: site.name || 'Website', name: v('name'), email: v('email'), phone: v('phone') || '(not given)', message, replyto: v('email') }) });
+      const j = await r.json().catch(() => ({}));
+      if (r.ok && j.success !== false) { form.reset(); a = b = null; multi = false; msg.textContent = 'Thanks! Your booking request was sent. I\'ll be in touch soon to talk it through.'; msg.className = 'cf-msg ok'; }
+      else throw new Error(j.message || 'failed');
+    } catch (err) { msg.textContent = 'Sorry, that didn\'t go through. Please try again in a moment.'; msg.className = 'cf-msg err'; }
+    btn.disabled = false;
+  });
+})();
 /* a photo can be written as just a path or as an object; make them all objects */
 COLLECTIONS.forEach(c => {
   c.photos = (c.photos || []).map(p => (typeof p === 'string' ? { src: p } : p));
@@ -2123,7 +2249,7 @@ function buildNav() {
     link('#globe', 'globe', 'Map') + link('#index', 'index', 'Index'); 
   const projects = link('#favorites', 'favorites', 'Look Books', '', 'gold') + BY_DATE.map(c => link('#' + esc(c.id), esc(c.id), esc(c.title))).join('');
   const videos = link('#tapes', 'tapes', 'Showreels', '', 'gold') + link('#shorts', 'shorts', 'Shorts') + link('#films', 'films', 'Films'); const _unusedVideos = '';   /* Videography: no projects yet, so it is just a label. Once there are some, list them here (link('#id', 'id', 'Title')) and it becomes an expandable header like Photography */
-  const info = link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#equipment', 'equipment', 'Equipment', 'My cameras and lenses') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
+  const info = link('#book', 'book', 'Book me', '', 'gold') + link('#about', 'about', 'About') + link('#contact', 'contact', 'Contact') + link('#equipment', 'equipment', 'Equipment', 'My cameras and lenses') + link('#etc', 'etc', 'Etcetera', 'Songs of the day, quotes and lyrics');
 
   /* the sidebar: Home on its own, then Explore, Photography, Videography (on its own) and Info */
   nav.innerHTML =
@@ -4156,6 +4282,7 @@ function route() {
   else if (target === 'favorites') { showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1'); }
   else if (target === 'tapes' || target === 'shorts' || target === 'films') { showView('tapes'); renderTapes(target); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
+  else if (target === 'book') showView('book');
   else if (target === 'etc') { etcTab = qi < 0 ? null : raw.slice(qi + 1); renderEtc(); showView('etc'); }
   else if (target === 'equipment') { showView('equip'); renderEquip(); animTitle('#eqHead h1'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }

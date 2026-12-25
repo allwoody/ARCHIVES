@@ -26,7 +26,7 @@ const SITE = {
     "I currently serve in Public Affairs, where I plan, shoot, edit and produce photo and video work, and handle the audio and technical side when something goes wrong. It has taught me to work on tight deadlines, adapt to changing conditions, and deliver work that is accurate and ready to publish.",
     "My specialty is sports and fast-paced action, though I'm comfortable shooting in any style. So far I've covered events for Duke University, UNC and the Fayetteville Woodpeckers, and I'm always looking to work with new teams, brands and people.",
     "My goals cover two areas. In sports, I want to photograph for Bay Area teams and capture the moments fans remember. In film, I want to direct my own short films and, over time, larger productions, including an A24 horror film, an original Black Mirror episode, and a stylized biopic of an athlete.",
-    "This archive collects my photography and film work so far. If you have a project in mind, you can see my availability and book me [here](#contact).",
+    "This archive collects my photography and film work so far. If you have a project in mind, you can see my availability and book me [here](#book).",
     { quote: "Find what you love, and let it destroy you." }   // set apart, in italics
   ],
 
