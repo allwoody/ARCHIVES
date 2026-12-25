@@ -1075,6 +1075,7 @@
   .mg-top { position: relative; }
   .mg-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
   .mg-back:hover { color: #f4b81f; }
+  #magHead h1 .cw.lb-gold .cl { color: #f4b81f; text-shadow: 0 0 10px rgba(244, 184, 31, 0.75), 0 0 26px rgba(244, 184, 31, 0.45), 0 0 48px rgba(244, 184, 31, 0.25); }
   .mg-yr { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 26px; color: #f4b81f; }
   .mag-head h1 { margin: 0; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .mag-head > span { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1824,7 +1825,7 @@
     <div class="mag-head" id="magHead"><h1>Look Books</h1><span id="magMeta"></span><p class="mag-desc">Collections of my favorite photos from each event, consolidated into one look book.</p></div>
     <div class="lb-shelf" id="lbShelf"><p class="lb-hint">Pick a year off the shelf</p><svg id="lbSvg" role="list" aria-label="Look books by year"></svg><div class="lockcard" id="lbLock" hidden></div></div>
     <div class="mg-wrap" id="magGrid">
-      <div class="mg-top"><a class="mg-back" href="#favorites">&larr; All years</a><span class="mg-yr" id="mgYr"></span><button type="button" class="pill" id="mgEnter">Enter</button></div>
+      <div class="mg-top"><a class="mg-back" href="#favorites">&larr; All years</a><button type="button" class="pill" id="mgEnter">Enter</button></div>
       <div class="mg-stage" id="mgStage"></div>
       <button type="button" class="mag-arrow mg-nav mg-prev" id="mgPrev" aria-label="Previous magazine">&#8592;</button>
       <button type="button" class="mag-arrow mg-nav mg-next" id="mgNext" aria-label="Next magazine">&#8594;</button>
@@ -4293,8 +4294,9 @@ function route() {
   if (target === 'landing') { showView('landing'); startLanding(); }
   else if (target === 'about') showView('about');
   else if (target === 'favorites') {
-    showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1');
+    showView('favorites'); if (window.magReset) window.magReset();
     const y = +(qi < 0 ? '' : raw.slice(qi + 1)), onYear = !!(y && window.magHasYear && window.magHasYear(y));
+    { const h = $('magHead').querySelector('h1'); chalkTitle(h, onYear ? 'Look Books - ' + y : 'Look Books'); if (onYear) h.lastElementChild.classList.add('lb-gold'); }
     $('lbShelf').hidden = onYear; $('magGrid').hidden = !onYear;
     if (onYear) window.magYear(y);
   }
@@ -5229,7 +5231,6 @@ requestAnimationFrame(frame);
   window.magYear = y => {
     if (y === curYear) return; curYear = y;
     eventsWithPhotos = ALL_BOOKS.filter(c => bookYear(c) === y); papers.length = 0; act = 0; drawGrid();
-    $('mgYr').textContent = y;
   };
   window.magHasYear = y => ALL_BOOKS.some(c => bookYear(c) === y);
   function drawShelf() {
@@ -5285,6 +5286,7 @@ requestAnimationFrame(frame);
   document.addEventListener('pointerdown', e => { const c = $('lbLock'); if (!c.hidden && !c.contains(e.target) && !e.target.closest('.lb-yr')) lbHide(); });
   drawShelf();
   window.magYear(firstYear);
+  if (/^#favorites\?/.test(location.hash) && typeof route === 'function') setTimeout(route, 0);   // a year opened straight from a link
 })();
 
 /* ---------- photo protection ----------
