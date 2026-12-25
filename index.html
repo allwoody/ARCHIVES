@@ -305,6 +305,8 @@
   html[data-cat="cars"]   { --bg: #4a1f1e; --cat: #f07a6e; }
   html[data-cat="nature"] { --bg: #1f3b28; --cat: #79cf8a; }
   html[data-cat] .cat-card { --ac: var(--cat, #f4b81f) !important; }
+  html[data-cat] .cat-card { border-color: color-mix(in srgb, var(--cat, #f4b81f) 35%, var(--bg)); }   /* halfway-ish between the line under the photo and the background */
+  html[data-cat] .cat-card:hover { border-color: var(--ac); }
   /* Photography category pages (Sports, Cars, Nature): a panel per project */
   #view-cat .collection-head { text-align: center; }
   #view-cat .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; text-transform: none; padding-bottom: 0.22em; }   /* room for the p's tail */
