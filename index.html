@@ -1516,6 +1516,16 @@
   /* about page: the bio on the left, photos in the space to its right */
   #view-about .text-page { max-width: 1480px; }
   #view-contact .text-page { max-width: 1080px; }
+  .bk-top { display: flex; flex-direction: column; align-items: center; gap: 8px; margin: 0 0 26px; }
+  .bk-top .cf-loc { margin: 0; justify-content: center; }
+  .ct-list { display: flex; flex-direction: column; max-width: 520px; margin: 30px auto 0; border-top: 1px solid var(--line); }
+  .ct-row { display: flex; justify-content: space-between; align-items: baseline; gap: 20px; padding: 18px 6px; border-bottom: 1px solid var(--line); text-decoration: none !important; color: var(--ink); transition: background 0.15s; }
+  .ct-row:hover { background: rgba(255,255,255,0.03); }
+  .ct-k { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+  .ct-v { font-size: 17px; }
+  .ct-row:hover .ct-v { color: #f4b81f; }
+  .ct-book { margin-top: 28px; color: var(--muted); font-size: 14px; }
+  .ct-book a { color: #f4b81f; }
   /* Book me */
   #view-book .text-page { max-width: 760px; margin: 0 auto; text-align: center; }
   #view-book h1 { text-align: center; }
@@ -2030,59 +2040,24 @@ logoVid.init();
       return `<figure><span class="ph"><img src="${esc(o.src)}" alt="${esc(o.alt || '')}" loading="lazy" decoding="async"></span></figure>`; }).join('') + '</div>' : '');
 
   const ct = site.contact || {};
-  const open = String(ct.commissions || '').toLowerCase() !== 'closed';
-  let h = `<div class="cf-status ${open ? 'on' : 'off'}"><span class="cf-dot"></span>Commissions are <b>${open ? 'open' : 'closed'}</b>${ct.commissionsNote ? ' &middot; ' + esc(ct.commissionsNote) : ''}</div>`;
-  const loc = (ct.locations || []).filter(l => Date.parse(l.from) <= Date.now()).pop();
-  if (loc) h += `<div class="cf-loc"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Currently in <b>${esc(loc.place)}</b></div>`;
-  h += `<p class="cf-intro">For commissions, collaborations or anything else, send a message below and it comes straight to my inbox.</p>
-  <form class="cf" id="contactForm" novalidate>
-    <div class="cf-row"><label>Name<input name="name" type="text" autocomplete="name" required maxlength="120"></label>
-    <label>Email<input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
-    <label><span>Phone <span class="cf-opt">(optional)</span></span><input name="phone" type="tel" autocomplete="tel" maxlength="40"></label>
-    <label>Message<textarea name="message" rows="7" required maxlength="5000"></textarea></label>
-    <input type="checkbox" name="botcheck" class="cf-hp" tabindex="-1" autocomplete="off">
-    <button type="submit">Send message</button>
-    <p class="cf-msg" role="status" aria-live="polite"></p>
-  </form>`;
-  const links = Array.isArray(ct.links) ? ct.links : [];
-  if (links.length) {
-    h += '<div class="cf-socials">' + links.map(l => {
-      const ext = /^https?:/i.test(l.url || '');
-      return `<a href="${esc(l.url || '#')}"${ext ? ' target="_blank" rel="noopener"' : ''}>${esc(l.label)}</a>`;
-    }).join('') + '</div>';
-  }
-  const rt = ct.rates;
-  const rates = rt && (rt.items || []).length ? `<aside class="cf-rates"><h2>Rates</h2>${rt.items.map(r => `<div class="cr-item"><div class="cr-top"><span class="cr-label">${esc(r.label)}</span><span class="cr-price">${esc(r.price)}</span></div>${r.note ? `<p class="cr-note">${esc(r.note)}</p>` : ''}</div>`).join('')}${(rt.notes || []).map(n => `<p class="cr-fine">${esc(n)}</p>`).join('')}</aside>` : '';
-  $('contactBody').innerHTML = `<div class="cf-grid"><div class="cf-main">${h}</div>${rates}</div>`;
-  /* The form is sent through Web3Forms (a free form-to-email service), so your address is never shown on the page.
-     Its access key goes in SITE.contact.formKey in events.js. */
-  const form = $('contactForm'), msg = form.querySelector('.cf-msg'), btn = form.querySelector('button');
-  form.addEventListener('submit', async e => {
-    e.preventDefault();
-    const f = new FormData(form);
-    if (f.get('botcheck')) return;
-    const name = String(f.get('name') || '').trim(), email = String(f.get('email') || '').trim(), text = String(f.get('message') || '').trim();
-    if (!name || !text || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) { msg.textContent = 'Please add your name, a valid email and a message.'; msg.className = 'cf-msg err'; return; }
-    if (!ct.formKey) { msg.textContent = 'The contact form isn\'t switched on yet. Please try again soon.'; msg.className = 'cf-msg err'; return; }
-    btn.disabled = true; msg.textContent = 'Sending...'; msg.className = 'cf-msg';
-    try {
-      const r = await fetch('https://api.web3forms.com/submit', { method: 'POST', headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify({ access_key: ct.formKey, subject: 'New inquiry from ' + name + ' (' + (site.name || 'website') + ')', from_name: site.name || 'Website', name, email, phone: String(f.get('phone') || '').trim() || '(not given)', message: text, replyto: email }) });
-      const j = await r.json().catch(() => ({}));
-      if (r.ok && j.success !== false) { form.reset(); msg.textContent = 'Thanks! Your message was sent. I\'ll get back to you soon.'; msg.className = 'cf-msg ok'; }
-      else throw new Error(j.message || 'failed');
-    } catch (err) { msg.textContent = 'Sorry, that didn\'t go through. Please try again in a moment.'; msg.className = 'cf-msg err'; }
-    btn.disabled = false;
-  });
+  /* Contact: just the email and the socials, each with its handle */
+  const handle = u => { try { const x = new URL(u), seg = x.pathname.split('/').filter(Boolean).pop() || x.hostname; return seg.startsWith('@') ? seg : '@' + seg; } catch (_) { return u; } };
+  const rows = [];
+  if (ct.email) rows.push(`<a class="ct-row" href="mailto:${esc(ct.email)}"><span class="ct-k">Email</span><span class="ct-v">${esc(ct.email)}</span></a>`);
+  (Array.isArray(ct.links) ? ct.links : []).forEach(l => rows.push(`<a class="ct-row" href="${esc(l.url || '#')}" target="_blank" rel="noopener"><span class="ct-k">${esc(l.label === 'Youtube' ? 'YouTube' : l.label)}</span><span class="ct-v">${esc(l.handle || handle(l.url || ''))}</span></a>`));
+  $('contactBody').innerHTML = `<div class="ct-list">${rows.join('')}</div><p class="ct-book">Looking to book a shoot? <a href="#book">Tell me about your project</a>.</p>`;
 })();
-
 
 /* ---------- Book me: a booking request form, sent to the same inbox as Contact (Web3Forms) ---------- */
 (function setupBooking() {
   const ct = site.contact || {};
   const req = '<span class="bk-req" aria-hidden="true">*</span>';
   const opts = a => a.map(o => `<option>${esc(o)}</option>`).join('');
-  $('bookBody').innerHTML = `
+  const open = String(ct.commissions || '').toLowerCase() !== 'closed';
+  let top = `<div class="cf-status ${open ? 'on' : 'off'}"><span class="cf-dot"></span>Commissions are <b>${open ? 'open' : 'closed'}</b>${ct.commissionsNote ? ' &middot; ' + esc(ct.commissionsNote) : ''}</div>`;
+  const loc = (ct.locations || []).filter(l => Date.parse(l.from) <= Date.now()).pop();
+  if (loc) top += `<div class="cf-loc"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Currently in <b>${esc(loc.place)}</b></div>`;
+  $('bookBody').innerHTML = `<div class="bk-top">${top}</div>
   <form class="cf bk" id="bookForm" novalidate>
     <div class="cf-row"><label><span>Your name${req}</span><input name="name" type="text" autocomplete="name" required maxlength="120"></label>
     <label><span>Your email${req}</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
