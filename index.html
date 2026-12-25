@@ -300,8 +300,10 @@
   .skip:focus { top: 8px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
   /* Photography category pages (Sports, Cars, Nature): a panel per project */
-  #view-cat .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; text-transform: none; }
-  .cat-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 22px; margin: 26px 0 0; max-width: 1400px; }
+  #view-cat .collection-head { text-align: center; }
+  #view-cat .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; text-transform: none; padding-bottom: 0.22em; }   /* room for the p's tail */
+  #view-cat #catMeta { margin-top: 10px; }
+  .cat-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 380px)); justify-content: center; gap: 22px; margin: 26px auto 0; max-width: 1400px; }
   .cat-card { --ac: #f4b81f; display: flex; flex-direction: column; text-decoration: none !important; color: var(--ink); background: rgba(255, 255, 255, 0.03); border: 1px solid var(--line); border-radius: 6px; overflow: hidden; opacity: 0; animation: catIn 0.6s cubic-bezier(0.2, 0.8, 0.2, 1) forwards; animation-delay: calc(var(--i) * 0.08s); transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, box-shadow 0.3s; }
   @keyframes catIn { from { opacity: 0; transform: translateY(24px); } to { opacity: 1; transform: none; } }
   .cat-card:hover { transform: translateY(-5px); border-color: var(--ac); box-shadow: 0 14px 34px rgba(0, 0, 0, 0.45); }
@@ -311,8 +313,8 @@
   .cat-txt { display: flex; flex-direction: column; gap: 5px; padding: 14px 16px 16px; }
   .cat-txt b { font-size: 18px; font-weight: 600; line-height: 1.2; }
   .cat-txt i { font-style: normal; font-size: 13px; color: var(--muted); }
-  .cat-txt em { font-style: normal; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--ac); margin-top: 4px; }
-  .cat-more { margin-top: 30px; color: var(--muted); font-size: 14px; }
+  .cat-txt em { font-style: normal; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; color: color-mix(in srgb, var(--ac) 45%, #fff); margin-top: 4px; }   /* a lighter tint of the project's colour so it reads on the dark card */
+  .cat-more { text-align: center; margin-top: 30px; color: var(--muted); font-size: 14px; }
   .cat-more a { color: #f4b81f; }
   .ch-title {
     margin: 0; font-weight: 400;
