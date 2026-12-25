@@ -1070,7 +1070,10 @@
   #magGrid.yr-in { animation: lbIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
   @keyframes lbIn { from { opacity: 0; transform: translateY(40px) scale(0.97); } }
   #lbSvg .lb-yr { cursor: pointer; outline: none; }
-  #lbSvg .lb-bk { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  #lbSvg .lb-bk { transform: rotate(var(--lean, 0deg)); transition: transform 0.45s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  #lbSvg .lb-bk.lean { animation: lbSway 4.5s ease-in-out infinite; }
+  @keyframes lbSway { 0%, 100% { transform: rotate(var(--lean)); } 50% { transform: rotate(calc(var(--lean) - 1.2deg)); } }
+  #lbSvg .lb-yr:hover .lb-bk.lean, #lbSvg .lb-yr:focus-visible .lb-bk.lean { animation: none; }
   #lbSvg .lb-sp { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 17px; fill: #efe9db; opacity: 0.75; text-anchor: middle; dominant-baseline: middle; transition: fill 0.25s; }
   #lbSvg .lb-small { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 22px; fill: #efe9db; opacity: 0.4; text-anchor: middle; transition: opacity 0.25s; }
   #lbSvg .lb-big { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 48px; fill: #f4b81f; text-anchor: middle; }
@@ -2273,7 +2276,7 @@ const TAG_ORDER = [...TAG_TOTAL.keys()].sort((a, b) =>
 
 /* ---------- nav ---------- */
 function buildNav() {
-  const latest = COLLECTIONS.find(c => c.latest) || COLLECTIONS[COLLECTIONS.length - 1];
+  const latest = BY_DATE[BY_DATE.length - 1];   // always the most recent event by date
   const link = (href, route, label, title, cls) =>
     `<li><a href="${href}" data-route="${route}"${cls ? ` class="${cls}"` : ''}${title ? ` title="${esc(title)}"` : ''}>${label}</a></li>`;
 
@@ -3620,7 +3623,7 @@ function goToTag(k) {
 }
 
 /* ---------- hover preview on a photo tile (desktop only) ---------- */
-const grailInfo = src => { const g = window.__grails; return g && g.pos.has(src) ? { n: g.pos.get(src), total: g.total } : null; };   // is this photo one of the Showcase, and which one
+const grailInfo = src => { const g = window.__grails; return g && g.pos.has(src) ? { n: g.pos.get(src), total: g.total, year: g.year } : null; };   // is this photo one of the Showcase, and which one
 const GRAIL_RIBBON = '<span class="grail" aria-label="Portfolio highlight" title="Portfolio highlight"><i>★</i></span>';
 function attachPeek(b, c, p, idx) {
   if (!canHover) return;
@@ -4359,7 +4362,7 @@ function infoHTML(c, p) {
   h += `</div>`;
 
   const gr = p.src ? grailInfo(p.src) : null;
-  if (gr) h += `<div class="i-grail"><b>★ Portfolio Highlight</b><span>Selection ${gr.n}/${gr.total} · Showcase Look Book</span></div>`;
+  if (gr) h += `<div class="i-grail"><b>★ Portfolio Highlight</b><span>Selection ${gr.n}/${gr.total} · ${gr.year ? gr.year + ' ' : ''}Showcase Look Book</span></div>`;
   const cam = [
     ['Camera', 'camera'], ['Lens', 'lens'], ['Focal length', 'focal'],
     ['Aperture', 'aperture'], ['Shutter', 'shutter'], ['ISO', 'iso']
@@ -4790,7 +4793,7 @@ requestAnimationFrame(frame);
   const FAV_PER = 4, fixedFav = Array.isArray(CFG.allTimeFavorites) ? CFG.allTimeFavorites : [];
   const grails = fixedFav.length ? fixedFav.map(src => allPics.find(x => x.p.src === src)).filter(Boolean) : spreadOut(BY_DATE.map(c => SHOWCASE_PICKS[c.id] ? SHOWCASE_PICKS[c.id].map(src => allPics.find(x => x.p.src === src)).filter(Boolean) : shuffled(allPics.filter(x => x.c === c)).slice(0, FAV_PER)));   // 4 random photos from each event, grouped by event
   const FAV0 = grails.length ? { id: '__grails', special: true, title: 'Showcase', date: '', location: 'Hand-picked from every event', cover: grails[0].p.src, photos: grails.map(({ c, p }) => Object.assign({}, p, { _ev: c })) } : null;
-  window.__grails = { pos: new Map(grails.map((g, i) => [g.p.src, i + 1])), total: grails.length };      // so the event pages can mark these photos
+  window.__grails = { pos: new Map(grails.map((g, i) => [g.p.src, i + 1])), total: grails.length, year: (String((BY_DATE[0] || {}).date || '').match(/\d{4}/) || [''])[0] };      // so the event pages can mark these photos
   const ALL_BOOKS = (FAV0 ? [FAV0] : []).concat(BY_DATE.filter(c => c.photos.some(p => p.src)));
   let eventsWithPhotos = ALL_BOOKS;
   const favSet = new Set(Array.isArray(CFG.favorites) ? CFG.favorites : []);
@@ -4885,7 +4888,7 @@ requestAnimationFrame(frame);
   const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n] || String(n);
   const vsz = r => r.length >= 5 ? 0.05 : r.length === 4 ? 0.062 : r.length === 3 ? 0.08 : r.length === 2 ? 0.1 : 0.115;
   /* the look books use their own cover photos (the home screen keeps each event's own cover) */
-  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg', 'oinkster-dec-2026': 'images/oinkster-dec-2026/dsc00856.jpg' };
+  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg', 'oinkster-dec-2026': 'images/lookbook-covers/oinkster-dec-2026.jpg' };
   function comicCover(c, i, paper) {
     const ft = fitTitle(c.title);
     return `<span class="mg-cover${c.special ? ' foil' : ''}" style="--pt:${paper.pt.replace(/"/g, "'")};--sc:${paper.sc};--po:${paper.po};--fs:${ft.fs};--bnr:${ft.bnr}"><span class="mg-art"><img src="${esc(BOOK_COVERS[c.id] || coverOf(c))}" alt="" draggable="false"></span>` +
@@ -5264,7 +5267,7 @@ requestAnimationFrame(frame);
       const c = b.c, w = b.w, h = b.h, cx = x + w / 2, vol = c.special ? '\u2605' : roman(ALL_BOOKS.indexOf(c)), id = 'lbs' + ALL_BOOKS.indexOf(c);
       const title = String(c.title || '').toUpperCase(), fs = Math.min(13, (h - 78) / Math.max(8, title.length) * 1.75);
       const team = TEAM_COLORS.find(t => t[0].test(c.title || '')), fill = c.special ? '#cfd3da' : c.color || (team ? `hsl(${team[1][0]}, ${team[1][1]}%, ${team[1][2]}%)` : '#4a4a4a');
-      return `<g class="lb-bk real" data-c="${id}" transform="rotate(${lean.toFixed(1)} ${(x + w).toFixed(1)} ${base})" filter="url(#lbChalk)">` +
+      return `<g class="lb-bk real${lean ? ' lean' : ''}" data-c="${id}" style="--lean:${lean.toFixed(1)}deg;transform-origin:${x.toFixed(1)}px ${base}px" filter="url(#lbChalk)">` +
         `<rect class="lb-spine" x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="${fill}"/>` +
         `<rect x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="url(#lbHatch)" opacity="0.16"/>` +
         `<path class="lb-band" d="M${x + 3} ${top + 30}H${x + w - 3}M${x + 3} ${base - 30}H${x + w - 3}"/>` +
@@ -5283,12 +5286,12 @@ requestAnimationFrame(frame);
     groups.forEach(g => {
       let bx = x, body = '';
       g.books.forEach((b, i) => {
-        const top = base - b.h, lean = (i === g.books.length - 1 && r() < 0.6) ? 4 + r() * 5 : 0;
+        const top = base - b.h, last = i === g.books.length - 1, lean = last && (b.c || r() < 0.6) ? 4 + r() * 5 : 0;
         let d = line(bx, base, bx, top) + line(bx, top, bx + b.w, top) + line(bx + b.w, top, bx + b.w, base);
         d += line(bx + 3, top + 14 + r() * 6, bx + b.w - 3, top + 14 + r() * 6, 0.9) + line(bx + 3, base - 16 - r() * 8, bx + b.w - 3, base - 16 - r() * 8, 0.9);
         if (r() < 0.6) d += line(bx + 3, top + 24 + r() * 8, bx + b.w - 3, top + 24 + r() * 8, 0.8);
         if (b.c) { body += spineSvg(b, bx, top, lean); bx += b.w + (lean ? 6 : 0); return; }
-        body += `<g class="lb-bk" transform="rotate(${lean.toFixed(1)} ${(bx + b.w).toFixed(1)} ${base})"><path class="lb-fill" d="M${bx} ${base}V${top}H${(bx + b.w).toFixed(1)}V${base}Z"/><path class="lb-ln" d="${d}"/></g>`;
+        body += `<g class="lb-bk${lean ? ' lean' : ''}" style="--lean:${lean.toFixed(1)}deg;transform-origin:${bx.toFixed(1)}px ${base}px"><path class="lb-fill" d="M${bx} ${base}V${top}H${(bx + b.w).toFixed(1)}V${base}Z"/><path class="lb-ln" d="${d}"/></g>`;
         bx += b.w + (lean ? 6 : 0);
       });
       const cx = (x + bx) / 2, tall = Math.min(...g.books.map(b => base - b.h));

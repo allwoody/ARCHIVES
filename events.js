@@ -94,9 +94,8 @@ const SETTINGS = {
      description  a sentence or two about the event (for a game, say who was played)
      score        optional final score, shown under the big title on the event page only,
                   e.g.  score: "Final \u00b7 Duke 62, William & Mary 7",
-     latest       put  latest: true,  on ONE event and the "Latest" link
-                  under Home opens it. (If none is marked, the last
-                  event in the list is used.)
+     (Latest)     the "Latest" link always opens the most recent event
+                  by date. Nothing to set.
      layout       how the photos are arranged:
                     "grid"    3 across, all cropped to the same shape
                     "square"  4 across, square tiles
@@ -482,7 +481,6 @@ const COLLECTIONS = [
     date: "October 2, 2026",
     location: "Dorrance Field, Chapel Hill, NC",
     coords: [35.9049, -79.0469],
-    latest: true,
     score: "Final \u00b7 UNC 4, Notre Dame 1",
     description: "No. 1 UNC women's soccer hosted No. 12 Notre Dame at Dorrance Field in Chapel Hill. Warmups at golden hour, then the match into the night under the lights.",
     layout: "masonry",
