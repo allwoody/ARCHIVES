@@ -685,6 +685,39 @@
   .text-page.etc.land { display: flex; flex-direction: column; min-height: calc(100vh - 120px); box-sizing: border-box; }
   .text-page.etc.land #etcBody { flex: 1; display: flex; align-items: center; }
   .text-page.etc.land .etc-panels { width: 100%; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 22px; margin: 0; }
+  /* the Etcetera landing: three panels on top, the rest centred underneath */
+  .text-page.etc.land .etc-panels { display: flex !important; flex-wrap: wrap; justify-content: center; }
+  .text-page.etc.land .etc-panels > .etc-panel { flex: 0 1 calc((100% - 44px) / 3); min-width: 200px; box-sizing: border-box; }
+  .text-page.etc.land .etc-panel:nth-child(5) { animation-delay: -3.4s; animation-duration: 5.8s; }
+  /* The Bucket List */
+  .bl-sheet { max-width: 760px; margin: 10px auto 40px; text-align: center; }
+  .bl-h { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-weight: 400; font-size: clamp(40px, 6vw, 72px); margin: 0; color: var(--ink); transform: rotate(-2deg); animation: blIn 0.8s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  .bl-sub { margin: 6px 0 14px; color: var(--muted); font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; }
+  .bl-bar { height: 6px; max-width: 320px; margin: 0 auto 34px; border-radius: 6px; background: rgba(255, 255, 255, 0.08); overflow: hidden; }
+  .bl-bar i { display: block; height: 100%; width: calc(var(--p) * 100%); min-width: 6px; background: #f4b81f; border-radius: 6px; box-shadow: 0 0 10px rgba(244, 184, 31, 0.6); animation: blGrow 1.4s 0.4s cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+  @keyframes blGrow { from { width: 0; } }
+  .bl-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 16px; }
+  .bl-goal { display: flex; align-items: center; gap: 18px; text-align: left; padding: 18px 22px; border: 1px solid var(--line); border-radius: 12px; background: rgba(0, 0, 0, 0.18);
+    transform: rotate(var(--tilt)); opacity: 0; animation: blIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1) forwards, blFloat 6s ease-in-out infinite; animation-delay: calc(0.25s + var(--i) * 0.12s), calc(var(--i) * -1.3s); transition: transform 0.35s cubic-bezier(0.3, 1.5, 0.5, 1), border-color 0.3s, background 0.3s; }
+  .bl-goal:hover { transform: rotate(0) scale(1.03); border-color: #f4b81f; background: rgba(244, 184, 31, 0.06); animation-play-state: running, paused; }
+  @keyframes blIn { from { opacity: 0; transform: translateY(26px) rotate(var(--tilt, 0deg)); } to { opacity: 1; transform: rotate(var(--tilt, 0deg)); } }
+  @keyframes blFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -4px; } }
+  .bl-box { flex: none; width: 40px; height: 40px; overflow: visible; }
+  .bl-sq { fill: none; stroke: #efe9db; stroke-width: 2.4; stroke-linecap: round; opacity: 0.85; }
+  .bl-tick { fill: none; stroke: #f4b81f; stroke-width: 4; stroke-linecap: round; stroke-linejoin: round; stroke-dasharray: 40; stroke-dashoffset: 40; animation: blTick 0.6s 1s ease forwards; filter: drop-shadow(0 0 4px rgba(244, 184, 31, 0.6)); }
+  @keyframes blTick { to { stroke-dashoffset: 0; } }
+  .bl-goal:hover .bl-sq { stroke: #f4b81f; animation: blWig 0.5s ease; }
+  @keyframes blWig { 25% { transform: rotate(-6deg); } 75% { transform: rotate(5deg); } }
+  .bl-sq { transform-box: fill-box; transform-origin: center; }
+  .bl-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+  .bl-n { font-size: 11px; letter-spacing: 0.16em; text-transform: uppercase; color: #f4b81f; }
+  .bl-goal-t { font-size: 19px; line-height: 1.35; color: var(--ink); }
+  .bl-goal.done .bl-goal-t { color: var(--muted); text-decoration: line-through; text-decoration-color: #f4b81f; text-decoration-thickness: 2px; }
+  .bl-steps { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 6px; }
+  .bl-step { font-size: 11px; padding: 3px 9px; border: 1px dashed var(--line); border-radius: 20px; color: var(--muted); }
+  .bl-step.on { border-style: solid; border-color: #f4b81f; color: #f4b81f; }
+  @media (prefers-reduced-motion: reduce) { .bl-goal, .bl-h { animation: none; opacity: 1; } }
+  @media (max-width: 720px) { .bl-goal-t { font-size: 16px; } .bl-goal { padding: 14px 16px; gap: 12px; } .text-page.etc.land .etc-panels > .etc-panel { flex-basis: 100%; } }
   .text-page.etc.land .etc-panel { min-height: 210px; animation: epBob 5.5s ease-in-out infinite; }
   .text-page.etc.land .etc-panel:nth-child(2) { animation-delay: -1.4s; animation-duration: 6.1s; }
   .text-page.etc.land .etc-panel:nth-child(3) { animation-delay: -2.9s; animation-duration: 5.2s; }
@@ -3946,6 +3979,21 @@ function renderEtc() {
   wrap.classList.add('etc-out');
   setTimeout(() => { wrap.classList.remove('etc-out'); renderEtcNow(); wrap.classList.remove('etc-in'); void wrap.offsetWidth; wrap.classList.add('etc-in'); }, 260);
 }
+/* The Bucket List: a hand-drawn checklist. Each goal has a chalk box that ticks itself when done is true in etc.js. */
+function renderBucket(goals) {
+  $('etcIntro').hidden = true;
+  $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">The Bucket List</span>`;
+  const done = goals.filter(g => g.done).length;
+  const box = on => `<svg class="bl-box" viewBox="0 0 40 40" aria-hidden="true"><path class="bl-sq" d="M6 7.5c9-1.2 19-1.4 27.5-.6.8 8.6.9 17.6.2 26.2-9 .9-18.4.8-27.4.1-.9-8.5-1-17.2-.3-25.7z"/>${on ? '<path class="bl-tick" d="M10 21.5l7 7.5L34 8"/>' : ''}</svg>`;
+  $('etcBody').innerHTML = `<section class="bl-sheet">` +
+    `<h2 class="bl-h">The Bucket List</h2><p class="bl-sub">${done} of ${goals.length} crossed off &middot; so far</p>` +
+    `<div class="bl-bar"><i style="--p:${goals.length ? done / goals.length : 0}"></i></div>` +
+    `<ol class="bl-list">` + goals.map((g, i) => {
+      const steps = Array.isArray(g.steps) ? `<div class="bl-steps">${g.steps.map(s => { const on = (g.stepsDone || []).includes(s); return `<span class="bl-step${on ? ' on' : ''}">${on ? '&#10003; ' : ''}${esc(s)}</span>`; }).join('')}</div>` : '';
+      return `<li class="bl-goal${g.done ? ' done' : ''}" style="--i:${i};--tilt:${[-1.2, 0.9, -0.5, 1.1, -0.8][i % 5]}deg">${box(g.done)}` +
+        `<div class="bl-txt"><span class="bl-n">${String(i + 1).padStart(2, '0')}${g.tag ? ' &middot; ' + esc(g.tag) : ''}</span><span class="bl-goal-t">${esc(g.text)}</span>${steps}</div></li>`;
+    }).join('') + `</ol></section>`;
+}
 function renderEtcNow() {
   const E = (typeof ETC !== 'undefined' && ETC) || {};
   const now = Date.now(), isLive = t => !(t && t.live && Date.parse(t.live) > now);   // a scheduled entry stays hidden until its go-live time
@@ -3964,9 +4012,10 @@ function renderEtcNow() {
   const sec = SECS.find(x => x.key === etcTab);
   if (etcTab === 'quotes') return openQuotes(list('quotes'), sec.html);
   closeQuotes();
-  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || etcTab === 'lyrics' || etcTab === 'notes' || !etcTab);
+  document.querySelector('#view-etc .text-page').classList.toggle('wide', etcTab === 'quotes' || etcTab === 'songs' || etcTab === 'lyrics' || etcTab === 'notes' || etcTab === 'bucket' || !etcTab);
   document.querySelector('#view-etc .text-page').classList.toggle('land', !etcTab || (etcTab === 'notes' && !notesOpen));
   if (etcTab === 'notes') return renderNotes(E.notes);
+  if (etcTab === 'bucket') return renderBucket(E.bucket || []);
   $('etcIntro').hidden = !!sec;                                       // the description only shows on the Etcetera landing
   if (!sec) {                                                         // the landing: one panel per list, with how many are in it and the newest one
     $('etcTabs').innerHTML = '';
@@ -3974,10 +4023,12 @@ function renderEtcNow() {
     const ICON = { songs: '&#9835;',
       quotes: SV('<path d="M20 3c-6 1-11 6-13 13l-1.5 4.5"/><path d="M20 3c-.5 4-2.5 8-6.5 10.5L8.5 15"/><path d="M12.5 9.5 9 12"/><path d="M4 21h6"/>'),   // a quill pen
       lyrics: SV('<rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0"/><path d="M12 17.5V21M8.5 21h7"/><path d="M9 6.5h2M9 9h2"/>'),   // a studio microphone
+      bucket: SV('<rect x="3.5" y="4" width="5" height="5" rx="1"/><path d="m4.6 6.6 1.2 1.2 2.2-2.6"/><path d="M11.5 6.5h9"/><rect x="3.5" y="14.5" width="5" height="5" rx="1"/><path d="M11.5 17h9"/>'),   // a checklist
       notes: SV('<rect x="5" y="10.5" width="14" height="10" rx="2"/><path d="M8 10.5V7.5a4 4 0 0 1 8 0v3"/><circle cx="12" cy="15.5" r="1.3"/>') };   // a padlock
     $('etcBody').innerHTML = '<div class="etc-panels">' + SECS.map(x => { const it = list(x.key), first = it[0] || {};
       const peek = x.key === 'songs' ? (first.title ? first.title + (first.artist ? ' \u00b7 ' + first.artist : '') : '') : (first.text || '');
       return `<a class="etc-panel" href="#etc?${x.key}"><span class="ep-ico">${ICON[x.key]}</span><span class="ep-ttl">${esc(x.label)}</span><span class="ep-n">${it.length} ${it.length === 1 ? 'entry' : 'entries'}</span>${peek ? `<span class="ep-peek">${esc(peek)}</span>` : ''}<span class="ep-go">Open &rarr;</span></a>`; }).join('')
+      + (Array.isArray(E.bucket) && E.bucket.length ? (() => { const d = E.bucket.filter(g => g.done).length; return `<a class="etc-panel" href="#etc?bucket"><span class="ep-ico">${ICON.bucket}</span><span class="ep-ttl">The Bucket List</span><span class="ep-n">${d} of ${E.bucket.length} crossed off</span><span class="ep-peek">${esc(E.bucket[0].text)}</span><span class="ep-go">Open &rarr;</span></a>`; })() : '')
       + (E.notes ? `<a class="etc-panel lock" href="#etc?notes"><span class="ep-ico">${ICON.notes}</span><span class="ep-ttl">Notes to self</span><span class="ep-n">Locked</span><span class="ep-go">${notesOpen ? 'Open' : 'Unlock'} &rarr;</span></a>` : '') + '</div>';
     return;
   }
