@@ -94,6 +94,8 @@ const SETTINGS = {
      description  a sentence or two about the event (for a game, say who was played)
      score        optional final score, shown under the big title on the event page only,
                   e.g.  score: "Final \u00b7 Duke 62, William & Mary 7",
+     category     which Photography menu group the event sits under:
+                  "sports", "cars" or "nature" (a new word makes a new group).
      (Latest)     the "Latest" link always opens the most recent event
                   by date. Nothing to set.
      layout       how the photos are arranged:
@@ -149,6 +151,7 @@ const SETTINGS = {
 const COLLECTIONS = [
   {
     id: "woodpeckers",
+    category: "sports",
     title: "Woodpeckers vs. Cannon Ballers",
     date: "June 21, 2026",
     location: "Segra Stadium, Fayetteville, NC",
@@ -364,6 +367,7 @@ const COLLECTIONS = [
   },
   {
     id: "dukesep",
+    category: "sports",
     title: "Duke vs. William & Mary",
     date: "September 26, 2026",
     location: "Wallace Wade Stadium, Durham, NC",
@@ -477,6 +481,7 @@ const COLLECTIONS = [
   },
   {
     id: "unc-oct-2026",
+    category: "sports",
     title: "UNC vs. Notre Dame",
     date: "October 2, 2026",
     location: "Dorrance Field, Chapel Hill, NC",
@@ -692,6 +697,7 @@ const COLLECTIONS = [
   },
   {
     id: "wyoming",
+    category: "nature",
     title: "Grand Teton National Park",
     date: "August 22-29, 2026",
     location: "Grand Teton National Park, WY",
@@ -809,6 +815,7 @@ const COLLECTIONS = [
   },
   {
     id: "oinkster-dec-2026",
+    category: "cars",
     title: "The Oinkster x Makina Car Show",
     date: "December 23, 2026",
     location: "The Oinkster, Eagle Rock, Los Angeles, CA",
