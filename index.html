@@ -1052,6 +1052,15 @@
   #lbSvg .lb-wood { opacity: 0.7; }
   #lbSvg .lb-fill { fill: url(#lbHatch); opacity: 0.08; transition: opacity 0.25s; }
   #lbSvg .lb-hit { fill: transparent; }
+  #lbSvg .lb-spine { stroke: rgba(0, 0, 0, 0.5); stroke-width: 1; }
+  #lbSvg .lb-edge { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke 0.25s; }
+  #lbSvg .lb-band { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.2; }
+  #lbSvg .lb-vol { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 14px; fill: #f6f3ea; text-anchor: middle; }
+  #lbSvg .lb-ttl { font-family: "Oswald", sans-serif; font-weight: 500; letter-spacing: 0.06em; fill: #f6f3ea; text-anchor: middle; dominant-baseline: central; }
+  #lbSvg .lb-mo { font-family: "Oswald", sans-serif; font-size: 10px; letter-spacing: 0.1em; fill: #f6f3ea; opacity: 0.85; text-anchor: middle; }
+  #lbSvg [data-c="lbs0"] text { fill: #3b3d42; }
+  #lbSvg .lb-yr:hover .lb-edge, #lbSvg .lb-yr:focus-visible .lb-edge { stroke: #f4b81f; }
+  #lbSvg .lb-yr:hover .real, #lbSvg .lb-yr:focus-visible .real { filter: drop-shadow(0 0 8px rgba(244, 184, 31, 0.45)); }
   #lbSvg .lb-yr { cursor: pointer; outline: none; }
   #lbSvg .lb-bk { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   #lbSvg .lb-sp { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 17px; fill: #efe9db; opacity: 0.75; text-anchor: middle; dominant-baseline: middle; transition: fill 0.25s; }
@@ -1075,7 +1084,8 @@
   .mg-top { position: relative; }
   .mg-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
   .mg-back:hover { color: #f4b81f; }
-  #magHead h1 .cw.lb-gold .cl { color: #f4b81f; text-shadow: 0 0 10px rgba(244, 184, 31, 0.75), 0 0 26px rgba(244, 184, 31, 0.45), 0 0 48px rgba(244, 184, 31, 0.25); }
+  #magHead h1 .cw.lb-gold .cl { color: #f4b81f; }
+  #magHead h1 .cw.lb-gold { filter: drop-shadow(0 0 6px rgba(244, 184, 31, 0.7)) drop-shadow(0 0 16px rgba(244, 184, 31, 0.4)); }   /* the glow goes round the letters, not round each letter's box */
   .mg-yr { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 26px; color: #f4b81f; }
   .mag-head h1 { margin: 0; font-size: 22px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.06em; }
   .mag-head > span { color: var(--muted); font-size: 12px; letter-spacing: 0.06em; text-transform: uppercase; }
@@ -1349,7 +1359,7 @@
   .jump-txt { font-family: "Sedgwick Ave Display", "Segoe Print", "Bradley Hand", cursive; font-size: clamp(34px, 4.4vw, 58px); line-height: 1.1; color: #f6f3ea; padding: 0.1em 0.12em 0.34em; margin-bottom: -0.1em; letter-spacing: 0.02em;
     text-shadow: 0.0128em 0.0000em 0.006em rgba(21, 20, 19,0.88), 0.0142em 0.0032em 0.006em rgba(21, 20, 19,0.88), 0.0138em 0.0067em 0.006em rgba(21, 20, 19,0.88), 0.0117em 0.0093em 0.006em rgba(21, 20, 19,0.88), 0.0085em 0.0107em 0.006em rgba(21, 20, 19,0.88), 0.0053em 0.0110em 0.006em rgba(21, 20, 19,0.88), 0.0025em 0.0108em 0.006em rgba(21, 20, 19,0.88), 0.0000em 0.0105em 0.006em rgba(21, 20, 19,0.88), -0.0023em 0.0099em 0.006em rgba(21, 20, 19,0.88), -0.0042em 0.0088em 0.006em rgba(21, 20, 19,0.88), -0.0055em 0.0069em 0.006em rgba(21, 20, 19,0.88), -0.0058em 0.0046em 0.006em rgba(21, 20, 19,0.88), -0.0052em 0.0025em 0.006em rgba(21, 20, 19,0.88), -0.0042em 0.0010em 0.006em rgba(21, 20, 19,0.88), -0.0032em 0.0000em 0.006em rgba(21, 20, 19,0.88), -0.0025em -0.0006em 0.006em rgba(21, 20, 19,0.88), -0.0021em -0.0010em 0.006em rgba(21, 20, 19,0.88), -0.0018em -0.0015em 0.006em rgba(21, 20, 19,0.88), -0.0016em -0.0020em 0.006em rgba(21, 20, 19,0.88), -0.0013em -0.0026em 0.006em rgba(21, 20, 19,0.88), -0.0007em -0.0033em 0.006em rgba(21, 20, 19,0.88), -0.0000em -0.0039em 0.006em rgba(21, 20, 19,0.88), 0.0010em -0.0043em 0.006em rgba(21, 20, 19,0.88), 0.0022em -0.0045em 0.006em rgba(21, 20, 19,0.88), 0.0036em -0.0045em 0.006em rgba(21, 20, 19,0.88), 0.0053em -0.0042em 0.006em rgba(21, 20, 19,0.88), 0.0076em -0.0036em 0.006em rgba(21, 20, 19,0.88), 0.0103em -0.0023em 0.006em rgba(21, 20, 19,0.88), 0.0256em 0.0000em 0.006em rgba(21, 20, 19,0.88), 0.0285em 0.0065em 0.006em rgba(21, 20, 19,0.88), 0.0277em 0.0133em 0.006em rgba(21, 20, 19,0.88), 0.0233em 0.0186em 0.006em rgba(21, 20, 19,0.88), 0.0170em 0.0214em 0.006em rgba(21, 20, 19,0.88), 0.0106em 0.0220em 0.006em rgba(21, 20, 19,0.88), 0.0049em 0.0216em 0.006em rgba(21, 20, 19,0.88), 0.0000em 0.0210em 0.006em rgba(21, 20, 19,0.88), -0.0045em 0.0199em 0.006em rgba(21, 20, 19,0.88), -0.0085em 0.0176em 0.006em rgba(21, 20, 19,0.88), -0.0110em 0.0138em 0.006em rgba(21, 20, 19,0.88), -0.0116em 0.0092em 0.006em rgba(21, 20, 19,0.88), -0.0104em 0.0050em 0.006em rgba(21, 20, 19,0.88), -0.0084em 0.0019em 0.006em rgba(21, 20, 19,0.88), -0.0064em 0.0000em 0.006em rgba(21, 20, 19,0.88), -0.0049em -0.0011em 0.006em rgba(21, 20, 19,0.88), -0.0041em -0.0020em 0.006em rgba(21, 20, 19,0.88), -0.0037em -0.0029em 0.006em rgba(21, 20, 19,0.88), -0.0032em -0.0040em 0.006em rgba(21, 20, 19,0.88), -0.0025em -0.0052em 0.006em rgba(21, 20, 19,0.88), -0.0015em -0.0065em 0.006em rgba(21, 20, 19,0.88), -0.0000em -0.0077em 0.006em rgba(21, 20, 19,0.88), 0.0020em -0.0086em 0.006em rgba(21, 20, 19,0.88), 0.0044em -0.0090em 0.006em rgba(21, 20, 19,0.88), 0.0071em -0.0090em 0.006em rgba(21, 20, 19,0.88), 0.0106em -0.0085em 0.006em rgba(21, 20, 19,0.88), 0.0151em -0.0073em 0.006em rgba(21, 20, 19,0.88), 0.0205em -0.0047em 0.006em rgba(21, 20, 19,0.88), 0.0384em 0.0000em 0.006em rgba(21, 20, 19,0.88), 0.0427em 0.0097em 0.006em rgba(21, 20, 19,0.88), 0.0415em 0.0200em 0.006em rgba(21, 20, 19,0.88), 0.0350em 0.0279em 0.006em rgba(21, 20, 19,0.88), 0.0255em 0.0320em 0.006em rgba(21, 20, 19,0.88), 0.0159em 0.0329em 0.006em rgba(21, 20, 19,0.88), 0.0074em 0.0324em 0.006em rgba(21, 20, 19,0.88), 0.0000em 0.0315em 0.006em rgba(21, 20, 19,0.88), -0.0068em 0.0298em 0.006em rgba(21, 20, 19,0.88), -0.0127em 0.0264em 0.006em rgba(21, 20, 19,0.88), -0.0165em 0.0207em 0.006em rgba(21, 20, 19,0.88), -0.0174em 0.0139em 0.006em rgba(21, 20, 19,0.88), -0.0157em 0.0075em 0.006em rgba(21, 20, 19,0.88), -0.0126em 0.0029em 0.006em rgba(21, 20, 19,0.88), -0.0096em 0.0000em 0.006em rgba(21, 20, 19,0.88), -0.0074em -0.0017em 0.006em rgba(21, 20, 19,0.88), -0.0062em -0.0030em 0.006em rgba(21, 20, 19,0.88), -0.0055em -0.0044em 0.006em rgba(21, 20, 19,0.88), -0.0048em -0.0061em 0.006em rgba(21, 20, 19,0.88), -0.0038em -0.0078em 0.006em rgba(21, 20, 19,0.88), -0.0022em -0.0098em 0.006em rgba(21, 20, 19,0.88), -0.0000em -0.0116em 0.006em rgba(21, 20, 19,0.88), 0.0030em -0.0130em 0.006em rgba(21, 20, 19,0.88), 0.0065em -0.0136em 0.006em rgba(21, 20, 19,0.88), 0.0107em -0.0134em 0.006em rgba(21, 20, 19,0.88), 0.0159em -0.0127em 0.006em rgba(21, 20, 19,0.88), 0.0227em -0.0109em 0.006em rgba(21, 20, 19,0.88), 0.0308em -0.0070em 0.006em rgba(21, 20, 19,0.88), 0.0512em 0.0000em 0.006em rgba(21, 20, 19,0.88), 0.0569em 0.0130em 0.006em rgba(21, 20, 19,0.88), 0.0553em 0.0266em 0.006em rgba(21, 20, 19,0.88), 0.0467em 0.0372em 0.006em rgba(21, 20, 19,0.88), 0.0341em 0.0427em 0.006em rgba(21, 20, 19,0.88), 0.0212em 0.0439em 0.006em rgba(21, 20, 19,0.88), 0.0099em 0.0432em 0.006em rgba(21, 20, 19,0.88), 0.0000em 0.0420em 0.006em rgba(21, 20, 19,0.88), -0.0091em 0.0398em 0.006em rgba(21, 20, 19,0.88), -0.0169em 0.0351em 0.006em rgba(21, 20, 19,0.88), -0.0220em 0.0276em 0.006em rgba(21, 20, 19,0.88), -0.0232em 0.0185em 0.006em rgba(21, 20, 19,0.88), -0.0209em 0.0101em 0.006em rgba(21, 20, 19,0.88), -0.0168em 0.0038em 0.006em rgba(21, 20, 19,0.88), -0.0128em 0.0000em 0.006em rgba(21, 20, 19,0.88), -0.0099em -0.0023em 0.006em rgba(21, 20, 19,0.88), -0.0082em -0.0040em 0.006em rgba(21, 20, 19,0.88), -0.0073em -0.0059em 0.006em rgba(21, 20, 19,0.88), -0.0064em -0.0081em 0.006em rgba(21, 20, 19,0.88), -0.0050em -0.0105em 0.006em rgba(21, 20, 19,0.88), -0.0030em -0.0130em 0.006em rgba(21, 20, 19,0.88), -0.0000em -0.0155em 0.006em rgba(21, 20, 19,0.88), 0.0039em -0.0173em 0.006em rgba(21, 20, 19,0.88), 0.0087em -0.0181em 0.006em rgba(21, 20, 19,0.88), 0.0143em -0.0179em 0.006em rgba(21, 20, 19,0.88), 0.0212em -0.0169em 0.006em rgba(21, 20, 19,0.88), 0.0303em -0.0146em 0.006em rgba(21, 20, 19,0.88), 0.0411em -0.0094em 0.006em rgba(21, 20, 19,0.88); }
   .jump, .nav-hint { filter: url(#titleWobble); }
-  .jump-arrow { flex: none; margin-bottom: -44px; }
+  .jump-arrow { flex: none; margin-bottom: -44px; filter: drop-shadow(0 0 8px rgba(255, 255, 255, 0.2)); }
   .ja-line { stroke: #f6f3ea; stroke-width: 6; }
   .ja-shadow { stroke: rgba(21, 20, 19, 0.8); stroke-width: 11; }
   /* arrows draw from their base toward the tip; the arrowhead (the V) goes in last */
@@ -4867,7 +4877,7 @@ requestAnimationFrame(frame);
   const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n] || String(n);
   const vsz = r => r.length >= 5 ? 0.05 : r.length === 4 ? 0.062 : r.length === 3 ? 0.08 : r.length === 2 ? 0.1 : 0.115;
   /* the look books use their own cover photos (the home screen keeps each event's own cover) */
-  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg' };
+  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg', 'oinkster-dec-2026': 'images/oinkster-dec-2026/dsc00779.jpg' };
   function comicCover(c, i, paper) {
     const ft = fitTitle(c.title);
     return `<span class="mg-cover${c.special ? ' foil' : ''}" style="--pt:${paper.pt.replace(/"/g, "'")};--sc:${paper.sc};--po:${paper.po};--fs:${ft.fs};--bnr:${ft.bnr}"><span class="mg-art"><img src="${esc(BOOK_COVERS[c.id] || coverOf(c))}" alt="" draggable="false"></span>` +
@@ -5241,9 +5251,23 @@ requestAnimationFrame(frame);
       for (let pass = 0; pass < 2; pass++) { d += `M${(x1 + J(k * 2)).toFixed(1)} ${(y1 + J(k * 2)).toFixed(1)}`; for (let i = 1; i <= n; i++) { const t = i / n; d += ` L${(x1 + (x2 - x1) * t + J(k)).toFixed(1)} ${(y1 + (y2 - y1) * t + J(k)).toFixed(1)}`; } }
       return d;
     };
+    /* a real look book's spine: its cover colour, Vol number, title running up the spine and the month, like the spines on the Look Books page */
+    const spineSvg = (b, x, top, lean) => {
+      const c = b.c, w = b.w, h = b.h, cx = x + w / 2, vol = c.special ? '\u2605' : roman(ALL_BOOKS.indexOf(c)), id = 'lbs' + ALL_BOOKS.indexOf(c);
+      const title = String(c.title || '').toUpperCase(), fs = Math.min(13, (h - 78) / Math.max(8, title.length) * 1.75);
+      const team = TEAM_COLORS.find(t => t[0].test(c.title || '')), fill = c.special ? `url(#lbFoil)` : c.color || (team ? `hsl(${team[1][0]}, ${team[1][1]}%, ${team[1][2]}%)` : '#4a4a4a');
+      return `<g class="lb-bk real" data-c="${id}" transform="rotate(${lean.toFixed(1)} ${(x + w).toFixed(1)} ${base})">` +
+        `<rect class="lb-spine" x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="${fill}"/>` +
+        `<rect x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="url(#lbShade)"/>` +
+        `<path class="lb-band" d="M${x + 3} ${top + 30}H${x + w - 3}M${x + 3} ${base - 30}H${x + w - 3}"/>` +
+        `<text class="lb-vol" x="${cx.toFixed(1)}" y="${top + 21}">${vol}</text>` +
+        `<text class="lb-ttl" transform="translate(${cx.toFixed(1)} ${(top + h / 2).toFixed(1)}) rotate(-90)" font-size="${fs.toFixed(1)}">${esc(title)}</text>` +
+        (c.special ? '' : `<text class="lb-mo" x="${cx.toFixed(1)}" y="${base - 13}">${cmMonth(c)}</text>`) +
+        `<rect class="lb-edge" x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2"/></g>`;
+    };
     const W = 1240, base = 330, groups = years.map(y => {
       const real = ALL_BOOKS.filter(c => bookYear(c) === y), n = real.length || (2 + Math.floor(r() * 3));
-      const books = Array.from({ length: n }, (_, i) => ({ w: 30 + r() * 20, h: 150 + r() * 80, c: real[i] }));
+      const books = Array.from({ length: n }, (_, i) => real[i] ? { w: 46 + r() * 8, h: 205 + r() * 30, c: real[i] } : { w: 30 + r() * 20, h: 150 + r() * 80 });
       return { y, locked: !real.length, books, w: books.reduce((a, b) => a + b.w, 0) };
     });
     const gap = (W - 80 - groups.reduce((a, g) => a + g.w, 0)) / (groups.length + 1);
@@ -5255,22 +5279,24 @@ requestAnimationFrame(frame);
         let d = line(bx, base, bx, top) + line(bx, top, bx + b.w, top) + line(bx + b.w, top, bx + b.w, base);
         d += line(bx + 3, top + 14 + r() * 6, bx + b.w - 3, top + 14 + r() * 6, 0.9) + line(bx + 3, base - 16 - r() * 8, bx + b.w - 3, base - 16 - r() * 8, 0.9);
         if (r() < 0.6) d += line(bx + 3, top + 24 + r() * 8, bx + b.w - 3, top + 24 + r() * 8, 0.8);
-        const mid = top + b.h * (0.42 + r() * 0.1), lab = b.c ? (b.c.special ? '\u2605' : roman(ALL_BOOKS.indexOf(b.c))) : '';
-        body += `<g class="lb-bk" transform="rotate(${lean.toFixed(1)} ${(bx + b.w).toFixed(1)} ${base})"><path class="lb-fill" d="M${bx} ${base}V${top}H${(bx + b.w).toFixed(1)}V${base}Z"/><path class="lb-ln" d="${d}"/>${lab ? `<text class="lb-sp" x="${(bx + b.w / 2).toFixed(1)}" y="${mid.toFixed(1)}">${lab}</text>` : ''}</g>`;
+        if (b.c) { body += spineSvg(b, bx, top, lean); bx += b.w + (lean ? 6 : 0); return; }
+        body += `<g class="lb-bk" transform="rotate(${lean.toFixed(1)} ${(bx + b.w).toFixed(1)} ${base})"><path class="lb-fill" d="M${bx} ${base}V${top}H${(bx + b.w).toFixed(1)}V${base}Z"/><path class="lb-ln" d="${d}"/></g>`;
         bx += b.w + (lean ? 6 : 0);
       });
       const cx = (x + bx) / 2, tall = Math.min(...g.books.map(b => base - b.h));
       out += `<g class="lb-yr${g.locked ? ' locked' : ''}" data-y="${g.y}" role="listitem" tabindex="0" aria-label="${g.y} look books${g.locked ? ', coming soon' : ''}">` +
-        `<rect class="lb-hit" x="${(x - 14).toFixed(1)}" y="${tall - 70}" width="${(bx - x + 28).toFixed(1)}" height="${base - tall + 110}"/>` + body +
+        `<rect class="lb-hit" x="${(x - 14).toFixed(1)}" y="${tall - 70}" width="${(bx - x + 28).toFixed(1)}" height="${base - tall + 110}"/>` + (g.locked ? `<g filter="url(#lbChalk)">${body}</g>` : body) +
         `<g class="lb-pop" style="transform-origin:${cx.toFixed(0)}px ${tall - 20}px"><text class="lb-big" x="${cx.toFixed(1)}" y="${tall - 24}">${g.y}</text>${g.locked ? `<g transform="translate(${(cx - 9).toFixed(1)} ${tall - 18}) scale(0.75)"><path class="lb-ln" d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></g>` : ''}</g>` +
-        `<text class="lb-small" x="${cx.toFixed(1)}" y="${base + 40}">${g.y}</text></g>`;
+        `<text class="lb-small" filter="url(#lbChalk)" x="${cx.toFixed(1)}" y="${base + 40}">${g.y}</text></g>`;
       x = bx + gap;
     });
-    const shelf = `<path class="lb-ln lb-wood" d="${line(16, base + 2, W - 16, base + 2, 1.6) + line(16, base + 16, W - 16, base + 16, 1.6) + line(16, base + 2, 16, base + 16) + line(W - 16, base + 2, W - 16, base + 16)}"/>` +
-      `<path class="lb-ln lb-wood" d="${line(60, base + 16, 80, base + 52) + line(80, base + 16, 80, base + 52) + line(W - 60, base + 16, W - 80, base + 52) + line(W - 80, base + 16, W - 80, base + 52)}"/>`;
+    const shelf = `<g filter="url(#lbChalk)"><path class="lb-ln lb-wood" d="${line(16, base + 2, W - 16, base + 2, 1.6) + line(16, base + 16, W - 16, base + 16, 1.6) + line(16, base + 2, 16, base + 16) + line(W - 16, base + 2, W - 16, base + 16)}"/>` +
+      `<path class="lb-ln lb-wood" d="${line(60, base + 16, 80, base + 52) + line(80, base + 16, 80, base + 52) + line(W - 60, base + 16, W - 80, base + 52) + line(W - 80, base + 16, W - 80, base + 52)}"/></g>`;
     $('lbSvg').setAttribute('viewBox', `0 0 ${W} ${base + 64}`);
     $('lbSvg').innerHTML = `<defs><filter id="lbChalk" x="-3%" y="-3%" width="106%" height="106%"><feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" seed="4" result="n"/><feDisplacementMap in="SourceGraphic" in2="n" scale="2.4" xChannelSelector="R" yChannelSelector="G" result="d"/><feTurbulence type="fractalNoise" baseFrequency="1.4" numOctaves="1" seed="9" result="g"/><feColorMatrix in="g" type="matrix" values="0 0 0 0 0  0 0 0 0 0  0 0 0 0 0  0 0 0 -2 1.65" result="m"/><feComposite in="d" in2="m" operator="in"/></filter>` +
-      `<pattern id="lbHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#efe9db" stroke-width="1.1"/></pattern></defs><g filter="url(#lbChalk)">${shelf}${out}</g>`;
+      `<linearGradient id="lbShade" x1="0" x2="1"><stop offset="0" stop-color="#000" stop-opacity="0.35"/><stop offset="0.18" stop-color="#fff" stop-opacity="0.12"/><stop offset="0.5" stop-color="#000" stop-opacity="0"/><stop offset="1" stop-color="#000" stop-opacity="0.4"/></linearGradient>` +
+      `<linearGradient id="lbFoil" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#d9dde2"/><stop offset="0.3" stop-color="#f3e6f7"/><stop offset="0.5" stop-color="#c7e7ef"/><stop offset="0.7" stop-color="#eef0d8"/><stop offset="1" stop-color="#b9bec6"/></linearGradient>` +
+      `<pattern id="lbHatch" width="7" height="7" patternUnits="userSpaceOnUse" patternTransform="rotate(-35)"><line x1="0" y1="0" x2="0" y2="7" stroke="#efe9db" stroke-width="1.1"/></pattern></defs>${shelf}${out}`;
   }
   let lbTimer = 0;
   const lbHide = () => { clearTimeout(lbTimer); const c = $('lbLock'); c.hidden = true; c.classList.remove('on'); };
@@ -5285,6 +5311,11 @@ requestAnimationFrame(frame);
   $('lbSvg').addEventListener('keydown', e => { const g = e.target.closest('.lb-yr'); if (g && (e.key === 'Enter' || e.key === ' ')) { e.preventDefault(); lbOpen(g); } });
   document.addEventListener('pointerdown', e => { const c = $('lbLock'); if (!c.hidden && !c.contains(e.target) && !e.target.closest('.lb-yr')) lbHide(); });
   drawShelf();
+  ALL_BOOKS.forEach((c, k) => {                                         // books with no set colour take it from their cover, the same way the covers do
+    const el = $('lbSvg').querySelector(`[data-c="lbs${k}"] .lb-spine`); if (!el || c.special || c.color || TEAM_COLORS.some(t => t[0].test(c.title || ''))) return;
+    const im = new Image(); im.onload = () => { const fake = document.createElement('span'); fake.className = 'mg-cover'; fake.appendChild(im); tintCover0(im, c); const ac = fake.style.getPropertyValue('--ac'); if (ac) el.setAttribute('fill', ac); };
+    im.src = BOOK_COVERS[c.id] || coverOf(c);
+  });
   window.magYear(firstYear);
   if (/^#favorites\?/.test(location.hash) && typeof route === 'function') setTimeout(route, 0);   // a year opened straight from a link
 })();
