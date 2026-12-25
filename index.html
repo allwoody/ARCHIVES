@@ -47,6 +47,7 @@
   html, body { margin: 0; }
   body {
     background: var(--bg);
+    transition: background-color 1s ease;
     color: var(--ink);
     font-family: var(--font);
     font-size: 13px;
@@ -299,6 +300,11 @@
   .skip { position: absolute; left: 8px; top: -60px; z-index: 100; background: var(--ink); color: var(--bg); padding: 10px 14px; font-size: 12px; text-transform: uppercase; letter-spacing: 0.06em; }
   .skip:focus { top: 8px; }
   .sr-only { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+  /* each Photography category has its own colour: the page background fades to a dark shade of it on the category page and its projects */
+  html[data-cat="sports"] { --bg: #13294a; --cat: #6ea3f0; }   /* blueprint blue, the darkest of the three */
+  html[data-cat="cars"]   { --bg: #4a1f1e; --cat: #f07a6e; }
+  html[data-cat="nature"] { --bg: #1f3b28; --cat: #79cf8a; }
+  html[data-cat] .cat-card { --ac: var(--cat, #f4b81f) !important; }
   /* Photography category pages (Sports, Cars, Nature): a panel per project */
   #view-cat .collection-head { text-align: center; }
   #view-cat .ch-title { font-size: clamp(30px, 4vw, 52px); font-weight: 700; line-height: 1.05; text-transform: none; padding-bottom: 0.22em; }   /* room for the p's tail */
@@ -2266,7 +2272,7 @@ function renderCat(k) {
   $('catMeta').textContent = `${list.length} project${list.length === 1 ? '' : 's'} \u00b7 ${list.reduce((a, c) => a + c.photos.filter(p => p.src).length, 0)} photos`;
   $('catGrid').innerHTML = list.map((c, i) => {
     const n = c.photos.filter(p => p.src).length;
-    return `<a class="cat-card" href="#${esc(c.id)}" style="--i:${i}${c.color ? ';--ac:' + esc(c.color) : ''}">` +
+    return `<a class="cat-card" href="#${esc(c.id)}" style="--i:${i}">` +
       `<span class="cat-img"><img src="${esc(coverOf(c))}" alt="" loading="lazy"></span>` +
       `<span class="cat-txt"><b>${esc(c.title)}</b><i>${esc(c.date || '')}${c.location ? ' \u00b7 ' + esc(c.location) : ''}</i><em>${n} photos \u2192</em></span></a>`;
   }).join('') || '<p class="ch-meta">Nothing here yet.</p>';
@@ -4345,6 +4351,7 @@ function route() {
   const name = qi < 0 ? raw : raw.slice(0, qi);
   let target = name || 'landing';
   const coll = COLLECTIONS.find(c => c.id === target);
+  { const k = photoCats().includes(target) ? target : coll ? coll.category : ''; document.documentElement.dataset.cat = k || ''; }   // category pages, and the projects in them, take that category's background
 
   hidePeek();
   closePop();
