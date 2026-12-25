@@ -1529,6 +1529,7 @@
   /* Book me */
   #view-book .text-page { max-width: 760px; margin: 0 auto; text-align: center; }
   #view-book h1 { text-align: center; }
+  #view-book .bk-h { font-size: clamp(40px, 5vw, 64px); margin-bottom: 18px; text-transform: none; letter-spacing: 0.02em; }
   .bk-sub { margin: -6px 0 26px; font-size: 14px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
   .cf.bk { max-width: 680px; margin: 0 auto; text-align: left; }
   .cf.bk button[type=submit] { align-self: center; background: #f4b81f; color: #1b1b1b; margin-top: 6px; }
@@ -1827,7 +1828,7 @@
   <!-- book me -->
   <section class="view" id="view-book">
     <div class="text-page">
-      <h1>Book me</h1>
+      <h1 class="bk-h">Book me</h1>
       <p class="bk-sub">Tell me about your project</p>
       <div id="bookBody"></div>
     </div>
@@ -2062,14 +2063,14 @@ logoVid.init();
     <div class="cf-row"><label><span>Your name${req}</span><input name="name" type="text" autocomplete="name" required maxlength="120"></label>
     <label><span>Your email${req}</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
     <label><span>Phone <span class="cf-opt">(optional)</span></span><input name="phone" type="tel" autocomplete="tel" maxlength="40" placeholder="In case it's easier to talk it through"></label>
-    <div class="cf-row"><label><span>Type of shoot${req}</span><select name="type" required><option value="">Choose one</option>${opts(['Sports', 'Event', 'Brand and lifestyle', 'Product', 'Corporate and headshots', 'Social media content', 'High-end commercial', 'Portraits', 'Film or video', 'Something else'])}</select></label>
+    <div class="cf-row"><label><span>Type of shoot${req}</span><select name="type" required><option value="">Choose one</option>${opts(['Sports', 'Event', 'Brand and lifestyle', 'Product', 'Social media content', 'High-end commercial', 'Portraits', 'Film or video', 'Something else'])}</select></label>
     <label><span>Photo, video or both${req}</span><select name="media" required><option value="">Choose one</option>${opts(['Photo', 'Video', 'Both'])}</select></label></div>
     <label><span>About your project${req}</span><textarea name="project" rows="5" required maxlength="5000" placeholder="What's happening and what do you need captured? e.g. \u201cOur club's home opener. Game action, warm-ups and the crowd for our socials and season recap.\u201d"></textarea></label>
     <div class="cf-row"><label class="bk-datewrap"><span>Event date${req}</span><input name="date" type="text" readonly required placeholder="Pick a date" class="bk-date" aria-haspopup="dialog"><div class="bk-cal" hidden></div></label>
     <label><span>Coverage needed${req}</span><select name="coverage" required><option value="">Choose one</option>${opts(['Half day (1 to 4 hours)', 'Full day (4 to 10 hours)', 'More than one day', 'Not sure yet'])}</select></label></div>
     <div class="cf-row"><label><span>Location${req}</span><input name="location" type="text" required maxlength="200" placeholder="City, venue, etc."></label>
     <label><span>Start time <span class="cf-opt">(optional)</span></span><input name="start" type="text" maxlength="60" placeholder="e.g. 6:30 PM, or flexible"></label></div>
-    <div class="cf-row"><label><span>Estimated budget${req}</span><input name="budget" type="text" required maxlength="120" placeholder="e.g. $500, $500 to $1,000, or not sure yet"></label>
+    <div class="cf-row"><label><span>Estimated budget${req}</span><input name="budget" type="text" required maxlength="120" placeholder="e.g. $1,500 to $3,000"></label>
     <label><span>Where the images will be used${req}</span><select name="use" required><option value="">Choose one</option>${opts(['Personal', 'Social media and website', 'Paid advertising', 'Editorial or press', 'Merchandise or products', 'Not sure yet'])}</select></label></div>
     <label><span>Needed by <span class="cf-opt">(optional)</span></span><input name="deadline" type="text" maxlength="80" placeholder="When you need the photos or video delivered"></label>
     <label><span>Inspiration links <span class="cf-opt">(optional)</span></span><input name="links" type="text" maxlength="600" placeholder="Instagram posts, mood boards or work of mine you liked"></label>
@@ -2125,6 +2126,9 @@ logoVid.init();
     const need = { name: 'your name', email: 'your email', type: 'the type of shoot', media: 'photo, video or both', project: 'about your project', date: 'the event date', coverage: 'coverage needed', location: 'the location', budget: 'an estimated budget', use: 'where the images will be used' };
     form.querySelectorAll('.bad').forEach(x => x.classList.remove('bad'));
     const miss = Object.keys(need).filter(k => !v(k) || (k === 'email' && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v(k))));
+    if (!miss.includes('date') && !miss.includes('coverage') && v('coverage') === 'More than one day' && !/ to /.test(v('date'))) {
+      form.elements.date.classList.add('bad'); msg.textContent = 'You picked more than one day, so please tick "Multiple dates" on the calendar and choose your dates.'; msg.className = 'cf-msg err'; form.elements.date.focus(); return;
+    }
     if (miss.length) { miss.forEach(k => form.elements[k].classList.add('bad')); msg.textContent = 'Please fill in ' + miss.map(k => need[k]).join(', ') + '.'; msg.className = 'cf-msg err'; form.elements[miss[0]].focus(); return; }
     if (!ct.formKey) { msg.textContent = 'Booking isn\'t switched on yet. Please try again soon.'; msg.className = 'cf-msg err'; return; }
     btn.disabled = true; msg.textContent = 'Sending...'; msg.className = 'cf-msg';
@@ -4257,7 +4261,7 @@ function route() {
   else if (target === 'favorites') { showView('favorites'); if (window.magReset) window.magReset(); animTitle('#magHead h1'); }
   else if (target === 'tapes' || target === 'shorts' || target === 'films') { showView('tapes'); renderTapes(target); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
-  else if (target === 'book') showView('book');
+  else if (target === 'book') { showView('book'); animTitle('#view-book .bk-h'); }
   else if (target === 'etc') { etcTab = qi < 0 ? null : raw.slice(qi + 1); renderEtc(); showView('etc'); }
   else if (target === 'equipment') { showView('equip'); renderEquip(); animTitle('#eqHead h1'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }
