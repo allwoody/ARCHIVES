@@ -731,17 +731,24 @@
   .etc-tabs button:hover { color: var(--ink); }
   .etc-tabs button.on { color: var(--ink); border-bottom-color: var(--ink); }
   .etc-sec { margin: 0 0 34px; }
-  /* Lyrics: one song per full-width row, cover on the left, the words centred in the space beside it */
-  .lyr-wall .etc-item.l { display: grid; grid-template-columns: clamp(150px, 16vw, 240px) 1fr; align-items: center; gap: 0 clamp(28px, 4vw, 64px);
-    max-width: 1180px; margin: 0 auto; padding: 44px 2vw; border-bottom: 1px solid var(--line); }
-  .lyr-wall .etc-item.l:last-child { border-bottom: 0; }
-  .lyr-wall .etc-item .etc-cover { width: 100%; height: auto; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 10px 26px rgba(0,0,0,0.5); }
-  .lyr-wall .etc-txt { text-align: center; display: flex; flex-direction: column; align-items: center; gap: 8px; min-width: 0; }
-  .lyr-wall .etc-songname { font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
-  .lyr-wall .etc-item.l p, .lyr-wall .etc-item.l.song p { border-left: 0; padding: 0; margin: 4px 0; font-size: clamp(19px, 1.9vw, 27px); line-height: 1.45; max-width: 760px; color: var(--ink); }
-  .lyr-wall .etc-item .etc-wave { width: 100%; max-width: 760px; height: 56px; margin-top: 14px; }
+  /* Lyrics: a wall of small cards, two or three across, each drifting a little; they fade up as they scroll in */
+  .lyr-wall { display: block; columns: 400px 3; column-gap: 18px; max-width: 1320px; margin: 0 auto 34px; }
+  .lyr-wall .etc-item.l { break-inside: avoid; margin-bottom: 18px !important; }
+  .lyr-wall .etc-item.l { display: grid; grid-template-columns: 92px 1fr; align-items: center; gap: 0 18px; margin: 0; padding: 16px 18px; border: 1px solid var(--line); border-radius: 10px; background: rgba(0, 0, 0, 0.18);
+    opacity: 0; transform: translateY(22px) rotate(var(--tilt, 0deg)); transition: opacity 0.6s ease, transform 0.6s cubic-bezier(0.2, 0.8, 0.2, 1), border-color 0.3s, background 0.3s; }
+  .lyr-wall .etc-item.l.in { opacity: 1; transform: rotate(var(--tilt, 0deg)); animation: lyrFloat var(--fd, 7s) ease-in-out infinite; animation-delay: var(--fdl, 0s); }
+  @keyframes lyrFloat { 0%, 100% { translate: 0 0; } 50% { translate: 0 -5px; } }
+  .lyr-wall .etc-item.l:hover { transform: rotate(0) scale(1.025); border-color: #f4b81f; background: rgba(244, 184, 31, 0.05); z-index: 2; }
+  .lyr-wall .etc-item.l:hover .etc-cover { transform: rotate(-3deg) scale(1.06); }
+  .lyr-wall .etc-item .etc-cover { width: 92px; height: 92px; aspect-ratio: 1; border-radius: 4px; box-shadow: 0 8px 18px rgba(0,0,0,0.5); transition: transform 0.4s cubic-bezier(0.3, 1.4, 0.5, 1); }
+  .lyr-wall .etc-txt { text-align: left; display: flex; flex-direction: column; align-items: flex-start; gap: 4px; min-width: 0; }
+  .lyr-wall .etc-songname { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
+  .lyr-wall .etc-item.l p, .lyr-wall .etc-item.l.song p { border-left: 0; padding: 0; margin: 2px 0; font-size: 16px; line-height: 1.4; color: var(--ink); }
+  .lyr-wall .etc-item .etc-by:not(.etc-songname) { font-size: 11px; }
+  .lyr-wall .etc-item .etc-wave { width: 100%; height: 30px; margin-top: 8px; }
   .lyr-wall .etc-item.l:not(.song) { grid-template-columns: 1fr; }
-  @media (max-width: 640px) { .lyr-wall .etc-item.l { grid-template-columns: 1fr; gap: 18px; justify-items: center; } .lyr-wall .etc-item .etc-cover { width: 60%; } }
+  @media (prefers-reduced-motion: reduce) { .lyr-wall .etc-item.l { opacity: 1; transform: none; transition: none; } .lyr-wall .etc-item.l.in { animation: none; } }
+  @media (max-width: 640px) { .lyr-wall .etc-item.l { grid-template-columns: 72px 1fr; } .lyr-wall .etc-item .etc-cover { width: 72px; height: 72px; } }
   /* Song of the day: each cover is a record sleeve in shrink-wrap, the record half out of it */
   .vy-grid { display: grid; grid-template-columns: repeat(auto-fill, 330px); justify-content: center; gap: 54px 48px; padding: 10px 0 0 2vw; }
   .vy-item { display: flex; flex-direction: column; gap: 16px; }
@@ -4045,6 +4052,12 @@ function renderEtcNow() {
   }
   $('etcBody').innerHTML = items.length ? `<section class="etc-sec${sec.key === 'quotes' ? ' qwall' : sec.key === 'songs' ? ' vy-grid' : sec.key === 'lyrics' ? ' lyr-wall' : ''}">${items.map(t => sec.html(t)).join('')}</section>` : `<p class="etc-empty">Nothing here yet.</p>`;
   requestAnimationFrame(() => document.querySelectorAll('#etcBody .etc-wave').forEach(drawWave));
+  if (sec.key === 'lyrics') {                                         // each card gets its own slight tilt and drift, and fades up as it scrolls into view
+    const cards = [...document.querySelectorAll('#etcBody .lyr-wall .etc-item.l')];
+    cards.forEach((c, i) => { c.style.setProperty('--tilt', ((i * 37 % 7) - 3) * 0.35 + 'deg'); c.style.setProperty('--fd', (6 + (i * 13 % 5)) + 's'); c.style.setProperty('--fdl', -(i * 0.9) + 's'); c.style.transitionDelay = (i % 3) * 0.08 + 's'; });
+    const io = 'IntersectionObserver' in window ? new IntersectionObserver(es => es.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } }), { rootMargin: '0px 0px -6% 0px' }) : null;
+    cards.forEach(c => io ? io.observe(c) : c.classList.add('in'));
+  }
   /* each record's design: from the vinyls list in etc.js, or a soft marble in the cover's own colours */
   const VINYLS = (window.ETC && ETC.vinyls) || {};
   const seeded = str => { let h = 2166136261; for (const ch of str) h = Math.imul(h ^ ch.charCodeAt(0), 16777619); return () => ((h = Math.imul(h ^ (h >>> 15), 2246822507) ^ Math.imul(h ^ (h >>> 13), 3266489909)) >>> 0) / 4294967296; };
