@@ -348,9 +348,9 @@
   .tile img { width: 100%; height: 100%; object-fit: cover; display: block; }
   .grail { position: absolute; top: 0; right: 9px; z-index: 2; width: 22px; height: 32px; pointer-events: none; display: block;
     background: linear-gradient(180deg, #ffffff, #ecedef); clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 80%, 0 100%); filter: drop-shadow(0 2px 3px rgba(0,0,0,0.45)); }
-  .grail i { position: absolute; left: 0; right: 0; top: 4.5px; text-align: center; font-style: normal; font-size: 14.5px; line-height: 1; background: linear-gradient(160deg, #fff0a6 0%, #f6c93a 34%, #d9a01c 62%, #a8740e 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: url(#starDebossS); }   /* no drop shadow: a bevel, dark on the top left edge and light on the bottom right, so the star looks pressed in like a cookie-cutter cut */
+  .grail i { position: absolute; left: 0; right: 0; top: 4px; text-align: center; font-style: normal; font-size: 16.5px; line-height: 1; background: linear-gradient(160deg, #fff0a6 0%, #f6c93a 34%, #d9a01c 62%, #a8740e 100%); -webkit-background-clip: text; background-clip: text; color: transparent; -webkit-text-fill-color: transparent; filter: url(#starDebossS); }   /* no drop shadow: a bevel, dark on the top left edge and light on the bottom right, so the star looks pressed in like a cookie-cutter cut */
   .grail.big { position: absolute; width: 37px; height: 54px; right: auto; z-index: 3; }
-  .grail.big i { top: 8px; font-size: 24.5px; }
+  .grail.big i { top: 7px; font-size: 28px; }
   .tile.glow { z-index: 3; animation: tileGlow 2.4s ease-out both; }
   @keyframes tileGlow { 0% { box-shadow: 0 0 0 0 rgba(255,255,255,0), 0 0 0 0 rgba(255,255,255,0); filter: brightness(1); }
     22% { box-shadow: 0 0 0 3px rgba(255,255,255,0.95), 0 0 46px 14px rgba(255,255,255,0.6); filter: brightness(1.14); }
@@ -1052,7 +1052,7 @@
   #lbSvg .lb-wood { opacity: 0.7; }
   #lbSvg .lb-fill { fill: url(#lbHatch); opacity: 0.08; transition: opacity 0.25s; }
   #lbSvg .lb-hit { fill: transparent; }
-  #lbSvg .lb-spine { stroke: rgba(0, 0, 0, 0.5); stroke-width: 1; }
+  #lbSvg .lb-spine { fill-opacity: 0.62; stroke: #efe9db; stroke-width: 2; stroke-opacity: 0.85; }
   #lbSvg .lb-edge { fill: none; stroke: transparent; stroke-width: 2.5; transition: stroke 0.25s; }
   #lbSvg .lb-band { stroke: rgba(255, 255, 255, 0.55); stroke-width: 1.2; }
   #lbSvg .lb-vol { font-family: "Oswald", sans-serif; font-weight: 600; font-size: 14px; fill: #f6f3ea; text-anchor: middle; }
@@ -1060,7 +1060,15 @@
   #lbSvg .lb-mo { font-family: "Oswald", sans-serif; font-size: 10px; letter-spacing: 0.1em; fill: #f6f3ea; opacity: 0.85; text-anchor: middle; }
   #lbSvg [data-c="lbs0"] text { fill: #3b3d42; }
   #lbSvg .lb-yr:hover .lb-edge, #lbSvg .lb-yr:focus-visible .lb-edge { stroke: #f4b81f; }
-  #lbSvg .lb-yr:hover .real, #lbSvg .lb-yr:focus-visible .real { filter: drop-shadow(0 0 8px rgba(244, 184, 31, 0.45)); }
+  #lbSvg .lb-yr:hover .lb-spine, #lbSvg .lb-yr:focus-visible .lb-spine { stroke: #f4b81f; stroke-opacity: 1; fill-opacity: 0.78; }
+  /* picking a year: its books slide up off the shelf as the rest of the shelf fades, then that year's books open */
+  #lbSvg .lb-yr, .lb-shelf .lb-hint { transition: opacity 0.4s ease; }
+  .lb-shelf.going .lb-hint, .lb-shelf.going #lbSvg > :not(.pick) { opacity: 0; transition: opacity 0.35s ease; }
+  #lbSvg .lb-yr.pick .lb-bk { transition: transform 0.6s cubic-bezier(0.5, 0, 0.3, 1), opacity 0.5s ease 0.15s; transform: translateY(-70px); opacity: 0; }
+  #lbSvg .lb-yr.pick .lb-bk:nth-of-type(2) { transition-delay: 0.05s; } #lbSvg .lb-yr.pick .lb-bk:nth-of-type(3) { transition-delay: 0.1s; } #lbSvg .lb-yr.pick .lb-bk:nth-of-type(4) { transition-delay: 0.15s; } #lbSvg .lb-yr.pick .lb-bk:nth-of-type(5) { transition-delay: 0.2s; } #lbSvg .lb-yr.pick .lb-bk:nth-of-type(6) { transition-delay: 0.25s; }
+  #lbSvg .lb-yr.pick .lb-pop { opacity: 1; transform: translateY(-14px) scale(1.15); transition: transform 0.5s ease; }
+  #magGrid.yr-in { animation: lbIn 0.7s cubic-bezier(0.2, 0.8, 0.2, 1); }
+  @keyframes lbIn { from { opacity: 0; transform: translateY(40px) scale(0.97); } }
   #lbSvg .lb-yr { cursor: pointer; outline: none; }
   #lbSvg .lb-bk { transition: transform 0.3s cubic-bezier(0.2, 0.8, 0.2, 1); }
   #lbSvg .lb-sp { font-family: "Sedgwick Ave Display", "Segoe Print", cursive; font-size: 17px; fill: #efe9db; opacity: 0.75; text-anchor: middle; dominant-baseline: middle; transition: fill 0.25s; }
@@ -4877,7 +4885,7 @@ requestAnimationFrame(frame);
   const roman = n => ['', 'I', 'II', 'III', 'IV', 'V', 'VI', 'VII', 'VIII', 'IX', 'X', 'XI', 'XII', 'XIII', 'XIV', 'XV', 'XVI', 'XVII', 'XVIII', 'XIX', 'XX'][n] || String(n);
   const vsz = r => r.length >= 5 ? 0.05 : r.length === 4 ? 0.062 : r.length === 3 ? 0.08 : r.length === 2 ? 0.1 : 0.115;
   /* the look books use their own cover photos (the home screen keeps each event's own cover) */
-  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg', 'oinkster-dec-2026': 'images/oinkster-dec-2026/dsc00779.jpg' };
+  const BOOK_COVERS = { 'woodpeckers': 'images/lookbook-covers/woodpeckers.jpg', 'wyoming': 'images/lookbook-covers/wyoming.jpg', 'dukesep': 'images/lookbook-covers/dukesep.jpg', 'unc-oct-2026': 'images/lookbook-covers/unc-oct-2026.jpg', 'oinkster-dec-2026': 'images/oinkster-dec-2026/dsc00856.jpg' };
   function comicCover(c, i, paper) {
     const ft = fitTitle(c.title);
     return `<span class="mg-cover${c.special ? ' foil' : ''}" style="--pt:${paper.pt.replace(/"/g, "'")};--sc:${paper.sc};--po:${paper.po};--fs:${ft.fs};--bnr:${ft.bnr}"><span class="mg-art"><img src="${esc(BOOK_COVERS[c.id] || coverOf(c))}" alt="" draggable="false"></span>` +
@@ -5255,13 +5263,13 @@ requestAnimationFrame(frame);
     const spineSvg = (b, x, top, lean) => {
       const c = b.c, w = b.w, h = b.h, cx = x + w / 2, vol = c.special ? '\u2605' : roman(ALL_BOOKS.indexOf(c)), id = 'lbs' + ALL_BOOKS.indexOf(c);
       const title = String(c.title || '').toUpperCase(), fs = Math.min(13, (h - 78) / Math.max(8, title.length) * 1.75);
-      const team = TEAM_COLORS.find(t => t[0].test(c.title || '')), fill = c.special ? `url(#lbFoil)` : c.color || (team ? `hsl(${team[1][0]}, ${team[1][1]}%, ${team[1][2]}%)` : '#4a4a4a');
-      return `<g class="lb-bk real" data-c="${id}" transform="rotate(${lean.toFixed(1)} ${(x + w).toFixed(1)} ${base})">` +
+      const team = TEAM_COLORS.find(t => t[0].test(c.title || '')), fill = c.special ? '#cfd3da' : c.color || (team ? `hsl(${team[1][0]}, ${team[1][1]}%, ${team[1][2]}%)` : '#4a4a4a');
+      return `<g class="lb-bk real" data-c="${id}" transform="rotate(${lean.toFixed(1)} ${(x + w).toFixed(1)} ${base})" filter="url(#lbChalk)">` +
         `<rect class="lb-spine" x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="${fill}"/>` +
-        `<rect x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="url(#lbShade)"/>` +
+        `<rect x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2" fill="url(#lbHatch)" opacity="0.16"/>` +
         `<path class="lb-band" d="M${x + 3} ${top + 30}H${x + w - 3}M${x + 3} ${base - 30}H${x + w - 3}"/>` +
         `<text class="lb-vol" x="${cx.toFixed(1)}" y="${top + 21}">${vol}</text>` +
-        `<text class="lb-ttl" transform="translate(${cx.toFixed(1)} ${(top + h / 2).toFixed(1)}) rotate(-90)" font-size="${fs.toFixed(1)}">${esc(title)}</text>` +
+        `<text class="lb-ttl" transform="translate(${cx.toFixed(1)} ${(top + h / 2).toFixed(1)}) rotate(90)" font-size="${fs.toFixed(1)}">${esc(title)}</text>` +
         (c.special ? '' : `<text class="lb-mo" x="${cx.toFixed(1)}" y="${base - 13}">${cmMonth(c)}</text>`) +
         `<rect class="lb-edge" x="${x}" y="${top}" width="${w.toFixed(1)}" height="${h}" rx="2"/></g>`;
     };
@@ -5285,8 +5293,8 @@ requestAnimationFrame(frame);
       });
       const cx = (x + bx) / 2, tall = Math.min(...g.books.map(b => base - b.h));
       out += `<g class="lb-yr${g.locked ? ' locked' : ''}" data-y="${g.y}" role="listitem" tabindex="0" aria-label="${g.y} look books${g.locked ? ', coming soon' : ''}">` +
-        `<rect class="lb-hit" x="${(x - 14).toFixed(1)}" y="${tall - 70}" width="${(bx - x + 28).toFixed(1)}" height="${base - tall + 110}"/>` + (g.locked ? `<g filter="url(#lbChalk)">${body}</g>` : body) +
-        `<g class="lb-pop" style="transform-origin:${cx.toFixed(0)}px ${tall - 20}px"><text class="lb-big" x="${cx.toFixed(1)}" y="${tall - 24}">${g.y}</text>${g.locked ? `<g transform="translate(${(cx - 9).toFixed(1)} ${tall - 18}) scale(0.75)"><path class="lb-ln" d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></g>` : ''}</g>` +
+        `<rect class="lb-hit" x="${(x - 14).toFixed(1)}" y="${tall - 96}" width="${(bx - x + 28).toFixed(1)}" height="${base - tall + 136}"/>` + (g.locked ? `<g filter="url(#lbChalk)">${body}</g>` : body) +
+        `<g class="lb-pop" style="transform-origin:${cx.toFixed(0)}px ${tall - 46}px"><text class="lb-big" x="${cx.toFixed(1)}" y="${tall - 52}">${g.y}</text>${g.locked ? `<g transform="translate(${(cx - 9).toFixed(1)} ${tall - 44}) scale(0.75)"><path class="lb-ln" d="M5 11h14v10H5zM8 11V8a4 4 0 0 1 8 0v3"/></g>` : ''}</g>` +
         `<text class="lb-small" filter="url(#lbChalk)" x="${cx.toFixed(1)}" y="${base + 40}">${g.y}</text></g>`;
       x = bx + gap;
     });
@@ -5302,7 +5310,12 @@ requestAnimationFrame(frame);
   const lbHide = () => { clearTimeout(lbTimer); const c = $('lbLock'); c.hidden = true; c.classList.remove('on'); };
   function lbOpen(g) {
     const y = +g.dataset.y;
-    if (!g.classList.contains('locked')) { location.hash = '#favorites?' + y; return; }
+    if (!g.classList.contains('locked')) {
+      const sh = $('lbShelf'); if (sh.classList.contains('going')) return;
+      g.classList.add('pick'); sh.classList.add('going');
+      setTimeout(() => { location.hash = '#favorites?' + y; requestAnimationFrame(() => { sh.classList.remove('going'); g.classList.remove('pick'); const mg = $('magGrid'); mg.classList.remove('yr-in'); void mg.offsetWidth; mg.classList.add('yr-in'); }); }, 650);
+      return;
+    }
     lbHide(); const c = $('lbLock');
     c.innerHTML = `<div class="lk">${LOCK_SVG.replace('width="14" height="14"', 'width="34" height="34"')}</div><div class="lt">${y} &middot; Coming soon</div><div class="lm">This year's look books haven't been made yet.</div>`;
     c.hidden = false; void c.offsetWidth; c.classList.add('on'); lbTimer = setTimeout(lbHide, 3400);
