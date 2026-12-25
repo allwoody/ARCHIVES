@@ -808,7 +808,39 @@ const COLLECTIONS = [
       { src: "images/wyoming-aug-2026/rearick/dsc07815.jpg", caption: "A swimmer smiles as she treads water in the rippled lake.", focal: "102mm", aperture: "f/2.8", shutter: "1/400s", iso: "1250", tags: ["swimming", "lake", "black and white"] },
       { src: "images/wyoming-aug-2026/rearick/dsc07819.jpg", caption: "A swimmer smiles as she treads water in the rippled lake.", focal: "123mm", aperture: "f/2.8", shutter: "1/400s", iso: "1250", tags: ["swimming", "lake"] }
     ]
-  }
+  },
+  {
+    id: "oinkster-dec-2026",
+    title: "The Oinkster x Makina Car Show",
+    date: "December 23, 2026",
+    location: "The Oinkster, Eagle Rock, Los Angeles, CA",
+    coords: [34.1393, -118.2143],
+    description: "A night car show put on by The Oinkster and Makina in the Oinkster's lot in Eagle Rock on December 23. BMWs, Porsches, a Hakosuka, a Grand National and more, under the restaurant's lights.",
+    layout: "masonry",
+    tags: ["cars", "car show", "car meet", "night", "the oinkster", "makina", "eagle rock", "los angeles", "california", "december", "winter"],
+    cover: "images/oinkster-dec-2026/dsc00917.jpg",
+    photos: [
+      { src: "images/oinkster-dec-2026/dsc00849.jpg", caption: "Rear of a blue E46 BMW M3 on Washington plates, quad exhausts and the roundel up top.", tags: ["bmw", "m3", "e46"] },
+      { src: "images/oinkster-dec-2026/dsc00852.jpg", caption: "Close on the M3 badge, the blue paint and the taillight beside it.", tags: ["bmw", "m3", "e46", "badge", "detail"] },
+      { src: "images/oinkster-dec-2026/dsc00855.jpg", caption: "The lot turned into streaks of light with a long, moving exposure.", tags: ["light trails", "motion blur", "black and white", "abstract"] },
+      { src: "images/oinkster-dec-2026/dsc00856.jpg", caption: "The blue M3's tail dragged into red and white light trails.", tags: ["bmw", "m3", "e46", "light trails", "motion blur"] },
+      { src: "images/oinkster-dec-2026/dsc00879.jpg", caption: "A low look up at a white E36 BMW, a blue BMW to one side and a Datsun Z down the row.", tags: ["bmw", "e36", "low angle"] },
+      { src: "images/oinkster-dec-2026/dsc00885.jpg", caption: "The Grand National badge on a black Buick.", tags: ["buick", "grand national", "badge", "detail"] },
+      { src: "images/oinkster-dec-2026/dsc00886.jpg", caption: "The same Grand National badge, smeared with a twist of the camera.", tags: ["buick", "grand national", "badge", "motion blur"] },
+      { src: "images/oinkster-dec-2026/dsc00887.jpg", caption: "The Grand National badge, blurred almost past reading.", tags: ["buick", "grand national", "badge", "motion blur", "abstract"] },
+      { src: "images/oinkster-dec-2026/dsc00903.jpg", caption: "The white E36's wheel spun into a swirl of light.", tags: ["bmw", "e36", "wheels", "motion blur", "black and white"] },
+      { src: "images/oinkster-dec-2026/dsc00915.jpg", caption: "A red Nissan Skyline 2000GT, the \"Hakosuka\", parked against the roses.", tags: ["nissan", "skyline", "hakosuka", "jdm"] },
+      { src: "images/oinkster-dec-2026/dsc00917.jpg", caption: "The Hakosuka from the side, flares, steel wheels and all.", tags: ["nissan", "skyline", "hakosuka", "jdm"] },
+      { src: "images/oinkster-dec-2026/dsc00918.jpg", caption: "A red Ford Bronco from behind, BUILT4D on the plate.", tags: ["ford", "bronco", "truck"] },
+      { src: "images/oinkster-dec-2026/dsc00920.jpg", caption: "The Bronco again, in black and white.", tags: ["ford", "bronco", "truck", "black and white"] },
+      { src: "images/oinkster-dec-2026/dsc00931.jpg", caption: "A black Audi S4 sits low under The Oinkster's sign.", tags: ["audi", "s4", "the oinkster"] },
+      { src: "images/oinkster-dec-2026/dsc00972.jpg", caption: "A chrome AMG wheel on a Mercedes, the lot reflected in the spokes.", tags: ["mercedes", "amg", "wheels", "detail"] },
+      { src: "images/oinkster-dec-2026/dsc01005.jpg", caption: "A silver Porsche 911 with yellow headlights, framed through another car's window.", tags: ["porsche", "911", "framing"] },
+      { src: "images/oinkster-dec-2026/dsc01011.jpg", caption: "The white E36's riveted flares and a polished BBS wheel.", tags: ["bmw", "e36", "bbs", "wheels", "detail"] },
+      { src: "images/oinkster-dec-2026/dsc01015.jpg", caption: "A black Porsche 964 with Recaro seats, a white 911 parked next to it.", tags: ["porsche", "964", "911"] },
+      { src: "images/oinkster-dec-2026/dsc01017.jpg", caption: "Close on the black 964's headlight, the Oinkster's lights in the paint.", tags: ["porsche", "964", "detail"] }
+    ]
+  },
 ];
 
 
