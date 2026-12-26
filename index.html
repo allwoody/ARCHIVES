@@ -1048,7 +1048,7 @@
   @media (max-width: 900px) {                      /* phones + small tablets: the Index halves stack */
     .ix-split { display: block; height: auto; }
     .ix-left { overflow: visible; padding: 0 12px 24px 0; }
-    .ix-right { margin: 0 -12px 0 0; height: auto; min-height: 60vh; padding: 24px 12px 28px 16px; border-left: 0; border-top: 1px solid var(--line); }
+    .ix-right { margin: 0; height: auto; min-height: 60vh; padding: 24px 12px 28px 16px; border-left: 0; border-top: 1px solid var(--line); }
     .sx-tags { overflow: visible; }
     main:has(#view-index.on) footer { display: block; }
     .ix-totals { grid-template-columns: repeat(2, 1fr); }
@@ -1156,6 +1156,8 @@
   #lbSvg .lb-yr:hover .lb-pop, #lbSvg .lb-yr:focus-visible .lb-pop { opacity: 1; transform: none; }
   #lbSvg .lb-yr:hover .lb-small { opacity: 0; }
   .lb-shelf .lockcard { top: 38%; }
+  @media (max-width: 720px) { html, body { overflow-x: clip; } #view-favorites { overflow-x: clip; } }
+  @media (max-width: 720px) { input, select, textarea { font-size: 16px !important; } .lb-hint::after { content: ' \00b7  swipe for more years'; } }   /* 16px stops iPhones zooming in when a form field is tapped */   /* nothing on a phone should let the page slide sideways */
   @media (max-width: 720px) { .lb-shelf { overflow-x: auto; overflow-y: hidden; padding-top: 10px; } #lbSvg { width: 820px; max-width: none; } .lb-shelf .lockcard { position: fixed; top: 50%; } }
   .mg-top { position: relative; }
   .mg-back { position: absolute; left: 0; top: 50%; transform: translateY(-50%); color: var(--muted); font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; text-decoration: none; }
@@ -1336,6 +1338,7 @@
      and they guessed differently every frame: pages flickered, half-showed and covered the buttons. Only the
      close-the-book turn, which needs a solid book, uses the shared space for its short run. */
   .mag-book { position: absolute; inset: 0; perspective: 2400px; perspective-origin: 50% 40%; }
+  @media (max-width: 720px) { .mag { --ph: min(calc((100vw - 16px) / 2 / 0.74), calc(100vh - 200px)); } .mag-stage { gap: 0; } }   /* on a phone the open spread fills the width */
   .mag-book.solid { transform-style: preserve-3d; perspective: none; }
   .mag-shadow { position: absolute; left: 3%; right: 3%; bottom: -14px; height: 26px; background: radial-gradient(ellipse at center, rgba(0,0,0,0.55), transparent 70%); filter: blur(6px); z-index: 0; pointer-events: none; }
   .bk-slab { position: absolute; pointer-events: none; backface-visibility: visible; }
