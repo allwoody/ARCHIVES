@@ -220,6 +220,8 @@
   @media (prefers-reduced-motion: reduce) { .home-logo img, .home-logo .logo-vid { animation: none; } }
   .home-logo img { display: block; width: 100%; height: 100%; object-fit: cover; object-position: 50% 52%;
     transform-origin: 50% 50%; animation: logo-sway 7s ease-in-out infinite, logo-flick 6s steps(1, end) infinite; }
+  .home-logo img#homeLogoImg { width: 100% !important; height: 100% !important; max-width: none; }
+  @media (max-width: 720px), (pointer: coarse) { .home-logo { overflow: visible; perspective: none; } .home-logo img { animation: logo-flick 6s steps(1, end) infinite; } }   /* phones drop a swaying image inside a clipped 3D box, so there it just flickers */
   .home-logo .logo-text { display: block; text-align: center; font-size: 34px; letter-spacing: 0.04em; }
   body:not(.is-landing) .home-logo { display: none; }
   .home-logo .logo-vid { display: block; width: 100%; height: 100%; }
@@ -792,7 +794,8 @@
   .vy-label::after { content: ''; position: absolute; left: 50%; top: 50%; width: 9px; height: 9px; margin: -4.5px 0 0 -4.5px; border-radius: 50%; background: var(--bg); box-shadow: inset 0 1px 2px rgba(0,0,0,0.6); }
   .vy-item:hover .vy-rec { translate: 54% 0; }
   /* record designs (see "vinyls" in etc.js): the pattern sits on its own layer under the label, so it can be softened */
-  .vy-disc.st { background: #0c0c0d; overflow: hidden; }
+  .vy-disc.st { background: #0c0c0d; overflow: hidden; clip-path: circle(50%); -webkit-mask-image: -webkit-radial-gradient(white, black); isolation: isolate; }   /* the clip keeps the disc round on iPhones, which ignore the rounded corners once a blur is inside */
+  .vy-rec, .vy-disc { clip-path: circle(50%); }
   .vy-disc.st::before { content: ''; position: absolute; inset: -5%; background: var(--pat); filter: blur(var(--bl, 0px)); }
   .vy-disc .vy-label { z-index: 1; }
   .vy-rec.clear { background: transparent; box-shadow: 0 6px 16px rgba(0,0,0,0.35), inset 0 0 0 2px rgba(255,255,255,0.18); }
@@ -995,7 +998,7 @@
     color: var(--ph); letter-spacing: 0.12em;
   }
   .lb button.ctl2 {
-    position: absolute; z-index: 2;
+    position: absolute; z-index: 30; padding: 10px 8px; margin: -10px -8px;
     font-size: 12px; letter-spacing: 0.06em;
     text-transform: uppercase; color: var(--muted);
   }
@@ -1156,6 +1159,14 @@
   #lbSvg .lb-yr:hover .lb-pop, #lbSvg .lb-yr:focus-visible .lb-pop { opacity: 1; transform: none; }
   #lbSvg .lb-yr:hover .lb-small { opacity: 0; }
   .lb-shelf .lockcard { top: 38%; }
+  /* phones: bigger, always-reachable back buttons, and the heavier effects switched off so scrolling stays smooth */
+  @media (max-width: 720px), (pointer: coarse) {
+    .etc-back, .qp-back { position: fixed !important; left: 14px; bottom: calc(16px + env(safe-area-inset-bottom)); top: auto !important; z-index: 80; display: inline-flex; align-items: center; padding: 12px 18px !important; border-radius: 999px; background: rgba(22, 21, 20, 0.92); border: 1px solid var(--line); color: var(--ink) !important; font-size: 13px; box-shadow: 0 6px 18px rgba(0,0,0,0.4); }
+    .lyr-wall .etc-item.l.in, .bl-goal, .text-page.etc.land .etc-panel { animation: none !important; }
+    .lyr-wall .etc-item.l { transition: opacity 0.4s ease, transform 0.4s ease; }
+    * { -webkit-tap-highlight-color: transparent; }
+    .lb .close { top: calc(14px + env(safe-area-inset-top)); right: 18px; } .lb .infobtn { top: calc(14px + env(safe-area-inset-top)); right: 84px; }
+  }
   @media (max-width: 720px) { html, body { overflow-x: clip; } #view-favorites { overflow-x: clip; } }
   @media (max-width: 720px) { input, select, textarea { font-size: 16px !important; } .lb-hint::after { content: ' \00b7  swipe for more years'; } }   /* 16px stops iPhones zooming in when a form field is tapped */   /* nothing on a phone should let the page slide sideways */
   @media (max-width: 720px) { .lb-shelf { overflow-x: auto; overflow-y: hidden; padding-top: 10px; } #lbSvg { width: 820px; max-width: none; } .lb-shelf .lockcard { position: fixed; top: 50%; } }
@@ -2062,7 +2073,8 @@ document.documentElement.style.setProperty('--sway', (Number(CFG.logoSway) || 0)
   img.onload = () => { img.style.display = 'block'; txt.style.display = 'none'; half(); };
   window.addEventListener('resize', half);
   img.onerror = () => { img.style.display = 'none'; txt.style.display = 'block'; };
-  img.src = site.logo || 'images/logo.png';
+  const big = site.logo || 'images/logo.png';
+  img.src = /allwood\.png$/.test(big) ? big.replace(/\.png$/, '-1280.png') : big;   // a 1280px copy: the 3840px original is too big for phones to draw inside the 3D sway
 })();
 (function setupHomeLogo() {
   const img = $('homeLogoImg'), txt = $('homeLogoText');
@@ -2070,7 +2082,7 @@ document.documentElement.style.setProperty('--sway', (Number(CFG.logoSway) || 0)
   img.alt = '';
   img.onload = () => { img.style.display = 'block'; txt.style.display = 'none'; };
   img.onerror = () => { img.style.display = 'none'; txt.style.display = 'block'; };
-  img.src = site.logo || 'images/logo.png';
+  { const big = site.logo || 'images/logo.png'; img.src = /allwood\.png$/.test(big) ? big.replace(/\.png$/, '-1280.png') : big; }   // a 1280px copy loads and draws much faster on phones
 })();
 
 /* ---------- the animated logo on the landing page ----------
@@ -2084,7 +2096,8 @@ const logoVid = (function () {
      inside a video (and fall back to the first frame) can't get stuck: every device does the same thing. */
   const cv = $('homeLogoVid'), box = $('homeLogo'), still = $('homeLogoImg'), LOOP = 1;
   let v = null, lv = null, cur = null, lvOk = false, ctx = null, oc = null, octx = null, W = 0, H = 0, ok = false, raf = 0, running = false, stopT = 0, last = -1, lastEl = null;
-  const still_ = () => reduceMotion;
+  const phone = matchMedia('(pointer: coarse)').matches || innerWidth <= 720;
+  const still_ = () => reduceMotion || phone;
   function draw() {
     const s = cur || v;
     if (!ok || !s || s.readyState < 2) return;
@@ -2131,6 +2144,7 @@ const logoVid = (function () {
   };
   function init() {
     if (v) return;
+    if (phone) { still.style.display = still.naturalWidth ? 'block' : 'none'; if (!still.naturalWidth) still.addEventListener('load', () => { still.style.display = 'block'; }, { once: true }); return; }
     const src = site.logoVideo || 'images/allwood_animated.mp4';
     v = mkVideo(src, false); cur = v;
     lv = mkVideo(site.logoLoopVideo || src.replace(/\.mp4$/i, '_loop.mp4'), true);
@@ -2151,7 +2165,7 @@ const logoVid = (function () {
   return {
     init,
     play() {                                                            // called as the logo starts to fade in
-      clearTimeout(stopT); if (!v) init(); if (still_()) return;
+      clearTimeout(stopT); if (!v) init(); if (still_() || !v) return;
       const go = () => { if (!ok) return; cv.classList.remove('done'); running = true; last = -1; lastEl = null; if (lv) { lv.pause(); try { lv.currentTime = 0; } catch (e) {} } cur = v; v.currentTime = 0; playEl(v); if (!raf) raf = requestAnimationFrame(tick); };
       if (ok) go(); else v.addEventListener('loadeddata', () => setTimeout(go, 30), { once: true });
     },
@@ -4580,8 +4594,10 @@ $('lbInfoBtn').addEventListener('click', () => setInfo(!infoOpen));
 $('lbZIn').addEventListener('click', () => zoomTo(lbZ + 0.5));
 $('lbZOut').addEventListener('click', () => zoomTo(lbZ - 0.5));
 $('lbZReset').addEventListener('click', () => zoomReset(false));
+let lbSwiped = 0;
 $('lbMain').addEventListener('click', e => {
-  if (lbZ > 1 || (panDrag && panDrag.moved)) return;                // zoomed in: nothing here closes the photo until it has been reset
+  if (lbZ > 1 || (panDrag && panDrag.moved) || Date.now() - lbSwiped < 450) return;
+  if (e.clientY < 70) return;                                       // the strip with Info and Close is never a next/prev tap                // zoomed in: nothing here closes the photo until it has been reset
   if (e.target === $('lbMain') || e.target === lbStage || e.target.closest('#lbStage')) {      // the photo itself, or the space round it
     const side = lbSide(e);
     if (side) stepLb(side); else closeLb();                                                    // left / right third steps, the middle closes
@@ -4656,12 +4672,12 @@ document.addEventListener('keydown', e => {
   if (e.key === 'i' || e.key === 'I') setInfo(!infoOpen);
 });
 let swipeX = null;                                   // swipe left/right on a phone
-lbStage.addEventListener('touchstart', e => { swipeX = lbZ > 1 ? null : e.touches[0].clientX; }, { passive: true });
-lbStage.addEventListener('touchend', e => {
+$('lbMain').addEventListener('touchstart', e => { swipeX = lbZ > 1 ? null : e.touches[0].clientX; }, { passive: true });
+$('lbMain').addEventListener('touchend', e => {
   if (swipeX === null) return;
   const dx = e.changedTouches[0].clientX - swipeX;
   swipeX = null;
-  if (Math.abs(dx) > 50) stepLb(dx < 0 ? 1 : -1);
+  if (Math.abs(dx) > 50) { lbSwiped = Date.now(); stepLb(dx < 0 ? 1 : -1); }
 }, { passive: true });
 
 /* ---------- mobile menu ---------- */
@@ -4718,7 +4734,7 @@ requestAnimationFrame(frame);
     const st = document.createElement('style');
     st.textContent = 'body{background-image:' + img + ';background-size:' + S + 'px ' + S + 'px;background-repeat:repeat;background-attachment:fixed;}' +
       '.sidebar.exp:not(.closed),.sidebar:not(.closed):focus-within{background-image:' + img + ';background-size:' + S + 'px ' + S + 'px;}' +
-      '@media (max-width:720px){.sidebar{background-image:' + img + ';background-size:' + S + 'px ' + S + 'px;background-attachment:fixed;}}';
+      '@media (max-width:720px),(pointer:coarse){body{background-attachment:scroll;}.sidebar{background-image:' + img + ';background-size:' + S + 'px ' + S + 'px;background-attachment:scroll;}}';
     document.head.appendChild(st);
   } catch (_) {}
 
