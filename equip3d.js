@@ -860,6 +860,8 @@ function makeAtlas() {
   const arc = (name, text, r, mm, span, o) => { const W = 1024, H = Math.max(28, Math.round(W * mm / (r * span * D2R))); DEFS[name] = () => at.text(W, H, text, o); };
   const lab = (name, str, w, h, o) => { DEFS[name] = () => at.text(Math.round(w * 22), Math.round(h * 22), str, o || {}); };
   const SERIF = 'Georgia, "Times New Roman", serif', LT = '#e9eaed';
+  lab('gRonin', 'RONIN', 44, 12, { color: '#17181a', weight: 800, spacing: 1.5 }); lab('gRs4', 'RS4 MINI', 22, 4, { color: '#2a2b2e', weight: 800, spacing: 0.5 });
+  lab('gAuto', 'AUTO LOCK', 16, 2.6, { color: '#3a3b3e', weight: 700, spacing: 1 }); lab('gDji', 'dji', 8, 4, { color: '#a9abae', weight: 'italic 800', spacing: 0 }); lab('gDjiL', 'dji', 9, 4.5, { color: '#b9bbbe', weight: 'italic 800', spacing: 0 });
   lab('cSony', 'SONY', 26, 5.6, { color: LT, weight: 700, font: SERIF, spacing: 2 });
   lab('cAlpha', 'α', 9, 10, { color: LT, weight: 'italic 700', font: SERIF, spacing: 0 });
   lab('cEmount', 'E-mount', 15, 3.8, { color: '#40424a', weight: 700 });
@@ -1491,9 +1493,9 @@ function buildLaptop(L) {
    tilt: the dark bracket hangs inside the tilt motor, the camera rail runs left from its foot, with the clamp on top and the long plate under it. ---------- */
 function buildGimbal(L) {
   const sc = new Scene(), M = MT;
-  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.82, fx: 0 }, WG = { c: [0.76, 0.765, 0.76], m: 0, r: 0.92, fx: 3 }, ARM = { c: [0.47, 0.48, 0.49], m: 0.1, r: 0.66, fx: 0 },
-        CAP = { c: [0.86, 0.865, 0.86], m: 0, r: 0.78, fx: 0 }, DK = { c: [0.38, 0.39, 0.40], m: 0.1, r: 0.66, fx: 0 }, BLK = { c: [0.05, 0.05, 0.055], m: 0, r: 0.5, fx: 0 };
-  const drum = (r, y0, y1, R, t, capR, mat) => { const m = mat || W; sc.lathe([{ r: 0, y: y0, m }, { r: r - 5, y: y0, f: 4, m }, { r, y: y0 + 6, f: 5, m }, { r, y: y1 - 7, f: 5, m },
+  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.82, fx: 0 }, WG = { c: [0.76, 0.765, 0.76], m: 0, r: 0.92, fx: 3 }, ARM = { c: [0.50, 0.51, 0.53], m: 0.45, r: 0.42, fx: 0 },
+        CAP = { c: [0.85, 0.855, 0.85], m: 0, r: 0.55, fx: 0 }, DK = { c: [0.36, 0.37, 0.385], m: 0.4, r: 0.45, fx: 0 }, GV = { c: [0.30, 0.305, 0.31], m: 0, r: 0.9, fx: 0 }, STL = { c: [0.72, 0.73, 0.74], m: 0.9, r: 0.32, fx: 0 }, BLK = { c: [0.05, 0.05, 0.055], m: 0, r: 0.5, fx: 0 };
+  const drum = (r, y0, y1, R, t, capR, mat) => { const m = mat || W; sc.lathe([{ r: 0, y: y0, m }, { r: r - 5, y: y0, f: 4, m }, { r, y: y0 + 6, f: 5, m }, { r, y: y0 + (y1 - y0) * 0.42, m }, { r: r - 0.9, y: y0 + (y1 - y0) * 0.42 + 0.3, m: GV }, { r: r - 0.9, y: y0 + (y1 - y0) * 0.42 + 0.9, m: GV }, { r, y: y0 + (y1 - y0) * 0.42 + 1.2, m }, { r, y: y1 - 7, f: 5, m },
       { r: r - 3, y: y1, f: 4, m }, { r: capR + 1.5, y: y1, m }, { r: capR, y: y1 + 0.6, f: 0.6, m: CAP }, { r: capR - 1.5, y: y1 + 1.6, f: 2, m: CAP }, { r: 0, y: y1 + 2, m: CAP }], { seg: 112 }, R, t); };
   const disc = (r, len, mat, R, t, cnt) => sc.lathe([{ r: 0, y: 0, m: mat }, { r, y: 0, f: 1, m: mat, cnt }, { r, y: len, f: 1.2, m: mat, cnt }, { r: 0, y: len, m: mat }], { seg: 64 }, R, t);
   sc.setPart(0);
@@ -1517,6 +1519,27 @@ function buildGimbal(L) {
   disc(14, 10, ARM, FACE.left, [-36, 210, 124]);
   sc.lathe([{ r: 0, y: 0, m: W }, { r: 17, y: 0, f: 3, m: W }, { r: 20, y: 14, m: W }, { r: 21, y: 22, m: WG }, { r: 21, y: 160, m: WG }, { r: 20.5, y: 166, f: 3, m: W }, { r: 19, y: 180, f: 6, m: W }, { r: 0, y: 180, m: W }],
     { seg: 96 }, rotX(21 * D2R), [-42, 206, 128]);
+
+  // ---- details: seams, labels, buttons, ports, screws, cut-outs
+  const screw = (R, t, r) => { disc(r || 1.6, 0.6, STL, R, t, 0); disc((r || 1.6) * 0.45, 0.8, BLK, R, [t[0] + (R === FACE.left ? -0.1 : R === FACE.right ? 0.1 : 0), t[1], t[2] + (R === FACE.front ? 0.1 : 0)]); };
+  const dot = (a, b) => a[0] * b[0] + a[1] * b[1] + a[2] * b[2], orient = (X, N) => { X = nrm(X); N = nrm(sub(N, X.map(v => v * dot(X, N)))); const Y = cross(N, X); return [X[0], Y[0], N[0], X[1], Y[1], N[1], X[2], Y[2], N[2]]; };
+  sc.lathe([{ r: 23.6, y: 189.5, m: GV }, { r: 23.6, y: 190.5, m: GV }], { seg: 112 }, I3, [0, 0, 0]);            // seam where the grip meets the head
+  sc.lathe([{ r: 23.6, y: 81, m: GV }, { r: 23.6, y: 82, m: GV }], { seg: 112 }, I3, [0, 0, 0]);
+  sc.decalQuad(8, 4, L.gDji, MT.decal, I3, [-12, 214, 25.3]);
+  sc.decalQuad(9, 4.5, L.gDjiL, MT.decal, rotY(Math.PI), [0, 110, -23.3]);
+  disc(4.5, 1.6, CAP, FACE.right, [27, 214, 10]); disc(2, 1.8, GV, FACE.right, [27, 214, 10]);                       // power button on the side
+  sc.rbox(2.5, 18, 7, 1.2, GV, I3, [27.2, 246, 4]); sc.rbox(3.4, 6, 5, 1.4, CAP, I3, [27.8, 250, 4]);                // mode slider in its track
+  sc.rbox(1.2, 3, 8, 1.2, BLK, I3, [27.2, 228, -12]);                                                              // USB-C
+  disc(9, 6, GV, FACE.left, [-27, 226, -10], 56);                                                                  // the knurled side wheel
+  [[-28.5, 232, 9], [-28.5, 239, 3]].forEach(t => screw(FACE.left, t, 1.4));
+  // the cut-outs in the side-grip bracket
+  [[-35.8, 226, 44, 16], [-39.4, 219, 80, 20]].forEach(([x, y, z, l]) => { sc.rbox(1, 9, l, 3.5, BLK, orient([0, -10, 62], [-1, 0, 0]), [x - 2.6, y, z]); sc.rbox(1, 9, l, 3.5, BLK, orient([0, -10, 62], [-1, 0, 0]), [x + 2.6, y, z]); });
+  screw(FACE.left, [-47, 210, 124], 2.6);
+  // the side grip's top: white cap with a cold shoe and a 1/4" thread
+  { const R = rotX(21 * D2R), top = [-42, 206 + Math.cos(21 * D2R) * 180, 128 + Math.sin(21 * D2R) * 180];
+    sc.rbox(16, 3, 12, 1, CAP, R, [top[0], top[1] + 0.5, top[2] - 0.6]); disc(2.2, 0.6, STL, R, [top[0], top[1] + 0.4, top[2] + 3]); }
+  // the tripod: hinge seams and a rubber tread under each foot
+  sc.lathe([{ r: 23.8, y: 44, m: GV }, { r: 23.8, y: 45, m: GV }], { seg: 96 }, I3, [0, 0, 0]);
   // pan: the clamp, the arm running back and kinking up, and the roll motor's housing
   sc.setPart(1);
   sc.rbox(56, 11, 118, 4, W, I3, [0, 286.5, 15]);
@@ -1526,12 +1549,21 @@ function buildGimbal(L) {
   sc.sweep([[0, 322, 100, 0.85], [0, 336, 110, 1], [0, 352, 116, 1.12]], 34, 30, W, { up: [0, 0, 1], p: 3, n: 10 });     // the housing's neck down to the arm
   drum(31, 100, 138, FACE.front, [0, 363, 0], 26);                                                              // the roll motor, disc facing back
   sc.rbox(12, 5, 14, 2, CAP, I3, [0, 395, 110]);                                                                  // the AUTO LOCK tab on top
+
+  sc.decalQuad(22, 4, L.gRs4, MT.decal, mmul(rotY(Math.PI / 2), rotX(-Math.PI / 2)), [0, 302.2, 24]);
+  sc.decalQuad(16, 2.6, L.gAuto, MT.decal, rotY(Math.PI / 2), [28.2, 286.5, 30]);
+  for (let k = 0; k < 5; k++) sc.rbox(0.6, 6, 1, 0.2, GV, I3, [-32, 287, -38.5 + k * 3]);                          // grips on the clamp levers
+  screw(FACE.front, [-9, 340, 119.6], 1.5); screw(FACE.front, [9, 340, 119.6], 1.5);
+  sc.lathe([{ r: 31.2, y: 104, m: GV }, { r: 31.2, y: 104.8, m: GV }], { seg: 112 }, FACE.front, [0, 363, 0]);
   // roll: the rotor at the motor's front and the RONIN arm out to the right, sweeping up and forward to the tilt motor
   sc.setPart(2);
   sc.lathe([{ r: 0, y: 88, m: W }, { r: 26, y: 88, f: 3, m: W }, { r: 28, y: 100.5, m: W }, { r: 0, y: 100.5, m: W }], { seg: 96 }, FACE.front, [0, 363, 0]);
   sc.sweep([[6, 392, 92], [34, 398, 84], [62, 400, 64], [84, 404, 38], [96, 418, 14], [100, 434, -2]], 22, 9, ARM, { up: [0, 0.3, 1], p: 6, n: 16 });
   sc.sweep([[98, 426, 4, 0.85], [101, 442, -12, 1], [103, 458, -24, 1.1]], 30, 26, W, { up: [1, 0, 0], p: 3, n: 10 });    // the tilt housing's neck
   drum(29, 80, 124, FACE.right, [0, 473, -28], 24);                                                             // the tilt motor, disc facing right
+
+  sc.decalQuad(44, 12, L.gRonin, MT.decal, orient([50, 6, -46], [0, 0.3, 1]), [62, 400, 64].map((v, i) => v + nrm([0.57, 0.44, 0.69])[i] * 4.65));
+  screw(FACE.right, [104.6, 440, -6], 1.5); screw(FACE.right, [104.6, 449, -14], 1.5);
   // tilt: bracket, camera rail with its knurled knob, the clamp and lever on top, the long plate underneath
   sc.setPart(3);
   disc(16, 8, DK, FACE.right, [74, 473, -28]);
@@ -1544,6 +1576,12 @@ function buildGimbal(L) {
   sc.rbox(14, 9, 8, 3, CAP, I3, [-40, 434, -3]);                                                                  // the lock lever
   sc.rbox(56, 28, 134, 5, DK, I3, [-59, 390, -42]);
   sc.rbox(46, 6, 2, 2, BLK, I3, [-59, 388, 25.4]);                                                                // the slot in its end
+
+  for (let k = 0; k < 17; k++) sc.rbox(0.5, k % 4 ? 3 : 6, 0.4, 0.15, GV, I3, [-104 + k * 9, 409 + (k % 4 ? 1.5 : 3), -14.8]);      // ruler on the rail
+  [[67, 505, -6.5], [67, 395, -6.5]].forEach(t => screw(FACE.front, [t[0], t[1], -4.6], 1.6));
+  sc.rbox(14, 2, 10, 1, STL, I3, [-58, 450.8, -28]);                                                                // the plate's locating stud
+  for (let k = 0; k < 6; k++) sc.rbox(2, 0.5, 34, 0.2, GV, I3, [-84 + k * 10, 404.3, -50]);                        // grooves on the long plate
+  [-80, -38].forEach(x => screw(FACE.front, [x, 390, 25.2], 1.8));
   sc.setPart(0);
   sc.explode = { off: [0, 0, 0, 0], ghost: [0, 0, 0, 0], hinge: [[0, 0, 0, 0], [0, 281, 0, 5], [0, 363, 0, 5], [0, 473, -28, 5]], bounds: { cy: 258, hy: 262 } };
   return sc;
