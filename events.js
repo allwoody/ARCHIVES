@@ -871,9 +871,9 @@ const COLLECTIONS = [
     description: "A Saturday-morning car meet in La Cañada on December 26. Supercars, Porsche GT cars, classic Ferraris and BMWs, old muscle and a few prewar cars, all shot wide and low.",
     layout: "masonry",
     gear: { camera: "Sony A7 III", lens: "Canon EF 16-35mm f/2.8L II USM" },
-    color: "#1f8a3a",
+    color: "#006c8c",
     tags: ["cars", "car meet", "car show", "la cañada", "los angeles", "california", "december", "winter", "daytime"],
-    cover: "images/early-rodders-dec-2026/dsc01944.jpg",
+    cover: "images/early-rodders-dec-2026/dsc01477.jpg",
     photos: [
       { src: "images/early-rodders-dec-2026/dsc01079.jpg", caption: "A green Lamborghini Temerario", focal: "22mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["lamborghini", "temerario", "supercar"] },
       { src: "images/early-rodders-dec-2026/dsc01084.jpg", caption: "A green Lamborghini Temerario", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["lamborghini", "temerario", "supercar"] },
