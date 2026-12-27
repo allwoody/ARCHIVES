@@ -1484,71 +1484,68 @@ function buildLaptop(L) {
   return sc;
 }
 
-/* ---------- DJI RS 4 Mini gimbal, matte light grey, tripod legs out and the side grip on. Laid out from DJI's front product shot
-   (camera back toward you): the pan arm leaves the top clamp to the LEFT, runs flat, then kinks up into the roll motor (disc facing you, low left);
-   the RONIN arm arcs up to the RIGHT in front of the camera plate, then bends back into the tilt motor (disc facing right, high right);
-   the dark camera bracket hangs inside the tilt motor and the camera plate runs left from it. The three motors sway on their own. ---------- */
+/* ---------- DJI RS 4 Mini gimbal, matte light grey with dark grey anodised arms, tripod out, side grip on; no camera.
+   Measured off DJI's straight-on rear and side product shots. +z is the back (the screen side), the lens would point -z.
+   pan: the arm sits in the clamp on the handle and runs back, then kinks up into the roll motor, which sits behind and above the handle, disc facing back;
+   roll: the RONIN arm leaves the back of the roll motor, runs out to the right, then sweeps up and forward into the tilt motor (disc facing right);
+   tilt: the dark bracket hangs inside the tilt motor, the camera rail runs left from its foot, with the clamp on top and the long plate under it. ---------- */
 function buildGimbal(L) {
   const sc = new Scene(), M = MT;
-  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.9, fx: 0 }, WG = { c: [0.77, 0.775, 0.77], m: 0, r: 0.95, fx: 3 }, ARM = { c: [0.56, 0.57, 0.58], m: 0, r: 0.85, fx: 0 },
-        CAP = { c: [0.88, 0.885, 0.88], m: 0, r: 0.85, fx: 0 }, DK = { c: [0.42, 0.43, 0.44], m: 0, r: 0.85, fx: 0 }, BLK = { c: [0.06, 0.06, 0.065], m: 0, r: 0.5, fx: 0 };
-  const basis = (u, up) => { u = nrm(u); let w = cross(u, up || [0, 0, 1]); if (Math.hypot(w[0], w[1], w[2]) < 1e-3) w = cross(u, [0, 1, 0]); w = nrm(w); const v = cross(w, u); return [u[0], v[0], w[0], u[1], v[1], w[1], u[2], v[2], w[2]]; };
-  const bar = (p0, p1, h, d, r, mat, up) => { const dv = sub(p1, p0), len = Math.hypot(dv[0], dv[1], dv[2]); sc.rbox(len + h * 0.9, h, d, r, mat, basis(dv, up), [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2]); };
-  // a smooth flat band through control points (Catmull-Rom), laid as many short rounded pieces so it reads as one curved part
-  const band = (pts, h, d, r, mat, n, up) => { const P = k => pts[Math.max(0, Math.min(pts.length - 1, k))], out = [];
-    for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) { const t = j / n, p0 = P(i - 1), p1 = P(i), p2 = P(i + 1), p3 = P(i + 2);
-      out.push([0, 1, 2].map(c => 0.5 * (2 * p1[c] + (-p0[c] + p2[c]) * t + (2 * p0[c] - 5 * p1[c] + 4 * p2[c] - p3[c]) * t * t + (-p0[c] + 3 * p1[c] - 3 * p2[c] + p3[c]) * t * t * t))); }
-    out.push(pts[pts.length - 1]);
-    for (let i = 0; i < out.length - 1; i++) { const dv = sub(out[i + 1], out[i]), len = Math.hypot(dv[0], dv[1], dv[2]);
-      sc.rbox(len + r * 2, h, d, r, mat, basis(dv, up), [(out[i][0] + out[i + 1][0]) / 2, (out[i][1] + out[i + 1][1]) / 2, (out[i][2] + out[i + 1][2]) / 2]); } };
-  const drum = (r, y0, y1, R, t, capR, mat) => sc.lathe([{ r: 0, y: y0, m: mat || W }, { r: r - 4, y: y0, f: 3, m: mat || W }, { r, y: y0 + 5, f: 4, m: mat || W }, { r, y: y1 - 6, f: 4, m: mat || W },
-      { r: r - 2, y: y1, f: 3, m: mat || W }, { r: capR + 1.2, y: y1, m: mat || W }, { r: capR, y: y1 + 0.8, f: 0.6, m: CAP }, { r: capR - 1, y: y1 + 1.8, f: 1.5, m: CAP }, { r: 0, y: y1 + 2.2, m: CAP }], { seg: 96 }, R, t);
+  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.82, fx: 0 }, WG = { c: [0.76, 0.765, 0.76], m: 0, r: 0.92, fx: 3 }, ARM = { c: [0.47, 0.48, 0.49], m: 0.1, r: 0.66, fx: 0 },
+        CAP = { c: [0.86, 0.865, 0.86], m: 0, r: 0.78, fx: 0 }, DK = { c: [0.38, 0.39, 0.40], m: 0.1, r: 0.66, fx: 0 }, BLK = { c: [0.05, 0.05, 0.055], m: 0, r: 0.5, fx: 0 };
+  const drum = (r, y0, y1, R, t, capR, mat) => { const m = mat || W; sc.lathe([{ r: 0, y: y0, m }, { r: r - 5, y: y0, f: 4, m }, { r, y: y0 + 6, f: 5, m }, { r, y: y1 - 7, f: 5, m },
+      { r: r - 3, y: y1, f: 4, m }, { r: capR + 1.5, y: y1, m }, { r: capR, y: y1 + 0.6, f: 0.6, m: CAP }, { r: capR - 1.5, y: y1 + 1.6, f: 2, m: CAP }, { r: 0, y: y1 + 2, m: CAP }], { seg: 112 }, R, t); };
+  const disc = (r, len, mat, R, t, cnt) => sc.lathe([{ r: 0, y: 0, m: mat }, { r, y: 0, f: 1, m: mat, cnt }, { r, y: len, f: 1.2, m: mat, cnt }, { r: 0, y: len, m: mat }], { seg: 64 }, R, t);
   sc.setPart(0);
-  // the tripod: three flat paddle legs off a round hub, rubber pads under the tips
-  sc.lathe([{ r: 0, y: 24, m: W }, { r: 18, y: 24, f: 4, m: W }, { r: 21, y: 46, f: 3, m: W }, { r: 0, y: 46, m: W }], { seg: 72 }, I3, [0, 0, 0]);
-  [0, 1, 2].forEach(k => { const a = (k * 120 + 90) * D2R, c = Math.cos(a), s = Math.sin(a);
-    sc.sweep([[c * 12, 30, s * 12, 1.1], [c * 50, 20, s * 50, 1], [c * 112, 7, s * 112, 0.9]], 22, 9, W, { up: [0, 1, 0], p: 5 });
-    sc.sweep([[c * 80, 13, s * 80], [c * 112, 2.6, s * 112]], 18, 2.4, M.rubber, { up: [0, 1, 0], p: 6, n: 4 }); });
-  // the handle: textured grip below, the wider head with the screen and controls above
-  sc.lathe([{ r: 0, y: 46, m: WG }, { r: 20, y: 46, f: 4, m: WG }, { r: 22.5, y: 70, m: WG }, { r: 22.5, y: 122, f: 2, m: WG }, { r: 24, y: 134, f: 3, m: W }, { r: 0, y: 134, m: W }], { seg: 96 }, I3, [0, 0, 0]);
-  sc.rbox(56, 76, 46, 15, W, I3, [1, 166, 0]);
-  sc.rbox(23, 35, 1, 3, M.screen, I3, [-15, 175, 23.2]);
-  sc.rbox(27, 39, 1, 4, BLK, I3, [-15, 175, 22.8]);
-  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 5, y: 0, f: 1, m: DK, cnt: 30 }, { r: 5, y: 3.6, f: 1.6, m: DK, cnt: 30 }, { r: 0, y: 3.6, m: DK }], { seg: 40 }, FACE.front, [-21, 146, 22.6]);   // the joystick
-  [[-8, 150, CAP], [-10, 139, M.red], [8, 156, CAP]].forEach(([x, y, m]) => sc.lathe([{ r: 0, y: 0, m: CAP }, { r: 3.6, y: 0, f: 0.8, m: CAP }, { r: 3.6, y: 1.6, f: 1, m: CAP }, { r: m === M.red ? 1.4 : 0.01, y: 1.7, m }, { r: 0, y: 1.7, m }], { seg: 32 }, FACE.front, [x, y, 22.6]));
-  sc.rbox(5, 15, 3, 2, CAP, I3, [1, 177, 23.2]);                                                       // the mode slider
-  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 7, y: 0, f: 1, m: DK, cnt: 40 }, { r: 7, y: 7, f: 1, m: DK, cnt: 40 }, { r: 0, y: 7, m: DK }], { seg: 48 }, FACE.right, [27, 150, -4]);   // the side dial
-  // the AUTO LOCK clamp on top of the head that the arm's foot slides into
-  sc.rbox(46, 11, 40, 4, W, I3, [12, 206, 0]);
-  sc.rbox(8, 7, 32, 2, DK, I3, [36, 212, 0]);
-  // the side grip: a bracket off the right of the handle and a padded grip angled up and out
-  sc.rbox(20, 18, 18, 6, W, I3, [29, 112, -4]);
-  sc.lathe([{ r: 0, y: 0, m: WG }, { r: 11, y: 0, f: 3, m: WG }, { r: 13, y: 18, m: WG }, { r: 13, y: 58, f: 2, m: WG }, { r: 12, y: 72, f: 5, m: WG }, { r: 0, y: 72, m: WG }], { seg: 64 }, rotZ(-48 * D2R), [37, 115, -4]);
-  // pan: the foot in the clamp, flat out to the left, then kinking up into the back of the roll motor
+  // tripod: three flat paddle legs, one straight back and two out to the sides, on a round foot under the grip
+  sc.lathe([{ r: 0, y: 30, m: W }, { r: 21, y: 30, f: 4, m: W }, { r: 23.5, y: 66, f: 3, m: W }, { r: 0, y: 66, m: W }], { seg: 96 }, I3, [0, 0, 0]);
+  [90, 210, 330].forEach(d => { const a = d * D2R, c = Math.cos(a), s = Math.sin(a);
+    sc.sweep([[c * 14, 40, s * 14, 1.05], [c * 60, 26, s * 60, 1], [c * 140, 8, s * 140, 0.92]], 30, 11, W, { up: [0, 1, 0], p: 5, n: 14 });
+    sc.sweep([[c * 70, 16.5, s * 70], [c * 138, 2.4, s * 138]], 24, 3, M.rubber, { up: [0, 1, 0], p: 6, n: 6 }); });
+  // handle: textured grip, then the control head with the big screen, joystick, M and record buttons on the back face
+  sc.lathe([{ r: 0, y: 64, m: WG }, { r: 22, y: 64, f: 3, m: WG }, { r: 23, y: 80, m: WG }, { r: 23, y: 184, f: 3, m: WG }, { r: 24, y: 196, f: 4, m: W }, { r: 0, y: 196, m: W }], { seg: 112 }, I3, [0, 0, 0]);
+  sc.rbox(54, 84, 50, 17, W, I3, [0, 228, 0]);
+  sc.rbox(44, 49, 1.2, 5, BLK, I3, [0, 243, 25.2]);
+  sc.rbox(40, 45, 1, 4, M.screen, I3, [0, 243, 25.6]);
+  sc.lathe([{ r: 0, y: 0, m: W }, { r: 9.5, y: 0, f: 1, m: W }, { r: 9.5, y: 1.2, f: 0.6, m: W }, { r: 0, y: 1.2, m: W }], { seg: 64 }, FACE.front, [-9, 201, 24.8]);
+  disc(6.5, 4, DK, FACE.front, [-9, 201, 25.5], 36);                                                            // the joystick
+  [[15, 208, CAP], [11, 193, M.red]].forEach(([x, y, m]) => { disc(5.2, 2.2, CAP, FACE.front, [x, y, 24.8]); if (m === M.red) disc(1.5, 2.4, M.red, FACE.front, [x, y, 24.9]); });
+  // pan motor ring on top of the head
+  sc.lathe([{ r: 0, y: 268, m: W }, { r: 25, y: 268, f: 2, m: W }, { r: 25, y: 274, m: DK }, { r: 24, y: 281, f: 1.5, m: DK }, { r: 0, y: 281, m: DK }], { seg: 96 }, I3, [0, 0, 0]);
+  // side grip: a dark cut-out bracket off the left of the head, a pivot, and the padded grip angled up and back
+  sc.sweep([[-29, 236, 6], [-36, 226, 50], [-41, 214, 112]], 22, 6, ARM, { up: [1, 0, 0], p: 6, n: 10 });
+  disc(14, 10, ARM, FACE.left, [-36, 210, 124]);
+  sc.lathe([{ r: 0, y: 0, m: W }, { r: 17, y: 0, f: 3, m: W }, { r: 20, y: 14, m: W }, { r: 21, y: 22, m: WG }, { r: 21, y: 160, m: WG }, { r: 20.5, y: 166, f: 3, m: W }, { r: 19, y: 180, f: 6, m: W }, { r: 0, y: 180, m: W }],
+    { seg: 96 }, rotX(21 * D2R), [-42, 206, 128]);
+  // pan: the clamp, the arm running back and kinking up, and the roll motor's housing
   sc.setPart(1);
-  sc.rbox(50, 6, 30, 2.5, ARM, I3, [12, 214.5, 0]);
-  sc.sweep([[30, 216, 0], [4, 216, 1], [-24, 216.5, 4], [-40, 222, 8], [-52, 236, 12], [-64, 250, 14]], 20, 12, ARM, { up: [0, 1, 0], p: 5, n: 16 });
-  drum(27, 4, 26, FACE.front, [-76, 259, 0], 26, W);                                                     // the roll motor's fixed back half
-  // roll: the motor's turning front, the RONIN arm arcing up to the right in front of the camera plate, then back into the tilt motor
+  sc.rbox(56, 11, 118, 4, W, I3, [0, 286.5, 15]);
+  sc.rbox(10, 9, 12, 2.5, DK, I3, [-32, 287, -32]);
+  sc.rbox(10, 9, 12, 2.5, DK, I3, [32, 287, 52]);
+  sc.sweep([[0, 297, -32], [0, 297, 20], [0, 298, 50], [0, 306, 70], [0, 322, 88], [0, 334, 100]], 28, 10, ARM, { up: [0, 1, 0], p: 6, n: 16 });
+  sc.sweep([[0, 322, 100, 0.85], [0, 336, 110, 1], [0, 352, 116, 1.12]], 34, 30, W, { up: [0, 0, 1], p: 3, n: 10 });     // the housing's neck down to the arm
+  drum(31, 100, 138, FACE.front, [0, 363, 0], 26);                                                              // the roll motor, disc facing back
+  sc.rbox(12, 5, 14, 2, CAP, I3, [0, 395, 110]);                                                                  // the AUTO LOCK tab on top
+  // roll: the rotor at the motor's front and the RONIN arm out to the right, sweeping up and forward to the tilt motor
   sc.setPart(2);
-  drum(27, 26, 46, FACE.front, [-76, 259, 0], 19);
-  sc.sweep([[-72, 266, 38, 1.25], [-58, 281, 41, 1.05], [-46, 289, 42, 0.9]], 24, 16, W, { up: [0, 0, 1], p: 3, n: 10 });   // the swell where the arm leaves the motor
-  sc.sweep([[-60, 283, 42], [-26, 296, 43], [10, 309, 43], [40, 323, 42], [62, 340, 38], [77, 351, 28], [83, 356, 16]], 19, 9, ARM, { up: [0, 0, 1], p: 5, n: 18 });
-  drum(24, 0, 28, FACE.right, [72, 356, 0], 18);                                                         // the tilt motor, disc facing right
-    // tilt: the dark camera bracket hanging inside the tilt motor, the camera plate running left, the quick-release clamp, lever and balance knob
+  sc.lathe([{ r: 0, y: 88, m: W }, { r: 26, y: 88, f: 3, m: W }, { r: 28, y: 100.5, m: W }, { r: 0, y: 100.5, m: W }], { seg: 96 }, FACE.front, [0, 363, 0]);
+  sc.sweep([[6, 392, 92], [34, 398, 84], [62, 400, 64], [84, 404, 38], [96, 418, 14], [100, 434, -2]], 22, 9, ARM, { up: [0, 0.3, 1], p: 6, n: 16 });
+  sc.sweep([[98, 426, 4, 0.85], [101, 442, -12, 1], [103, 458, -24, 1.1]], 30, 26, W, { up: [1, 0, 0], p: 3, n: 10 });    // the tilt housing's neck
+  drum(29, 80, 124, FACE.right, [0, 473, -28], 24);                                                             // the tilt motor, disc facing right
+  // tilt: bracket, camera rail with its knurled knob, the clamp and lever on top, the long plate underneath
   sc.setPart(3);
-  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 14, y: 0, f: 1, m: DK }, { r: 14, y: 11, f: 1, m: DK }, { r: 0, y: 11, m: DK }], { seg: 64 }, FACE.right, [61, 356, 0]);
-  sc.rbox(10, 106, 26, 3, DK, I3, [57, 330, 0]);
-  sc.rbox(24, 8, 26, 3, DK, I3, [47, 380, 0]);
-  sc.rbox(10, 14, 8, 2, BLK, I3, [57, 300, 13.5]);
-  sc.rbox(104, 8, 28, 3, DK, I3, [6, 302, 0]);
-  sc.rbox(66, 10, 36, 3, ARM, I3, [-14, 311, 0]);
-  sc.rbox(60, 4, 30, 1.5, DK, I3, [-14, 318, 0]);
-  for (let k = 0; k < 7; k++) sc.rbox(2, 0.6, 26, 0.3, M.void, I3, [-40 + k * 8.6, 320.2, 0]);
-  sc.rbox(12, 5, 6, 2.4, CAP, rotX(-0.25), [8, 297, 17]);                                                  // the release lever
-  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 5.5, y: 0, f: 1, m: DK, cnt: 30 }, { r: 5.5, y: 9, f: 1, m: DK, cnt: 30 }, { r: 0, y: 9, m: DK }], { seg: 40 }, FACE.left, [-46, 306, 0]);   // the fine-tuning knob
+  disc(16, 8, DK, FACE.right, [74, 473, -28]);
+  sc.rbox(16, 140, 46, 4, DK, I3, [67, 446, -28]);
+  sc.rbox(1, 9, 5, 1, BLK, I3, [75.2, 470, -8]);                                                                  // USB-C port
+  sc.rbox(172, 17, 26, 4, DK, I3, [-29, 414, -28]);
+  disc(8, 24, ARM, FACE.left, [-93, 414, -28], 48);
+  sc.rbox(80, 24, 46, 5, DK, I3, [-58, 434, -28]);
+  sc.rbox(72, 5, 40, 2, ARM, I3, [-58, 447.5, -28]);
+  sc.rbox(14, 9, 8, 3, CAP, I3, [-40, 434, -3]);                                                                  // the lock lever
+  sc.rbox(56, 28, 134, 5, DK, I3, [-59, 390, -42]);
+  sc.rbox(46, 6, 2, 2, BLK, I3, [-59, 388, 25.4]);                                                                // the slot in its end
   sc.setPart(0);
-  sc.explode = { off: [0, 0, 0, 0], ghost: [0, 0, 0, 0], hinge: [[0, 0, 0, 0], [0, 212, 0, 5], [-76, 259, 0, 5], [72, 356, 0, 5]], bounds: { cy: 196, hy: 200 } };
+  sc.explode = { off: [0, 0, 0, 0], ghost: [0, 0, 0, 0], hinge: [[0, 0, 0, 0], [0, 281, 0, 5], [0, 363, 0, 5], [0, 473, -28, 5]], bounds: { cy: 258, hy: 262 } };
   return sc;
 }
 
