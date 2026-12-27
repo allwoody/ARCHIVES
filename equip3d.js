@@ -344,6 +344,32 @@ Scene.prototype.loft = function (secs, mat, M, t, capTop) {
   [[0, -1], [secs.length - 1, 1]].forEach(([k, s]) => { if (s > 0 && capTop === false) return; const base = mesh.v.length / 16, c = secs[k]; mesh.vert([(c.x0 + c.x1) / 2, c.y, (c.z0 + c.z1) / 2], [0, s, 0], mat, 0.5, 0.5, 0); R[k].forEach(p => mesh.vert(p, [0, s, 0], mat, 0.5, 0.5, 0)); for (let i = 0; i < m; i++) mesh.i.push(base, base + 1 + i, base + 1 + (i + 1) % m); });
   this.place(mesh, from, mesh.v.length / 16, M || I3, t || [0, 0, 0]);
 };
+/* a smooth solid swept along a curve: a rounded-rectangle section (w across the up hint side, h along up) with soft rounded ends.
+   pts: [x,y,z] or [x,y,z,scale]; the curve is Catmull-Rom smoothed, normals are smooth, so bent arms read as one moulded part */
+Scene.prototype.sweep = function (pts, w, h, mat, o) {
+  o = o || {}; const mesh = this.m, from = mesh.v.length / 16, n = o.n || 14, S = o.seg || 40, pw = o.p || 4, up0 = o.up || [0, 0, 1];
+  const P = k => pts[Math.max(0, Math.min(pts.length - 1, k))], cr = (a, b, c, d, u) => 0.5 * (2 * b + (-a + c) * u + (2 * a - 5 * b + 4 * c - d) * u * u + (-a + 3 * b - 3 * c + d) * u * u * u);
+  const cv = [];
+  for (let i = 0; i < pts.length - 1; i++) for (let j = 0; j < n; j++) { const u = j / n, a = P(i - 1), b = P(i), c = P(i + 1), d = P(i + 2);
+    cv.push([0, 1, 2, 3].map(k => cr(a[k] ?? 1, b[k] ?? 1, c[k] ?? 1, d[k] ?? 1, u))); }
+  const L = pts[pts.length - 1]; cv.push([L[0], L[1], L[2], L[3] ?? 1]);
+  const rings = [], T = k => nrm(sub(cv[Math.min(cv.length - 1, k + 1)], cv[Math.max(0, k - 1)]).slice(0, 3));
+  let up = up0;
+  cv.forEach((c, k) => { const t = T(k); let sd = cross(up, t); if (Math.hypot(...sd) < 1e-4) sd = cross([0, 1, 0], t); sd = nrm(sd); up = nrm(cross(t, sd)); rings.push({ c: c.slice(0, 3), t, sd, up, s: c[3], e: 0 }); });
+  const cap = h * 0.5, NC = 6, ends = [];
+  for (let q = 1; q <= NC; q++) { const a = q / NC * Math.PI / 2, f = Math.cos(a), dd = Math.sin(a) * cap;
+    const r0 = rings[0], r1 = rings[rings.length - 1];
+    ends.push([{ ...r0, c: sub(r0.c, r0.t.map(x => x * dd)), s: r0.s * Math.max(0.02, f), e: -Math.sin(a) }, { ...r1, c: r1.c.map((x, i) => x + r1.t[i] * dd), s: r1.s * Math.max(0.02, f), e: Math.sin(a) }]); }
+  const all = ends.map(e => e[0]).reverse().concat(rings, ends.map(e => e[1]));
+  all.forEach((R, k) => { for (let j = 0; j <= S; j++) { const th = j / S * TAU, c = Math.cos(th), sn = Math.sin(th);
+    const ex = Math.sign(c) * Math.pow(Math.abs(c), 2 / pw), ey = Math.sign(sn) * Math.pow(Math.abs(sn), 2 / pw);
+    const hw = w / 2 * R.s, hh = h / 2 * R.s, gx = Math.sign(c) * Math.pow(Math.abs(c), 2 - 2 / pw) / (w / 2), gy = Math.sign(sn) * Math.pow(Math.abs(sn), 2 - 2 / pw) / (h / 2);
+    const p = [0, 1, 2].map(i => R.c[i] + R.sd[i] * ex * hw + R.up[i] * ey * hh);
+    const g = nrm([0, 1, 2].map(i => R.sd[i] * gx + R.up[i] * gy)), ee = R.e, nn = nrm(g.map((x, i) => x * Math.sqrt(1 - ee * ee) + R.t[i] * ee));
+    mesh.vert(p, nn, mat, j / S, k / all.length, 0); } });
+  for (let k = 0; k < all.length - 1; k++) for (let j = 0; j < S; j++) { const a = from + k * (S + 1) + j, b = a + 1, c = a + S + 1, d = c + 1; mesh.i.push(a, c, b, b, c, d); }
+  this.place(mesh, from, mesh.v.length / 16, o.M || I3, o.t || [0, 0, 0]);
+};
 /* a loft whose sections are smoothed between the given ones, for soft organic shapes (grips) */
 Scene.prototype.loftS = function (secs, n, mat, M, t) {
   const keys = ['y', 'x0', 'x1', 'z0', 'z1', 'r'], out = [], cr = (p0, p1, p2, p3, u) => 0.5 * (2 * p1 + (-p0 + p2) * u + (2 * p0 - 5 * p1 + 4 * p2 - p3) * u * u + (-p0 + 3 * p1 - 3 * p2 + p3) * u * u * u);
@@ -1464,8 +1490,8 @@ function buildLaptop(L) {
    the dark camera bracket hangs inside the tilt motor and the camera plate runs left from it. The three motors sway on their own. ---------- */
 function buildGimbal(L) {
   const sc = new Scene(), M = MT;
-  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.66, fx: 0 }, WG = { c: [0.77, 0.775, 0.77], m: 0, r: 0.86, fx: 3 }, ARM = { c: [0.55, 0.56, 0.57], m: 0.15, r: 0.55, fx: 0 },
-        CAP = { c: [0.88, 0.885, 0.88], m: 0, r: 0.6, fx: 0 }, DK = { c: [0.42, 0.43, 0.44], m: 0.15, r: 0.55, fx: 0 }, BLK = { c: [0.06, 0.06, 0.065], m: 0, r: 0.5, fx: 0 };
+  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.9, fx: 0 }, WG = { c: [0.77, 0.775, 0.77], m: 0, r: 0.95, fx: 3 }, ARM = { c: [0.56, 0.57, 0.58], m: 0, r: 0.85, fx: 0 },
+        CAP = { c: [0.88, 0.885, 0.88], m: 0, r: 0.85, fx: 0 }, DK = { c: [0.42, 0.43, 0.44], m: 0, r: 0.85, fx: 0 }, BLK = { c: [0.06, 0.06, 0.065], m: 0, r: 0.5, fx: 0 };
   const basis = (u, up) => { u = nrm(u); let w = cross(u, up || [0, 0, 1]); if (Math.hypot(w[0], w[1], w[2]) < 1e-3) w = cross(u, [0, 1, 0]); w = nrm(w); const v = cross(w, u); return [u[0], v[0], w[0], u[1], v[1], w[1], u[2], v[2], w[2]]; };
   const bar = (p0, p1, h, d, r, mat, up) => { const dv = sub(p1, p0), len = Math.hypot(dv[0], dv[1], dv[2]); sc.rbox(len + h * 0.9, h, d, r, mat, basis(dv, up), [(p0[0] + p1[0]) / 2, (p0[1] + p1[1]) / 2, (p0[2] + p1[2]) / 2]); };
   // a smooth flat band through control points (Catmull-Rom), laid as many short rounded pieces so it reads as one curved part
@@ -1481,8 +1507,8 @@ function buildGimbal(L) {
   // the tripod: three flat paddle legs off a round hub, rubber pads under the tips
   sc.lathe([{ r: 0, y: 24, m: W }, { r: 18, y: 24, f: 4, m: W }, { r: 21, y: 46, f: 3, m: W }, { r: 0, y: 46, m: W }], { seg: 72 }, I3, [0, 0, 0]);
   [0, 1, 2].forEach(k => { const a = (k * 120 + 90) * D2R, c = Math.cos(a), s = Math.sin(a);
-    bar([c * 14, 28, s * 14], [c * 118, 6, s * 118], 9, 22, 4, W, [-s, 0, c]);
-    bar([c * 76, 16, s * 76], [c * 116, 4, s * 116], 3, 19, 1.4, M.rubber, [-s, 0, c]); });
+    sc.sweep([[c * 12, 30, s * 12, 1.1], [c * 50, 20, s * 50, 1], [c * 112, 7, s * 112, 0.9]], 22, 9, W, { up: [0, 1, 0], p: 5 });
+    sc.sweep([[c * 80, 13, s * 80], [c * 112, 2.6, s * 112]], 18, 2.4, M.rubber, { up: [0, 1, 0], p: 6, n: 4 }); });
   // the handle: textured grip below, the wider head with the screen and controls above
   sc.lathe([{ r: 0, y: 46, m: WG }, { r: 20, y: 46, f: 4, m: WG }, { r: 22.5, y: 70, m: WG }, { r: 22.5, y: 122, f: 2, m: WG }, { r: 24, y: 134, f: 3, m: W }, { r: 0, y: 134, m: W }], { seg: 96 }, I3, [0, 0, 0]);
   sc.rbox(56, 76, 46, 15, W, I3, [1, 166, 0]);
@@ -1501,16 +1527,15 @@ function buildGimbal(L) {
   // pan: the foot in the clamp, flat out to the left, then kinking up into the back of the roll motor
   sc.setPart(1);
   sc.rbox(50, 6, 30, 2.5, ARM, I3, [12, 214.5, 0]);
-  band([[30, 216, 0], [-4, 216, 2], [-30, 217, 6], [-46, 228, 11], [-58, 244, 15]], 12, 20, 4, ARM, 5);
+  sc.sweep([[30, 216, 0], [4, 216, 1], [-24, 216.5, 4], [-40, 222, 8], [-52, 236, 12], [-64, 250, 14]], 20, 12, ARM, { up: [0, 1, 0], p: 5, n: 16 });
   drum(27, 4, 26, FACE.front, [-76, 259, 0], 26, W);                                                     // the roll motor's fixed back half
   // roll: the motor's turning front, the RONIN arm arcing up to the right in front of the camera plate, then back into the tilt motor
   sc.setPart(2);
   drum(27, 26, 46, FACE.front, [-76, 259, 0], 19);
-  sc.rbox(34, 26, 22, 10, W, rotZ(32 * D2R), [-56, 280, 37]);                                             // the housing where the arm leaves the motor
-  band([[-58, 282, 42], [-26, 296, 43], [10, 309, 43], [40, 323, 42], [62, 340, 38], [78, 352, 28], [84, 356, 18]], 19, 8, 3.5, ARM, 6);
+  sc.sweep([[-72, 266, 38, 1.25], [-58, 281, 41, 1.05], [-46, 289, 42, 0.9]], 24, 16, W, { up: [0, 0, 1], p: 3, n: 10 });   // the swell where the arm leaves the motor
+  sc.sweep([[-60, 283, 42], [-26, 296, 43], [10, 309, 43], [40, 323, 42], [62, 340, 38], [77, 351, 28], [83, 356, 16]], 19, 9, ARM, { up: [0, 0, 1], p: 5, n: 18 });
   drum(24, 0, 28, FACE.right, [72, 356, 0], 18);                                                         // the tilt motor, disc facing right
-  sc.rbox(16, 30, 12, 5, W, rotZ(-28 * D2R), [80, 338, 18]);                                              // its neck down to the arm
-  // tilt: the dark camera bracket hanging inside the tilt motor, the camera plate running left, the quick-release clamp, lever and balance knob
+    // tilt: the dark camera bracket hanging inside the tilt motor, the camera plate running left, the quick-release clamp, lever and balance knob
   sc.setPart(3);
   sc.lathe([{ r: 0, y: 0, m: DK }, { r: 14, y: 0, f: 1, m: DK }, { r: 14, y: 11, f: 1, m: DK }, { r: 0, y: 11, m: DK }], { seg: 64 }, FACE.right, [61, 356, 0]);
   sc.rbox(10, 106, 26, 3, DK, I3, [57, 330, 0]);
