@@ -428,7 +428,15 @@ void main() {
   float part = floor(aFx.y / 16.0 + 0.01); int pi = int(part);
   vec3 pos = aPos + vec3(0.0, uOff[pi] * uExp, 0.0), nl = aNrm;
   vec4 hg = uHg[pi];
-  if (hg.w > 2.5) {                                                    // a hanging strap: it swings in a breeze that is not there, and lags behind the spin
+  if (hg.w > 4.5) {                                                    // gimbal motors: tilt inside roll inside pan, each pivoting on its own motor and swaying on its own
+    float t = uTime; vec3 pv; float a, c, s;
+    if (pi >= 3) { pv = uHg[3].xyz; a = 0.42 * sin(t * 0.55 + 2.0); c = cos(a); s = sin(a); vec3 d = pos - pv;
+      pos = pv + vec3(d.x, d.y * c - d.z * s, d.y * s + d.z * c); nl = vec3(nl.x, nl.y * c - nl.z * s, nl.y * s + nl.z * c); }
+    if (pi >= 2) { pv = uHg[2].xyz; a = 0.22 * sin(t * 0.7 + 1.0); c = cos(a); s = sin(a); vec3 d = pos - pv;
+      pos = pv + vec3(d.x * c - d.y * s, d.x * s + d.y * c, d.z); nl = vec3(nl.x * c - nl.y * s, nl.x * s + nl.y * c, nl.z); }
+    { pv = uHg[1].xyz; a = 0.6 * sin(t * 0.38); c = cos(a); s = sin(a); vec3 d = pos - pv;
+      pos = pv + vec3(d.x * c + d.z * s, d.y, -d.x * s + d.z * c); nl = vec3(nl.x * c + nl.z * s, nl.y, -nl.x * s + nl.z * c); }
+  } else if (hg.w > 2.5) {                                                    // a hanging strap: it swings in a breeze that is not there, and lags behind the spin
     { float dd = clamp(hg.y - pos.y, 0.0, hg.z), sr0 = sin(uRoll), cr0 = cos(uRoll), ca1 = cos(uAng), sa1 = sin(uAng);
       vec3 gdn = vec3(-sr0 * ca1, -cr0, -sr0 * sa1);                    // straight down in the room, whatever the monopod's lean and spin
       pos += dd * (gdn - vec3(0.0, -1.0, 0.0)); }
@@ -1450,7 +1458,61 @@ function buildLaptop(L) {
   return sc;
 }
 
+/* ---------- DJI RS 4 Mini gimbal, in its light grey, with the tripod legs out and the side grip; the three motors sway on their own ---------- */
+function buildGimbal(L) {
+  const sc = new Scene(), M = MT;
+  const W = { c: [0.80, 0.805, 0.80], m: 0, r: 0.66, fx: 0 }, WG = { c: [0.76, 0.765, 0.76], m: 0, r: 0.82, fx: 3 }, ARM = { c: [0.56, 0.57, 0.58], m: 0.25, r: 0.5, fx: 7 }, CAP = { c: [0.86, 0.865, 0.86], m: 0, r: 0.58, fx: 0 }, DK = { c: [0.30, 0.305, 0.31], m: 0.2, r: 0.55, fx: 7 };
+  const cyl = (r, len, mat, R, t, f) => sc.lathe([{ r: 0, y: -len / 2, m: mat }, { r, y: -len / 2, f: f || 2.5, m: mat }, { r, y: len / 2, f: f || 2.5, m: mat }, { r: 0, y: len / 2, m: mat }], { seg: 48 }, R, t);
+  sc.setPart(0);
+  // the tripod: three soft legs splayed from a hub, with grippy pads underneath
+  [0, 1, 2].forEach(k => { const a = (k * 120 + 90) * D2R, c = Math.cos(a), s = Math.sin(a);
+    sc.tube([[c * 12, 34, s * 12], [c * 56, 16, s * 56], [c * 92, 6, s * 92]], 8, W, 14, true);
+    sc.rbox(18, 3, 30, 1.4, M.rubber, rotY(-a + Math.PI / 2), [c * 80, 1.5, s * 80]); });
+  cyl(17, 22, W, I3, [0, 34, 0]);
+  // the handle: a long grip with a fine texture, then the head with the screen and the controls on the front
+  sc.lathe([{ r: 0, y: 44, m: WG }, { r: 18, y: 44, f: 3, m: WG }, { r: 19.5, y: 120, m: WG }, { r: 19.5, y: 140, f: 2, m: W }, { r: 21, y: 210, f: 5, m: W }, { r: 0, y: 210, m: W }], { seg: 56 }, I3, [0, 0, 0]);
+  sc.rbox(38, 64, 10, 5, W, I3, [0, 178, 15]);
+  sc.rbox(24, 28, 1.2, 2, M.screen, I3, [0, 191, 20.4]);
+  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 5, y: 0, f: 1, m: DK, cnt: 30 }, { r: 5, y: 3, f: 1.4, m: DK, cnt: 30 }, { r: 0, y: 3, m: DK }], { seg: 24 }, FACE.front, [-8, 166, 20]);   // the joystick
+  [[8, 168, CAP], [8, 157, M.red], [9, 184, CAP]].forEach(([x, y, m]) => sc.lathe([{ r: 0, y: 0, m }, { r: 3.4, y: 0, f: 0.8, m }, { r: 3.4, y: 2, f: 1, m }, { r: 0, y: 2, m }], { seg: 18 }, FACE.front, [x, y, 20]));
+  sc.rbox(7, 16, 4, 2, CAP, I3, [-17, 196, 10]);                                                        // the mode switch
+  sc.rbox(10, 14, 12, 3, DK, I3, [21, 172, -2]);                                                        // the front dial
+  sc.rbox(56, 14, 42, 5, W, I3, [8, 216, 0]);                                                           // the clamp at the top of the handle
+  // the side grip: a short arm off the handle and a padded grip angled out to the right
+  sc.rbox(26, 12, 14, 4, W, rotZ(-0.35), [26, 150, -4]);
+  sc.tube([[40, 154, -4], [62, 178, -4], [92, 214, -4]], 12.5, WG, 20, true);
+  { const d = nrm([30, 36, 0]), R = [d[1], d[0], 0, -d[0], d[1], 0, 0, 0, 1];                          // a rounded end cap on the grip
+    sc.lathe([{ r: 12.5, y: 0, m: WG }, { r: 11, y: 4, m: WG }, { r: 7, y: 8, m: WG }, { r: 0, y: 9.5, m: WG }], { seg: 32 }, R, [92, 214, -4]); }
+  // pan motor: the arm foot sits on the clamp and swings round the handle
+  sc.setPart(1);
+  sc.rbox(78, 8, 30, 3, ARM, I3, [14, 227, 0]);
+  sc.tube([[-22, 228, 0], [-48, 234, 0], [-70, 262, 0], [-84, 300, 0]], 9, ARM, 20, true);
+  // roll motor: the big round housing facing forward, with its pale cap; the long arm runs up and to the right
+  cyl(30, 36, W, FACE.front, [-90, 318, 0], 4);
+  sc.lathe([{ r: 0, y: 0, m: CAP }, { r: 24, y: 0, f: 2, m: CAP }, { r: 24, y: 1.2, f: 1, m: CAP }, { r: 0, y: 1.2, m: CAP }], { seg: 48 }, FACE.front, [-90, 318, 18]);
+  sc.setPart(2);
+  sc.rbox(30, 14, 22, 5, W, rotZ(0.5), [-62, 336, -4]);
+  sc.tube([[-60, 338, -4], [0, 366, -4], [62, 388, -4]], 10, ARM, 20, true);
+  sc.rbox(46, 22, 10, 4, ARM, rotZ(0.33), [10, 371, -4]);                                               // the flat face of the arm where RONIN is printed
+  // tilt motor on the right, with the battery-like block hanging below it
+  cyl(28, 36, W, FACE.right, [92, 396, 0], 4);
+  sc.lathe([{ r: 0, y: 0, m: CAP }, { r: 22, y: 0, f: 2, m: CAP }, { r: 22, y: 1.2, f: 1, m: CAP }, { r: 0, y: 1.2, m: CAP }], { seg: 48 }, FACE.right, [110, 396, 0]);
+  sc.rbox(22, 58, 26, 4, DK, I3, [90, 352, 0]);
+  // the camera mount: an L bracket off the tilt motor carrying the quick-release plate and its lever
+  sc.setPart(3);
+  sc.rbox(14, 52, 40, 3, DK, I3, [70, 374, 0]);
+  sc.rbox(118, 9, 44, 3, DK, I3, [16, 352, 0]);
+  sc.rbox(96, 8, 38, 2.5, ARM, I3, [10, 360, 0]);
+  sc.rbox(8, 3, 30, 1, M.void, I3, [-6, 364.2, 0]);
+  sc.rbox(12, 12, 6, 2, CAP, rotZ(-0.6), [-40, 366, 20]);
+  sc.lathe([{ r: 0, y: 0, m: DK }, { r: 5, y: 0, f: 1, m: DK, cnt: 26 }, { r: 5, y: 10, f: 1, m: DK, cnt: 26 }, { r: 0, y: 10, m: DK }], { seg: 22 }, FACE.left, [-42, 352, 0]);   // the balance knob
+  sc.setPart(0);
+  sc.explode = { off: [0, 0, 0, 0], ghost: [0, 0, 0, 0], hinge: [[0, 0, 0, 0], [0, 227, 0, 5], [-90, 318, 0, 5], [92, 396, 0, 5]], bounds: { cy: 220, hy: 230 } };
+  return sc;
+}
+
 function build(item, L) {
+  if (item.model === 'gimbal') return buildGimbal(L);
   if (item.model === 'body') return buildBody(L);
   if (item.model === 'adapter') return buildAdapter(L);
   if (item.model === 'nd') return buildND(L);
@@ -1467,7 +1529,7 @@ function build(item, L) {
 function mountAll(list) {                                       // list: [{canvas, item}]
   const made = list.map(e => { const L = makeAtlas(); return { sc: build(e.item, L), cv: L.rectOf.cv }; });   // every model gets a small atlas of its own
   return list.map((e, i) => {
-    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') { R.roll = 0; if (m === 'body') R.fit = 1.12; } else if (m === 'mono') { R.tilt = 10 * D2R; R.roll = -20 * D2R; } else if (m === 'case' || m === 'laptop') { R.tilt = 26 * D2R; R.roll = -6 * D2R; } else if (m === 'cage' || m === 'side' || m === 'top') { R.tilt = 18 * D2R; R.roll = -8 * D2R; } else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
+    let R = null; try { R = new Renderer(e.canvas, made[i].sc, made[i].cv); const m = e.item.model || 'lens'; if (m === 'body' || m === 'mic') { R.roll = 0; if (m === 'body') R.fit = 1.12; } else if (m === 'mono') { R.tilt = 10 * D2R; R.roll = -20 * D2R; } else if (m === 'case' || m === 'laptop') { R.tilt = 26 * D2R; R.roll = -6 * D2R; } else if (m === 'gimbal') { R.tilt = 12 * D2R; R.roll = 0; R.fit = 0.95; } else if (m === 'cage' || m === 'side' || m === 'top') { R.tilt = 18 * D2R; R.roll = -8 * D2R; } else R.tilt = 22 * D2R; if (m === 'lens') R.fit = 0.8; if (made[i].sc.explode) R.setExplode(made[i].sc.explode, made[i].sc.partBounds()); } catch (err) { console.warn('3D unavailable', err); return null; }
     [EQLOGO, EQLID].forEach(im => { if (R && im && !(im.complete && im.naturalWidth)) im.addEventListener('load', () => { try { R.refreshAtlas(); } catch (_) {} }, { once: true }); });
     return { draw: (a, e, v) => R.draw(a, e, v), resize: () => R.resize(), r: R, canExplode: !!(R && R.ex) };
   });

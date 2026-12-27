@@ -5,7 +5,7 @@
 
    model:  "body"    a camera body
            "lens"    a lens  (spec: "gm70200", "gm2470" or "canon1635")
-           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "case" a hard case  |  "laptop" my MacBook (explode: true makes the case and laptop open on hover)
+           "adapter" a lens adapter   |  "nd" a filter   |  "mic" a wireless mic system  |  "cage", "side", "top" the SmallRig cage and its handles  |  "mono" a monopod  |  "gimbal" a camera gimbal  |  "case" a hard case  |  "laptop" my MacBook (explode: true makes the case and laptop open on hover)
    group: "Camera bodies"                the heading the item is listed under (items with the same group sit in one row, in this order)
    explode: true + find: "words"   optional. Hovering the model takes it apart, with a pop-up "View products with this lens" that opens
                                    the Index filtered to photos whose lens contains those words. All three lenses have their insides built.
@@ -43,6 +43,9 @@ window.EQUIPMENT = [
   { name: "SmallRig ARRI Locating Top Handle (Lite)", kind: "Cage top handle",
     group: "Camera rig", model: "top",
     desc: "A light top handle with an ARRI locating hole, a row of 1/4\"-20 holes, a cold shoe mount, a built-in hex wrench for the locking nut and a non-slip silicone grip." },
+  { name: "DJI RS 4 Mini", kind: "3-axis camera gimbal stabilizer",
+    group: "Support", model: "gimbal",
+    desc: "A compact three-axis gimbal for mirrorless cameras and phones, with a 2kg (4.4lb) payload, automatic axis locks, a fine-tuning balance knob and a fold-out tripod base. It keeps handheld video smooth while walking and moving with the action." },
   { name: "Manfrotto MVMXPRO500 Monopod", kind: "Video monopod with fluid head",
     group: "Support", model: "mono",
     desc: "A four-section aluminum monopod with a fluid-drag video head, a pan bar, flip locks and a fold-out three-legged base. It keeps the camera steady for long events and pans smoothly. (The model shows the long middle shaft shortened.)" },
