@@ -3732,7 +3732,7 @@ function attachPeek(b, c, p, idx) {
   let ax = 0, ay = 0;                                     // where the cursor started resting
   const arm = () => {
     clearTimeout(peekTimer);
-    peekTimer = setTimeout(() => showPeek(c, p, idx), Math.max(300, CFG.peekDelay - 1000));   // one second sooner than the setting
+    peekTimer = setTimeout(() => showPeek(c, p, idx), Math.max(300, CFG.peekDelay));   // a second longer than before
   };
   b.addEventListener('mouseenter', e => { ax = e.clientX; ay = e.clientY; arm(); });
   b.addEventListener('mousemove', e => {
@@ -4599,8 +4599,11 @@ $('lbMain').addEventListener('click', e => {
   if (lbZ > 1 || (panDrag && panDrag.moved) || Date.now() - lbSwiped < 450) return;
   if (e.clientY < 70) return;                                       // the strip with Info and Close is never a next/prev tap                // zoomed in: nothing here closes the photo until it has been reset
   if (e.target === $('lbMain') || e.target === lbStage || e.target.closest('#lbStage')) {      // the photo itself, or the space round it
+    const img = lbStage.querySelector('img'), r = img && img.getBoundingClientRect();
+    const onPhoto = r && e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    if (!onPhoto) { closeLb(); return; }                                                       // empty space round the photo closes it
     const side = lbSide(e);
-    if (side) stepLb(side); else closeLb();                                                    // left / right third steps, the middle closes
+    if (side) stepLb(side); else closeLb();                                                    // on the photo: left / right third steps, the middle closes
   }
 });
 function lbSide(e) {
