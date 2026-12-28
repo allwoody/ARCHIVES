@@ -48,7 +48,8 @@ const SITE = {
     formKey: "9ebb54d5-dea8-4f77-bd17-4818ea870a6b",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
     email: "aidan.allwood@gmail.com",   // shown on the Contact page
     links: [
-      { label: "Instagram", url: "https://www.instagram.com/4llwood/" },
+      { label: "Instagram", url: "https://www.instagram.com/allwood.club/", note: "Photo & video" },
+      { label: "Instagram", url: "https://www.instagram.com/4llwood/", note: "Personal" },
       { label: "Letterboxd",  url: "https://letterboxd.com/allwoody/" },
       { label: "Youtube",  url: "https://www.youtube.com/@allwoody" }
       // add more like:  { label: "YouTube", url: "https://youtube.com/..." }
