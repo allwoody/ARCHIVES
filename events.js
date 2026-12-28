@@ -46,7 +46,7 @@ const SITE = {
     ],
     commissions: "open",          // "open" or "closed": shown at the top of the Book me page
     formKey: "9ebb54d5-dea8-4f77-bd17-4818ea870a6b",                  // your Web3Forms access key (free, from web3forms.com); messages from the form go to the email it was made for
-    email: "aidan.allwood@gmail.com",   // shown on the Contact page
+    email: "allwood.contact@gmail.com",   // shown on the Contact page
     links: [
       { label: "Instagram", url: "https://www.instagram.com/4llwood/" },
       { label: "Letterboxd",  url: "https://letterboxd.com/allwoody/" },
