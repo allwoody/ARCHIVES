@@ -1645,6 +1645,7 @@
   .cf button:hover { opacity: 0.85; } .cf button:disabled { opacity: 0.5; cursor: default; }
   .cf-hp { position: absolute; left: -9999px; width: 1px; height: 1px; opacity: 0; }
   .cf-msg { min-height: 1.2em; margin: 0; font-size: 14px; color: var(--muted); } .cf-msg.ok { color: #8fdca2; } .cf-msg.err { color: #e59a95; }
+  .ct-note { display: block; font-size: 11px; letter-spacing: 0.08em; text-transform: uppercase; opacity: 0.55; margin-top: 3px; }
   .cf-socials { display: flex; gap: 22px; flex-wrap: wrap; margin-top: 34px; padding-top: 18px; border-top: 1px solid var(--line); }
   .cf-socials a { letter-spacing: 0.08em; text-transform: uppercase; font-size: 13px; }
   /* about page: the bio on the left, photos in the space to its right */
@@ -2189,7 +2190,7 @@ logoVid.init();
   const handle = u => { try { const x = new URL(u), seg = x.pathname.split('/').filter(Boolean).pop() || x.hostname; return seg.startsWith('@') ? seg : '@' + seg; } catch (_) { return u; } };
   const rows = [];
   if (ct.email) rows.push(`<a class="ct-row" href="mailto:${esc(ct.email)}"><span class="ct-k">Email</span><span class="ct-v">${esc(ct.email)}</span></a>`);
-  (Array.isArray(ct.links) ? ct.links : []).forEach(l => rows.push(`<a class="ct-row" href="${esc(l.url || '#')}" target="_blank" rel="noopener"><span class="ct-k">${esc(l.label === 'Youtube' ? 'YouTube' : l.label)}</span><span class="ct-v">${esc(l.handle || handle(l.url || ''))}</span></a>`));
+  (Array.isArray(ct.links) ? ct.links : []).forEach(l => rows.push(`<a class="ct-row" href="${esc(l.url || '#')}" target="_blank" rel="noopener"><span class="ct-k">${esc(l.label === 'Youtube' ? 'YouTube' : l.label)}</span><span class="ct-v">${esc(l.handle || handle(l.url || ''))}${l.note ? `<span class="ct-note">${esc(l.note)}</span>` : ''}</span></a>`));
   $('contactBody').innerHTML = `<div class="ct-list">${rows.join('')}</div><p class="ct-book">Looking to book a shoot? <a href="#book">Tell me about your project</a>.</p>`;
 })();
 
