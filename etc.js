@@ -12,6 +12,12 @@
        // { date: "Dec 5, 2026 \u00b7 7:36 PM", title: "Song title", artist: "Artist", album: "Album name", cover: "images/etc/album-cover.jpg", note: "Optional line about it.", link: "https://open.spotify.com/..." },
      ],
      quotes: [
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "Watching birds won't be enough to save them.", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "If your habits don't line up with your dream, then you need to either change your habits or change your dream.", by: "John C. Maxwell, Put Your Dream to the Test" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "This country's demons helped me face the ones at home", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "There are tangible benefits to drawing a line between the real and unreal.", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "He could, mostly, convince himself it had all been a hallucination, but should he?", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "PAIN? That is for lesser men...", by: "Unknown" },
        // { date: "Dec 5, 2026 \u00b7 7:36 PM", text: "A line you love.", by: "Who said it" },
      ],
      lyrics: [
