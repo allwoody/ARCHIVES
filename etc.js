@@ -17,7 +17,7 @@
     { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "This country's demons helped me face the ones at home", by: "Unknown" },
     { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "There are tangible benefits to drawing a line between the real and unreal.", by: "Unknown" },
     { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "He could, mostly, convince himself it had all been a hallucination, but should he?", by: "Unknown" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "PAIN? That is for lesser men...", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "PAIN? That is for lesser men...", by: "Doctor Doom, Marvel Comics" },
        // { date: "Dec 5, 2026 \u00b7 7:36 PM", text: "A line you love.", by: "Who said it" },
      ],
      lyrics: [
