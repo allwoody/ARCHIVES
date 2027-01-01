@@ -12,12 +12,6 @@
        // { date: "Dec 5, 2026 \u00b7 7:36 PM", title: "Song title", artist: "Artist", album: "Album name", cover: "images/etc/album-cover.jpg", note: "Optional line about it.", link: "https://open.spotify.com/..." },
      ],
      quotes: [
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "Watching birds won't be enough to save them.", by: "Unknown" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "If your habits don't line up with your dream, then you need to either change your habits or change your dream.", by: "John C. Maxwell, Put Your Dream to the Test" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "This country's demons helped me face the ones at home", by: "Unknown" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "There are tangible benefits to drawing a line between the real and unreal.", by: "Unknown" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "He could, mostly, convince himself it had all been a hallucination, but should he?", by: "Unknown" },
-    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "PAIN? That is for lesser men...", by: "Doctor Doom, Marvel Comics" },
        // { date: "Dec 5, 2026 \u00b7 7:36 PM", text: "A line you love.", by: "Who said it" },
      ],
      lyrics: [
@@ -112,6 +106,12 @@ window.ETC = {
     { date: "Dec 15, 2026 \u00b7 11:51 PM", title: "Live Long", disc: "2", track: "3", artist: "J. Cole", album: "4 Your Eyez Only (10th Anniversary Edition)", cover: "images/etc/4-your-eyez-only-10th.jpg" },
   ],
   quotes: [
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "Watching birds won't be enough to save them.", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "If your habits don't line up with your dream, then you need to either change your habits or change your dream.", by: "John C. Maxwell, Put Your Dream to the Test" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "This country's demons helped me face the ones at home", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "There are tangible benefits to drawing a line between the real and unreal.", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "He could, mostly, convince himself it had all been a hallucination, but should he?", by: "Unknown" },
+    { date: "Jan 1, 2027 \u00b7 2:38 AM", text: "PAIN? That is for lesser men...", by: "Doctor Doom, Marvel Comics" },
     { date: "Dec 21, 2026 \u00b7 2:41 AM", text: "Ain't it evil, to live backwards?", by: "Unknown" },
     { date: "Dec 21, 2026 \u00b7 2:41 AM", text: "Seeking something missing\nmissing something left behind", by: "Unknown" },
     { date: "Dec 21, 2026 \u00b7 2:41 AM", text: "The devil pulls the strings which make us dance", by: "Charles Baudelaire, “To the Reader” (Les Fleurs du mal)" },
