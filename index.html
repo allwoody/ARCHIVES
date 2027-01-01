@@ -3266,11 +3266,33 @@ function placePins(fz) {
     if (on && g.level === 'cont' && g.cont.id === 'NA') on = false;        // North America's overview has no exact places
     const [gx, gy] = g.usMode ? usPos(grp) : [grp.wx, grp.wy];
     const sx = (gx - g.cam.cx) * z + w / 2, sy = (gy - g.cam.cy) * z + h / 2;
-    const live = on && sx > -16 && sx < w + 16 && sy > -16 && sy < h + 16;
-    p.el.style.transform = `translate(${sx.toFixed(1)}px, ${sy.toFixed(1)}px)`;
-    p.el.style.opacity = live ? vis : 0;
-    p.el.style.pointerEvents = live && vis > 0.9 ? 'auto' : 'none';
-    p.el.tabIndex = live ? 0 : -1;
+    p.live = on && sx > -16 && sx < w + 16 && sy > -16 && sy < h + 16; p.sx = sx; p.sy = sy;
+  });
+  // pins that would sit within PIN_MERGE px of each other on screen join into one pin with the combined count,
+  // and its popup lists every event from all of them; zoom in far enough and they split apart again
+  const PIN_MERGE = 26, live = g.pins.filter(p => p.live), leaders = [];
+  live.forEach(p => {
+    const L = leaders.find(l => Math.hypot(l.sx - p.sx, l.sy - p.sy) < PIN_MERGE);
+    if (L) { L.members.push(p); p.lead = L; } else { p.members = [p]; p.lead = null; leaders.push(p); }
+  });
+  g.pins.forEach(p => { if (!p.live) { p.members = [p]; p.lead = null; } });
+  g.pins.forEach(p => {
+    let x = p.sx, y = p.sy, show = p.live && !p.lead;
+    if (show && p.members.length > 1) {
+      x = p.members.reduce((a, m) => a + m.sx, 0) / p.members.length; y = p.members.reduce((a, m) => a + m.sy, 0) / p.members.length;
+      const key = p.members.map(m => m.grp.key).sort().join('|');
+      if (!p.merged || p.merged.key !== key) {
+        const evs = [].concat(...p.members.map(m => m.grp.events)), places = [...new Set(p.members.map(m => m.grp.place))];
+        p.merged = { key, place: places.join(' · '), events: evs };
+      }
+      p.cur = p.merged;
+    } else p.cur = p.grp;
+    const n = p.cur.events.length;
+    if (p.el._n !== n) { p.el._n = n; p.el.textContent = n > 1 ? String(n) : ''; p.el.classList.toggle('multi', n > 1); p.el.setAttribute('aria-label', `${p.cur.place}: ${n} event${n === 1 ? '' : 's'}`); }
+    p.el.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
+    p.el.style.opacity = show ? vis : 0;
+    p.el.style.pointerEvents = show && vis > 0.9 ? 'auto' : 'none';
+    p.el.tabIndex = show ? 0 : -1;
   });
   const dotsOn = g.level === 'cont' && g.cont && g.cont.id === 'NA' && !g.tw ? 1 : 0;
   g.dots.forEach(d => {
@@ -3385,13 +3407,15 @@ function buildPins() {
     el.className = 'pin' + (grp.events.length > 1 ? ' multi' : '');
     el.textContent = grp.events.length > 1 ? String(grp.events.length) : '';
     el.setAttribute('aria-label', `${grp.place}: ${grp.events.length} event${grp.events.length === 1 ? '' : 's'}`);
-    el.addEventListener('mouseenter', () => openPop(grp, el));
+    const pin = { grp, el };
+    const open = () => openPop(pin.cur || grp, el);
+    el.addEventListener('mouseenter', open);
     el.addEventListener('mouseleave', schedulePopClose);
-    el.addEventListener('focus', () => openPop(grp, el));
+    el.addEventListener('focus', open);
     el.addEventListener('blur', schedulePopClose);
-    el.addEventListener('click', () => openPop(grp, el));
+    el.addEventListener('click', open);
     gpins.appendChild(el);
-    g.pins.push({ grp, el });
+    g.pins.push(pin);
   });
   g.states.forEach(s => {                       // a count on each US state that has events
     if (!s.events) return;
