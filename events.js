@@ -914,14 +914,14 @@ const COLLECTIONS = [
       { src: "images/early-rodders-dec-2026/dsc01327.jpg", caption: "A white Porsche 911 GT3 RS", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["porsche", "911", "gt3 rs"] },
       { src: "images/early-rodders-dec-2026/dsc01344.jpg", caption: "A white Porsche 911 GT3 RS", focal: "22mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["porsche", "911", "gt3 rs"] },
       { src: "images/early-rodders-dec-2026/dsc01349.jpg", caption: "A white Porsche 911 GT3 RS", focal: "23mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["porsche", "911", "gt3 rs"] },
-      { src: "images/early-rodders-dec-2026/dsc01358.jpg", caption: "A red Ferrari Testarossa", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01363.jpg", caption: "A red Ferrari Testarossa", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01382.jpg", caption: "A red Ferrari Testarossa", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01383.jpg", caption: "A red Ferrari Testarossa", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01394.jpg", caption: "A red Ferrari Testarossa", focal: "17mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01401.jpg", caption: "A red Ferrari Testarossa", focal: "35mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01403.jpg", caption: "A red Ferrari Testarossa", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01413.jpg", caption: "A red Ferrari Testarossa", focal: "27mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01358.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01363.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01382.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01383.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01394.jpg", caption: "A red Ferrari 512 TR", focal: "17mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01401.jpg", caption: "A red Ferrari 512 TR", focal: "35mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01403.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01413.jpg", caption: "A red Ferrari 512 TR", focal: "27mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
       { src: "images/early-rodders-dec-2026/dsc01421.jpg", caption: "A red Ferrari 512 TR", focal: "20mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
       { src: "images/early-rodders-dec-2026/dsc01426.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
       { src: "images/early-rodders-dec-2026/dsc01430.jpg", caption: "A red Ferrari 512 TR", focal: "16mm", aperture: "f/2.8", shutter: "1/60s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
@@ -975,8 +975,8 @@ const COLLECTIONS = [
       { src: "images/early-rodders-dec-2026/dsc01937.jpg", caption: "A vintage Rolls-Royce", focal: "16mm", aperture: "f/5.6", shutter: "1/60s", iso: "800", tags: ["rolls-royce", "classic", "vintage"] },
       { src: "images/early-rodders-dec-2026/dsc01944.jpg", caption: "A vintage Rolls-Royce", focal: "16mm", aperture: "f/6.3", shutter: "1/60s", iso: "800", tags: ["rolls-royce", "classic", "vintage"] },
       { src: "images/early-rodders-dec-2026/dsc01954.jpg", caption: "A vintage Rolls-Royce", focal: "16mm", aperture: "f/4", shutter: "1/60s", iso: "800", tags: ["rolls-royce", "classic", "vintage"] },
-      { src: "images/early-rodders-dec-2026/dsc01984.jpg", caption: "A red Ferrari Testarossa", focal: "35mm", aperture: "f/2.8", shutter: "1/50s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] },
-      { src: "images/early-rodders-dec-2026/dsc01989.jpg", caption: "A red Ferrari Testarossa", focal: "31mm", aperture: "f/2.8", shutter: "1/50s", iso: "800", tags: ["ferrari", "testarossa", "classic", "supercar"] }
+      { src: "images/early-rodders-dec-2026/dsc01984.jpg", caption: "A red Ferrari 512 TR", focal: "35mm", aperture: "f/2.8", shutter: "1/50s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] },
+      { src: "images/early-rodders-dec-2026/dsc01989.jpg", caption: "A red Ferrari 512 TR", focal: "31mm", aperture: "f/2.8", shutter: "1/50s", iso: "800", tags: ["ferrari", "512 tr", "classic", "supercar"] }
     ]
   },
 ];
