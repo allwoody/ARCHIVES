@@ -1703,8 +1703,8 @@
   @keyframes pk-shine { to { background-position: -220% 0; } }
   .pk.gold .pk-go { background: linear-gradient(135deg, #f9d976, #f4b81f 50%, #d49a1c); color: #1b1b1b; box-shadow: 0 6px 22px rgba(244,184,31,0.35); }
   .pk-badge { position: absolute; top: -13px; right: 22px; padding: 5px 12px; border-radius: 999px; background: #f4b81f; color: #1b1b1b; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: 0 4px 14px rgba(244,184,31,0.4); }
-  .pk-spark { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; pointer-events: none; }
-  .pk-spark i { position: absolute; width: 10px; height: 10px; opacity: 0; background: radial-gradient(circle, #fff7d6 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 20%, #f9d976 22% 28%, transparent 30% 45%, #f9d976 47% 53%, transparent 55% 70%, #f9d976 72% 78%, transparent 80%); filter: drop-shadow(0 0 4px #f4b81f); animation: pk-tw 3.6s ease-in-out infinite; }
+  .pk-spark { position: absolute; inset: -10px; pointer-events: none; z-index: 2; filter: drop-shadow(0 0 5px rgba(244,184,31,0.9)); }
+  .pk-spark i { position: absolute; width: 18px; height: 18px; margin: -9px 0 0 -9px; opacity: 0; background: radial-gradient(circle, #fffbe8 0 14%, #f9d976 30%, #f4b81f 70%); clip-path: polygon(50% 0, 60% 40%, 100% 50%, 60% 60%, 50% 100%, 40% 60%, 0 50%, 40% 40%); animation: pk-tw 3.6s ease-in-out infinite; }
   @keyframes pk-tw { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(0.5) translateY(-10px) rotate(90deg); } }
   .pk-value { margin: -8px 0 18px; font-size: 12.5px; color: #f4b81f; }
   .pk-both { margin: 30px 0 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,0.18); text-align: left; }
@@ -1726,7 +1726,7 @@
   .pk-seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; }
   .pk-seg button.on { background: var(--ink); color: var(--bg); }
   .pk-ex .ex-dis td { opacity: 0.35; cursor: default; }
-  .bk-formhead { margin: 44px 0 18px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #f4b81f; }
+  .bk-formhead { margin: 56px 0 24px; font-size: clamp(22px, 3vw, 32px); font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: #f4b81f; }
   .cf.bk.flash { animation: bk-flash 1.6s ease; } @keyframes bk-flash { 20% { box-shadow: 0 0 0 2px rgba(244,184,31,0.55); border-radius: 12px; } }
   .cf select.picked { border-color: #f4b81f; box-shadow: 0 0 0 3px rgba(244,184,31,0.18); }
   @media (max-width: 760px) { .pk-grid { grid-template-columns: 1fr; gap: 30px; } .pk-both ul { grid-template-columns: 1fr; } .pk-price b { font-size: 42px; } .pk-ex td, .pk-ex th { padding-left: 4px; padding-right: 4px; } }
@@ -2267,7 +2267,7 @@ logoVid.init();
   let top = `<div class="cf-status ${open ? 'on' : 'off'}"><span class="cf-dot"></span>Commissions are <b>${open ? 'open' : 'closed'}</b>${ct.commissionsNote ? ' &middot; ' + esc(ct.commissionsNote) : ''}</div>`;
   const loc = (ct.locations || []).filter(l => Date.parse(l.from) <= Date.now()).pop();
   if (loc) top += `<div class="cf-loc"><svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M12 21s-7-6.2-7-12a7 7 0 0 1 14 0c0 5.8-7 12-7 12z"/><circle cx="12" cy="9" r="2.5"/></svg>Currently in <b>${esc(loc.place)}</b></div>`;
-  $('bookBody').innerHTML = `<div class="bk-top">${top}</div>
+  $('bookBody').innerHTML = `
   <form class="cf bk" id="bookForm" novalidate>
     <div class="cf-row"><label><span>Your name${req}</span><input name="name" type="text" autocomplete="name" required maxlength="120"></label>
     <label><span>Your email${req}</span><input name="email" type="email" autocomplete="email" required maxlength="160"></label></div>
@@ -2293,10 +2293,10 @@ logoVid.init();
   /* the packages above the form: Essential (half day) and Signature (full day), built from the shoot agreement's prices and image counts */
   const TYPES = [['Brand and lifestyle', [30, 50], [60, 100]], ['Product', [15, 25], [30, 50]], ['Social media content', [40, 60], [80, 120]], ['Event', [75, 125], [150, 250]], ['High-end commercial', [10, 20], [20, 40]]];
   const PLANS = {
-    essential: { name: 'Essential', kind: 'Half day · 1 to 4 hours', price: 500, hours: 'Up to 4', cov: 'Half day (1 to 4 hours)', ti: 1, go: 'Book Essential',
-      rows: [[1, 'Up to 4 hours of shooting'], [1, 'Hand-edited images, set for your shoot type'], [1, 'One focused location or setup'], [0, 'Multiple locations or outfit changes'], [0, 'Daylight into golden hour or night'], [0, 'Room for a full event, start to finish']] },
-    signature: { name: 'Signature', kind: 'Full day · over 4, up to 10 hours', price: 1000, hours: 'Up to 10', cov: 'Full day (4 to 10 hours)', ti: 2, go: 'Book Signature', gold: 1,
-      rows: [[1, 'Up to 10 hours of shooting'], [1, 'Double the edited images of Essential'], [1, 'One focused location or setup'], [1, 'Multiple locations or outfit changes'], [1, 'Daylight into golden hour or night'], [1, 'Room for a full event, start to finish']] }
+    essential: { name: 'Essential', kind: 'Half day · 1 to 4 hours', price: 500, hours: '1 to 4', hsub: 'hours', cov: 'Half day (1 to 4 hours)', ti: 1, go: 'Book Essential',
+      rows: [[1, '1 to 4 hours of shooting'], [1, 'Hand-edited images, set for your shoot type'], [1, 'Lowest price to book: $250 deposit'], [0, 'Double the edited images'], [0, 'Room to run long: past 4 hours means a $500 upgrade'], [0, 'Best rate per hour']] },
+    signature: { name: 'Signature', kind: 'Full day · over 4, up to 10 hours', price: 1000, hours: '4+', hsub: 'hours · 10 max per day', cov: 'Full day (4 to 10 hours)', ti: 2, go: 'Book Signature', gold: 1,
+      rows: [[1, '4+ hours of shooting, up to 10 per day'], [1, 'Hand-edited images, set for your shoot type'], [1, 'Same 5 to 7 day delivery, even with twice the work'], [1, 'Double the edited images of Essential'], [1, 'Room to run long, no upgrade fee'], [1, 'Best rate per hour: $100 at a full day']] }
   };
   const BOTH = ['A planning call and shot list before the shoot', 'Each image selected, colour-corrected and retouched by hand', 'Online gallery in 5 to 7 business days', 'Delivered in the format you need', 'One round of minor revisions', 'Personal license included', 'Local travel included', '50% deposit holds your date'];
   const EXTRAS = [
@@ -2310,14 +2310,14 @@ logoVid.init();
   let ptype = 0, est = 'signature';
   const money = n => '$' + Math.round(n).toLocaleString('en-US');
   const ic = y => `<span class="pk-ic ${y ? 'y' : 'n'}" aria-hidden="true">${y ? '&#10003;' : '&#10005;'}</span>`;
-  const sparks = () => Array.from({ length: 14 }, (_, i) => `<i style="left:${(7 + (i * 53) % 88)}%;top:${(5 + (i * 37) % 90)}%;animation-delay:${(i * 0.43 % 3.6).toFixed(2)}s;transform:scale(${0.5 + (i % 3) * 0.25})"></i>`).join('');
+  const sparks = () => Array.from({ length: 14 }, (_, i) => `<i style="left:${(7 + (i * 53) % 88)}%;top:${(5 + (i * 37) % 90)}%;animation-delay:${(i * 0.43 % 3.6).toFixed(2)}s;width:${12 + (i % 3) * 5}px;height:${12 + (i % 3) * 5}px"></i>`).join('');
   const tile = k => { const P = PLANS[k], r = TYPES[ptype][P.ti];
     return `<article class="pk${P.gold ? ' gold' : ''}" data-plan="${k}">${P.gold ? `<div class="pk-spark" aria-hidden="true">${sparks()}</div><div class="pk-badge">Best value</div>` : ''}
       <h2 class="pk-name">${P.name}</h2><p class="pk-kind">${P.kind}</p>
       <div class="pk-price"><b>${money(P.price)}</b><span>per booking</span></div>
       <p class="pk-dep">${money(P.price / 2)} deposit holds the date</p>
-      ${P.gold ? '<p class="pk-value">From $100 an hour, against $125 an hour for Essential</p>' : ''}
-      <div class="pk-stats"><div class="pk-stat"><b>${P.hours}</b><span>hours</span></div><div class="pk-stat"><b class="pk-n">${r[0]} to ${r[1]}</b><span>edited images</span></div></div>
+      ${P.gold ? '<p class="pk-value">$100 an hour at a full day, against $125 an hour for Essential</p>' : ''}
+      <div class="pk-stats"><div class="pk-stat"><b>${P.hours}</b><span>${P.hsub}</span></div><div class="pk-stat"><b class="pk-n">${r[0]} to ${r[1]}</b><span>edited images</span></div></div>
       <button type="button" class="pk-go" data-go="${k}">${P.go} &rarr;</button>
       <ul class="pk-list">${P.rows.map(([y, t]) => `<li class="${y ? '' : 'no'}">${ic(y)}<span>${esc(t)}</span></li>`).join('')}</ul></article>`; };
   const exRows = () => EXTRAS.map(e => { const dis = e.only && e.only !== est;
@@ -2325,7 +2325,7 @@ logoVid.init();
       <td>${esc(e.label)}<div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(e.note)}</div></td>
       <td style="width:80px">${e.qty ? `<input type="number" min="1" max="500" value="${e.qty}" aria-label="How many">` : ''}</td><td class="ex-p">&mdash;</td></tr>`; }).join('');
   const plansEl = $('bookPlans');
-  plansEl.innerHTML = `<div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
+  plansEl.innerHTML = `<div class="bk-top">${top}</div><div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
     <div class="pk-grid">${tile('essential')}${tile('signature')}</div>
     <div class="pk-both"><h3>Both packages include</h3><ul>${BOTH.map(t => `<li>${ic(1)}<span>${esc(t)}</span></li>`).join('')}</ul></div>
     <div class="pk-ex"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">Extras <span class="pk-seg" role="group" aria-label="Estimate for"><button type="button" data-est="essential">Essential</button><button type="button" data-est="signature" class="on">Signature</button></span></h3>
