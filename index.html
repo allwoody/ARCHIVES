@@ -1726,6 +1726,10 @@
   #view-book .text-page { max-width: 1040px; }
   .pk-pick { margin: 6px 0 10px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; font-weight: 700; }
   .pk-pick span { display: inline-block; animation: pk-nudge 1.6s ease-in-out infinite; } @keyframes pk-nudge { 50% { transform: translateY(3px); } }
+  #bookPlans .bk-top { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-bottom: 18px; }
+  .pk-bar { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin: 4px auto 30px; padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0,0,0,0.2); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; cursor: pointer; }
+  .pk-tsel { background: rgba(0,0,0,0.3); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; letter-spacing: 0.04em; text-transform: none; padding: 8px 14px; cursor: pointer; }
+  .pk-tsel option { background: #222; }
   .pk-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px auto 22px; }
   .pk-types button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 14px; cursor: pointer; }
   .pk-types button:hover { color: var(--ink); border-color: var(--muted); }
@@ -2383,7 +2387,7 @@ logoVid.init();
       <td>${esc(e.label)}<div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(e.note)}</div></td>
       <td style="width:80px">${e.qty ? `<input type="number" min="1" max="500" value="${e.qty}" aria-label="How many">` : ''}</td><td class="ex-p">&mdash;</td></tr>`; }).join('');
   const plansEl = $('bookPlans');
-  plansEl.innerHTML = `<div class="bk-top">${top}</div><p class="pk-pick">Select your type of shoot <span aria-hidden="true">&darr;</span></p><div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
+  plansEl.innerHTML = `<div class="bk-top">${top}</div><label class="pk-bar"><span>Select your type of shoot</span><select class="pk-tsel" aria-label="Type of shoot">${TYPES.map((t, i) => `<option value="${i}">${esc(t[0])}</option>`).join('')}</select></label>
     <div class="pk-grid">${tile('essential')}${tile('signature')}</div>
     <div class="pk-both"><h3>Both packages include</h3><ul>${BOTH.map(t => `<li>${ic(1)}<span>${esc(t)}</span></li>`).join('')}</ul></div>
     <div class="pk-ex"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">Extras <span class="pk-seg" role="group" aria-label="Estimate for"><button type="button" data-est="essential">Essential</button><button type="button" data-est="signature" class="on">Signature</button></span></h3>
@@ -2396,8 +2400,8 @@ logoVid.init();
       tr.classList.toggle('on', cb.checked); if (cb.checked) { if (v == null) quote = true; else tot += v; } });
     plansEl.querySelector('.pk-tot').textContent = money(tot) + (quote ? ' + travel' : '') + '*'; };
   plansEl.addEventListener('click', e => {
-    const tb = e.target.closest('[data-t]');
-    if (tb) { ptype = +tb.dataset.t; plansEl.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b === tb));
+    const tb = null;
+    if (tb) {
       plansEl.querySelectorAll('.pk').forEach(a => { const r = TYPES[ptype][PLANS[a.dataset.plan].ti], n = a.querySelector('.pk-n'); n.textContent = `${r[0]} to ${r[1]}`; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); });
       recalc(); return; }
     const sb = e.target.closest('[data-est]');
@@ -2409,7 +2413,10 @@ logoVid.init();
     const tr = e.target.closest('.ex-row');
     if (tr && !tr.classList.contains('ex-dis') && !e.target.matches('input')) { const cb = tr.querySelector('input[type=checkbox]'); cb.checked = !cb.checked; recalc(); }
   });
-  plansEl.addEventListener('input', recalc);
+  plansEl.querySelector('.pk-tsel').addEventListener('change', e => { ptype = +e.target.value;
+    plansEl.querySelectorAll('.pk').forEach(a => { const r = TYPES[ptype][PLANS[a.dataset.plan].ti], n = a.querySelector('.pk-n'); n.textContent = `${r[0]} to ${r[1]}`; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); });
+    recalc(); });
+  plansEl.addEventListener('input', e => { if (!e.target.matches('.pk-tsel')) recalc(); });
   plansEl.addEventListener('change', recalc);
   recalc();
   // a package's button: fill in the coverage (and shoot type, when it matches the form's list), then bring the form into view
