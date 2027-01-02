@@ -826,13 +826,16 @@
   .ek-tag { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; border: 1px solid rgba(0,0,0,0.18); border-radius: 3px; background: #fbfaf7; color: #2b2a28; }
   .ek-tag b { font-size: 14px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
   .ek-tag i { font-style: normal; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a877f; }
-  .cr-rec { position: absolute; left: 50%; width: var(--R); height: var(--R); margin-left: calc(var(--R) / -2); bottom: calc(var(--H) * 0.28 + var(--t) * var(--Dp)); z-index: calc(200 - var(--i));
-    transform-origin: 50% 100%; transform: scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(16deg); transition: transform .6s cubic-bezier(.2,.75,.25,1), filter .35s ease; filter: brightness(calc(1 - var(--t) * 0.22)); }
+  .cr-rec { position: absolute; left: 50%; width: var(--R); height: var(--R); margin-left: calc(var(--R) / -2); bottom: calc(var(--H) * 0.28); z-index: calc(200 - var(--i));
+    transform-origin: 50% 100%; transform: translateY(calc(var(--t) * var(--Dp) * -1)) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(16deg); transition: transform .6s cubic-bezier(.2,.75,.25,1), filter .35s ease; filter: brightness(calc(1 - var(--t) * 0.22)); }
   .cr-rec .vy-art, .cr-rec .vy-sleeve { width: var(--R); height: var(--R); }
   .cr-rec .vy-art { position: relative; margin: 0; }
   .cr-rec .vy-sleeve img { pointer-events: none; }
   .cr-rec .vy-rec { width: calc(var(--R) * 0.94); height: calc(var(--R) * 0.94); top: calc(var(--R) * 0.03); left: calc(var(--R) * 0.03); translate: 0 0; }
-  .cr-open .cr-rec.cur { transform: translateY(calc(var(--R) * -0.62)) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(6deg); filter: none; }
+  .cr-open .eket { clip-path: inset(-200% -60% 0 -60%); }   /* records sunk into the bin never show below it */
+  .cr-open .cr-rec.past { transform: translateY(calc(var(--R) * var(--s, 0.75) - var(--H) * 0.72 - var(--t) * var(--Dp))) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(0deg); filter: brightness(0.9); }
+  .cr-open .cr-rec.behind { transform: translateY(calc(var(--t) * var(--Dp) * -1)) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(34deg); }
+  .cr-open .cr-rec.cur { transform: translateY(calc(var(--R) * -0.6 - var(--t) * var(--Dp))) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(4deg); filter: none; }
   .cr-open .cr-rec.cur .vy-rec { translate: 46% 0; } .cr-open .cr-rec.cur .vy-disc { rotate: 160deg; }
   .cr-open .cr-rec.cur .vy-sleeve { box-shadow: 0 0 0 2px #f4b81f, 0 0 26px 4px rgba(244,184,31,0.6), 0 0 70px 10px rgba(244,184,31,0.22); animation: cr-glow 2.6s ease-in-out infinite; }
   @keyframes cr-glow { 50% { box-shadow: 0 0 0 2px #f9d976, 0 0 32px 6px rgba(244,184,31,0.72), 0 0 84px 12px rgba(244,184,31,0.28); } }
@@ -4306,7 +4309,11 @@ function renderCrates(crates) {
   applyVinyls();
   const recs = [...$('etcBody').querySelectorAll('.cr-rec')].sort((a, b) => a.dataset.i - b.dataset.i), info = $('etcBody').querySelector('.cr-info'), stage = $('etcBody').querySelector('.cr-stage');
   const show = () => {
-    recs.forEach((el, i) => { el.classList.toggle('cur', i === crateIdx); el.classList.toggle('past', i < crateIdx); });
+    const gap = Math.min(0.09, 0.8 / Math.max(1, N));                 // records packed tight, like a real bin
+    recs.forEach((el, i) => { el.classList.toggle('cur', i === crateIdx); el.classList.toggle('past', i < crateIdx); el.classList.toggle('behind', i > crateIdx);
+      const t = i < crateIdx ? i * 0.03 : crateIdx * 0.03 + 0.05 + (i - crateIdx) * gap;   // passed ones stand at the front, the rest fall back behind the one in view
+      el.style.setProperty('--t', Math.min(1, t).toFixed(3));
+      el.style.setProperty('--s', i < crateIdx ? Math.min(1, 0.75 + (crateIdx - 1 - i) * 0.2).toFixed(2) : '0.75'); });   // the one just passed shows its top quarter, older ones sink lower
     const r = c.records[crateIdx];
     info.innerHTML = `<p class="cr-count">${crateIdx + 1} / ${N}</p><h3 class="cr-album">${esc(r.album)}</h3><p class="cr-artist">${esc(r.artist)}</p>
       <dl><dt>Pressing</dt><dd>${r.year ? esc(String(r.year)) : '&mdash;'}</dd><dt>Version</dt><dd>${esc(r.version || 'Standard black')}</dd></dl>
