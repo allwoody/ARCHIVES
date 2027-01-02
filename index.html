@@ -832,13 +832,14 @@
   .cr-rec .vy-art { position: relative; margin: 0; }
   .cr-rec .vy-sleeve img { pointer-events: none; }
   .cr-rec .vy-rec { width: calc(var(--R) * 0.94); height: calc(var(--R) * 0.94); top: calc(var(--R) * 0.03); left: calc(var(--R) * 0.03); translate: 0 0; }
-  .cr-open .cr-rec.cur { transform: translateY(calc(var(--R) * -0.62)) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(6deg); filter: none; }
+  .cr-stage .cr-rec { bottom: var(--b); transform: translateY(var(--ty, 0px)) scale(var(--sc, 1)) perspective(900px) rotateX(var(--rx, 16deg)); filter: brightness(var(--br, 1)); transition: transform .6s cubic-bezier(.2,.75,.25,1), bottom .6s cubic-bezier(.2,.75,.25,1), filter .35s ease; }
+  .cr-stage .eket { clip-path: inset(-200% -70% 0 -20%); }
   .cr-open .cr-rec.cur .vy-rec { translate: 46% 0; } .cr-open .cr-rec.cur .vy-disc { rotate: 160deg; }
   .cr-open .cr-rec.cur .vy-sleeve { box-shadow: 0 0 0 2px #f4b81f, 0 0 26px 4px rgba(244,184,31,0.6), 0 0 70px 10px rgba(244,184,31,0.22); animation: cr-glow 2.6s ease-in-out infinite; }
   @keyframes cr-glow { 50% { box-shadow: 0 0 0 2px #f9d976, 0 0 32px 6px rgba(244,184,31,0.72), 0 0 84px 12px rgba(244,184,31,0.28); } }
   .cr-open { display: flex; align-items: center; justify-content: center; gap: 60px; padding: 10px 0 10px; flex-wrap: wrap; }
-  .cr-stage { --W: 420px; --H: 130px; --Dp: 170px; --R: 340px; position: relative; width: 600px; height: 760px; outline: none; touch-action: none; user-select: none; cursor: ns-resize; }
-  .cr-stage .eket { left: 44%; bottom: 20px; }
+  .cr-stage { --W: 400px; --H: 120px; --Dp: 80px; --R: 300px; position: relative; width: 580px; height: 600px; outline: none; touch-action: none; user-select: none; cursor: ns-resize; }
+  .cr-stage .eket { left: 44%; bottom: 10px; }
   .cr-info { width: 300px; text-align: left; }
   .cr-count { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.16em; color: var(--muted); }
   .cr-album { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
@@ -850,7 +851,7 @@
   .cr-nav button:hover:not(:disabled) { border-color: #f4b81f; color: #f4b81f; } .cr-nav button:disabled { opacity: 0.3; cursor: default; }
   .cr-keys { margin: 12px 0 0; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
   button.etc-back.cr-all { background: none; border: 0; font-family: inherit; cursor: pointer; padding: 0; }
-  @media (max-width: 760px) { .cr-open { gap: 18px; } .cr-stage { --W: 290px; --H: 90px; --Dp: 110px; --R: 236px; width: 340px; height: 540px; } .cr-stage .eket { left: 50%; } .cr-info { width: 100%; max-width: 340px; }
+  @media (max-width: 760px) { .cr-open { gap: 18px; } .cr-stage { --W: 280px; --H: 86px; --Dp: 60px; --R: 214px; width: 340px; height: 440px; } .cr-stage .eket { left: 50%; } .cr-info { width: 100%; max-width: 340px; }
     .crate { --W: 260px; --H: 84px; --Dp: 100px; --R: 220px; height: 360px; } #etcTabs:has(.cr-all) a.etc-back { display: none; } }
   @media (prefers-reduced-motion: reduce) { .cr-rec { transition: none; } .cr-open .cr-rec.cur .vy-sleeve { animation: none; } }
   /* the bone-paper Quotes page */
@@ -4313,7 +4314,12 @@ function renderCrates(crates) {
   applyVinyls();
   const recs = [...$('etcBody').querySelectorAll('.cr-rec')].sort((a, b) => a.dataset.i - b.dataset.i), info = $('etcBody').querySelector('.cr-info'), stage = $('etcBody').querySelector('.cr-stage');
   const show = () => {
-    recs.forEach((el, i) => { el.classList.toggle('cur', i === crateIdx); el.classList.toggle('past', i < crateIdx); });
+    const cs = getComputedStyle(stage), H = parseFloat(cs.getPropertyValue('--H')), R = parseFloat(cs.getPropertyValue('--R'));
+    recs.forEach((el, i) => { const d = i - crateIdx, st = el.style;                 // passed: straight up at the front, the last one a quarter showing; viewed: lifted; behind: leaning back, packed tight
+      el.classList.toggle('cur', d === 0); el.classList.toggle('past', d < 0); st.zIndex = String(200 - i);
+      if (d < 0) { st.setProperty('--b', (H + R * 0.25 - R + (d + 1) * R * 0.3) + 'px'); st.setProperty('--rx', '0deg'); st.setProperty('--ty', '0px'); st.setProperty('--sc', '1'); st.setProperty('--br', String(0.85 + (d + 1) * 0.04)); }
+      else if (d === 0) { st.setProperty('--b', (H * 0.3) + 'px'); st.setProperty('--rx', '4deg'); st.setProperty('--ty', (-R * 0.56) + 'px'); st.setProperty('--sc', '1'); st.setProperty('--br', '1'); }
+      else { st.setProperty('--b', (H * 0.3 + 14 + d * 8) + 'px'); st.setProperty('--rx', (26 + Math.min(d, 6) * 2) + 'deg'); st.setProperty('--ty', '0px'); st.setProperty('--sc', String(1 - d * 0.014)); st.setProperty('--br', String(Math.max(0.55, 0.92 - d * 0.05))); } });
     const r = c.records[crateIdx];
     info.innerHTML = `<p class="cr-count">${crateIdx + 1} / ${N}</p><h3 class="cr-album">${esc(r.album)}</h3><p class="cr-artist">${esc(r.artist)}</p>
       <dl><dt>Pressing</dt><dd>${r.year ? esc(String(r.year)) : '&mdash;'}</dd><dt>Version</dt><dd>${esc(r.version || 'Standard black')}</dd></dl>
