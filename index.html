@@ -808,44 +808,37 @@
   @media (max-width: 520px) { .vy-art { width: 180px; height: 180px; margin-right: 90px; } .vy-rec { width: 168px; height: 168px; } }
   @media (prefers-reduced-motion: reduce) { .vy-rec, .vy-disc { transition: none; } }
 
-  /* Vinyl collection: wooden crates with the sleeve tops showing, and a flip-through of one crate */
+  /* Vinyl collection: white cube bins (like IKEA EKET) seen from above at a record-store angle; open one to flip through it */
   .cr-wrap { text-align: center; }
   .cr-h { margin: 0 0 6px; font-size: clamp(30px, 4vw, 44px); }
   .cr-sub { margin: 0 0 8px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; }
-  .cr-note { margin: 0 0 26px; font-size: 12px; color: var(--muted); letter-spacing: 0.06em; }
-  .cr-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 44px; padding: 70px 0 30px; }
-  .crate { position: relative; width: 260px; height: 300px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; transition: transform .3s cubic-bezier(.2,.7,.2,1); }
-  .crate:hover, .crate:focus-visible { transform: translateY(-8px); outline: none; }
-  .crate-recs { position: absolute; left: 16px; right: 16px; bottom: 60px; height: 240px; }
-  .cr-sl { position: absolute; left: 4%; width: 92%; aspect-ratio: 1; bottom: calc(var(--i) * 13px); z-index: calc(var(--n) - var(--i)); background-size: cover; background-position: center top; border-radius: 2px;
-    box-shadow: 0 -2px 0 rgba(255,255,255,0.08) inset, 0 -3px 8px rgba(0,0,0,0.55); filter: brightness(calc(1 - var(--i) * 0.05)); transition: translate .3s ease; }
-  .crate:hover .cr-sl { translate: 0 calc(var(--i) * -2px - 4px); }
-  .crate:hover .cr-sl:nth-child(1) { translate: 0 -16px; }
-  .crate-front { position: absolute; left: 0; right: 0; bottom: 0; height: 150px; z-index: 50; border-radius: 4px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px;
-    background: repeating-linear-gradient(180deg, transparent 0 36px, rgba(0,0,0,0.35) 36px 39px, transparent 39px 75px), repeating-linear-gradient(92deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 9px), linear-gradient(180deg, #8a5a32, #6b4423 60%, #553419);
-    box-shadow: inset 0 2px 0 rgba(255,255,255,0.14), inset 0 -6px 14px rgba(0,0,0,0.4), 0 18px 30px rgba(0,0,0,0.5); }
-  .crate-front::before { content: ''; position: absolute; top: 18px; width: 72px; height: 16px; border-radius: 9px; background: #2a1a0d; box-shadow: inset 0 3px 5px rgba(0,0,0,0.7); }
-  .crate-lab { margin-top: 18px; font-size: 26px; font-weight: 800; letter-spacing: 0.2em; text-transform: uppercase; color: #f3e6cf; text-shadow: 0 2px 0 rgba(0,0,0,0.45); opacity: 0.92; }
-  .crate-n { font-size: 11px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(243,230,207,0.7); }
-  .crate:hover .crate-front { box-shadow: inset 0 2px 0 rgba(255,255,255,0.14), inset 0 -6px 14px rgba(0,0,0,0.4), 0 18px 30px rgba(0,0,0,0.5), 0 0 0 2px rgba(244,184,31,0.5); }
-  .cr-open { display: flex; align-items: center; justify-content: center; gap: 70px; padding: 30px 0 10px; flex-wrap: wrap; }
-  .cr-stage { position: relative; width: 470px; height: 560px; perspective: 1400px; perspective-origin: 50% 0%; outline: none; touch-action: none; cursor: ns-resize; user-select: none; }
-  .cr-stack { position: absolute; inset: 0; transform-style: preserve-3d; }
-  .cr-rec { position: absolute; left: 20px; bottom: 120px; width: 300px; height: 300px; transform-origin: 50% 100%; transform-style: preserve-3d;
-    transform: translateY(calc(var(--d) * -30px)) translateZ(calc(var(--d) * -40px)) rotateX(-6deg); transition: transform .55s cubic-bezier(.2,.75,.25,1), opacity .35s ease, filter .35s ease; filter: brightness(calc(1 - var(--d) * 0.08)); }
-  .cr-rec.past { transform: translateY(40px) translateZ(60px) rotateX(-72deg); filter: brightness(0.6); }
-  .cr-rec.cur { transform: translateY(-46px) translateZ(30px) rotateX(0deg); filter: none; }
-  .cr-rec .vy-art { width: 300px; height: 300px; margin: 0; }
-  .cr-rec .vy-rec { width: 282px; height: 282px; top: 9px; left: 9px; translate: 0 0; }
-  .cr-rec.cur .vy-rec { translate: 44% 0; }
-  .cr-rec.cur .vy-disc { rotate: 160deg; }
-  .cr-rec .vy-sleeve { border-radius: 2px; transition: box-shadow .4s ease; }
-  .cr-rec.cur .vy-sleeve { box-shadow: 0 0 0 2px #f4b81f, 0 0 26px 4px rgba(244,184,31,0.6), 0 0 70px 10px rgba(244,184,31,0.22), 0 18px 34px rgba(0,0,0,0.55); animation: cr-glow 2.6s ease-in-out infinite; }
-  @keyframes cr-glow { 50% { box-shadow: 0 0 0 2px #f9d976, 0 0 30px rgba(244,184,31,0.7), 0 0 80px rgba(244,184,31,0.28), 0 18px 34px rgba(0,0,0,0.55); } }
-  .cr-box { position: absolute; left: 0; width: 340px; bottom: 0; height: 190px; z-index: 200; border-radius: 4px; pointer-events: none; display: flex; align-items: flex-end; justify-content: center; padding-bottom: 20px; box-sizing: border-box;
-    background: repeating-linear-gradient(180deg, transparent 0 44px, rgba(0,0,0,0.35) 44px 47px, transparent 47px 94px), repeating-linear-gradient(92deg, rgba(255,255,255,0.03) 0 2px, transparent 2px 9px), linear-gradient(180deg, #8a5a32, #6b4423 60%, #553419);
-    box-shadow: inset 0 2px 0 rgba(255,255,255,0.14), inset 0 -8px 18px rgba(0,0,0,0.45), 0 22px 36px rgba(0,0,0,0.5); }
-  .cr-box span { font-size: 30px; font-weight: 800; letter-spacing: 0.22em; text-transform: uppercase; color: #f3e6cf; opacity: 0.9; text-shadow: 0 2px 0 rgba(0,0,0,0.45); }
+  .cr-note { margin: 0 0 10px; font-size: 12px; color: var(--muted); letter-spacing: 0.06em; }
+  .cr-row { display: flex; flex-wrap: wrap; justify-content: center; gap: 30px 50px; padding: 10px 0 30px; }
+  .crate { --W: 290px; --H: 96px; --Dp: 120px; --R: 250px; position: relative; width: calc(var(--W) + 20px); height: 400px; padding: 0; border: 0; background: none; cursor: pointer; font: inherit; color: inherit; }
+  .crate:hover .eket, .crate:focus-visible .eket { translate: 0 -8px; } .crate:focus-visible { outline: none; }
+  .eket { position: absolute; left: 50%; bottom: 40px; width: var(--W); height: calc(var(--H) + var(--Dp) + var(--R)); margin-left: calc(var(--W) / -2); transition: translate .3s ease; }
+  .ek-b { position: absolute; left: 8%; right: 8%; bottom: calc(var(--H) + var(--Dp) * 0.92); height: calc(var(--H) * 0.78); background: linear-gradient(180deg, #d9d6cf, #c9c6bf); border-radius: 2px 2px 0 0; box-shadow: inset 0 3px 0 #ecebe6; }
+  .ek-s { position: absolute; left: 0; right: 0; bottom: calc(var(--H) - 1px); height: calc(var(--Dp) * 0.92 + var(--H) * 0.78); background: linear-gradient(90deg, #e9e7e1 0 8%, transparent 8% 92%, #dcd9d2 92%);
+    clip-path: polygon(0 100%, 8% 0, 8% 100%, 92% 100%, 92% 0, 100% 100%); }
+  .ek-fl { position: absolute; left: 4%; right: 4%; bottom: var(--H); height: calc(var(--Dp) * 0.92); background: linear-gradient(180deg, #bdbab3, #cfccc5); clip-path: polygon(4% 0, 96% 0, 100% 100%, 0 100%); }
+  .ek-f { position: absolute; left: 0; right: 0; bottom: 0; height: var(--H); z-index: 300; border-radius: 2px; display: flex; align-items: center; justify-content: center;
+    background: linear-gradient(180deg, #f7f6f2, #e9e6e0); box-shadow: inset 0 5px 0 #fdfcfa, inset 0 -3px 0 rgba(0,0,0,0.06), 0 18px 30px rgba(0,0,0,0.45); }
+  .ek-tag { display: flex; align-items: baseline; gap: 10px; padding: 6px 14px; border: 1px solid rgba(0,0,0,0.18); border-radius: 3px; background: #fbfaf7; color: #2b2a28; }
+  .ek-tag b { font-size: 14px; font-weight: 700; letter-spacing: 0.2em; text-transform: uppercase; }
+  .ek-tag i { font-style: normal; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase; color: #8a877f; }
+  .cr-rec { position: absolute; left: 50%; width: var(--R); height: var(--R); margin-left: calc(var(--R) / -2); bottom: calc(var(--H) * 0.28 + var(--t) * var(--Dp)); z-index: calc(200 - var(--i));
+    transform-origin: 50% 100%; transform: scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(16deg); transition: transform .6s cubic-bezier(.2,.75,.25,1), filter .35s ease; filter: brightness(calc(1 - var(--t) * 0.22)); }
+  .cr-rec .vy-art, .cr-rec .vy-sleeve { width: var(--R); height: var(--R); }
+  .cr-rec .vy-art { position: relative; margin: 0; }
+  .cr-rec .vy-sleeve img { pointer-events: none; }
+  .cr-rec .vy-rec { width: calc(var(--R) * 0.94); height: calc(var(--R) * 0.94); top: calc(var(--R) * 0.03); left: calc(var(--R) * 0.03); translate: 0 0; }
+  .cr-open .cr-rec.cur { transform: translateY(calc(var(--R) * -0.62)) scale(calc(1 - var(--t) * 0.16)) perspective(900px) rotateX(6deg); filter: none; }
+  .cr-open .cr-rec.cur .vy-rec { translate: 46% 0; } .cr-open .cr-rec.cur .vy-disc { rotate: 160deg; }
+  .cr-open .cr-rec.cur .vy-sleeve { box-shadow: 0 0 0 2px #f4b81f, 0 0 26px 4px rgba(244,184,31,0.6), 0 0 70px 10px rgba(244,184,31,0.22); animation: cr-glow 2.6s ease-in-out infinite; }
+  @keyframes cr-glow { 50% { box-shadow: 0 0 0 2px #f9d976, 0 0 32px 6px rgba(244,184,31,0.72), 0 0 84px 12px rgba(244,184,31,0.28); } }
+  .cr-open { display: flex; align-items: center; justify-content: center; gap: 60px; padding: 10px 0 10px; flex-wrap: wrap; }
+  .cr-stage { --W: 420px; --H: 130px; --Dp: 170px; --R: 340px; position: relative; width: 600px; height: 760px; outline: none; touch-action: none; user-select: none; cursor: ns-resize; }
+  .cr-stage .eket { left: 44%; bottom: 20px; }
   .cr-info { width: 300px; text-align: left; }
   .cr-count { margin: 0 0 10px; font-size: 12px; letter-spacing: 0.16em; color: var(--muted); }
   .cr-album { margin: 0 0 6px; font-size: 28px; line-height: 1.15; }
@@ -855,11 +848,11 @@
   .cr-nav { display: flex; gap: 10px; }
   .cr-nav button { flex: 1; background: none; border: 1px solid var(--line); border-radius: 8px; color: var(--ink); font: inherit; font-size: 12px; letter-spacing: 0.1em; text-transform: uppercase; padding: 10px 0; cursor: pointer; }
   .cr-nav button:hover:not(:disabled) { border-color: #f4b81f; color: #f4b81f; } .cr-nav button:disabled { opacity: 0.3; cursor: default; }
+  .cr-keys { margin: 12px 0 0; font-size: 11px; color: var(--muted); letter-spacing: 0.06em; }
   button.etc-back.cr-all { background: none; border: 0; font-family: inherit; cursor: pointer; padding: 0; }
-  @media (max-width: 760px) { .cr-open { gap: 24px; } .cr-stage { width: 330px; height: 400px; } .cr-rec, .cr-rec .vy-art { width: 220px; height: 220px; } .cr-rec .vy-rec { width: 206px; height: 206px; top: 7px; left: 7px; }
-    .cr-rec { left: 8px; bottom: 96px; } .cr-box { width: 250px; height: 150px; } .cr-info { width: 100%; max-width: 340px; } .crate { width: 230px; height: 270px; } }
-  @media (max-width: 760px) { #etcTabs:has(.cr-all) a.etc-back { display: none; } }
-  @media (prefers-reduced-motion: reduce) { .cr-rec, .cr-sl { transition: none; } .cr-rec.cur .vy-sleeve { animation: none; } }
+  @media (max-width: 760px) { .cr-open { gap: 18px; } .cr-stage { --W: 290px; --H: 90px; --Dp: 110px; --R: 236px; width: 340px; height: 540px; } .cr-stage .eket { left: 50%; } .cr-info { width: 100%; max-width: 340px; }
+    .crate { --W: 260px; --H: 84px; --Dp: 100px; --R: 220px; height: 360px; } #etcTabs:has(.cr-all) a.etc-back { display: none; } }
+  @media (prefers-reduced-motion: reduce) { .cr-rec { transition: none; } .cr-open .cr-rec.cur .vy-sleeve { animation: none; } }
   /* the bone-paper Quotes page */
   #qPaper { position: fixed; inset: 0; z-index: 9998; overflow-y: auto; background: #efe8da; opacity: 0; transition: opacity 0.55s ease; padding: 70px 5vw 90px calc(var(--sidebar) - 82px); box-sizing: border-box; }
   #qPaper.on { opacity: 1; }
@@ -4262,13 +4255,22 @@ function applyVinyls() {
     } catch (_) {} };
     img.complete && img.naturalWidth ? go() : img.addEventListener('load', go, { once: true }); });
 }
-/* The vinyl collection: one wooden crate per genre with the tops of the sleeves showing; pick a crate to flip through it front to back.
-   The record in front rises, glows gold at the edges and slides its disc out, with its album, artist, pressing year and version beside it. */
+/* The vinyl collection: one white cube bin per genre (like IKEA EKET), seen from above at a record-store angle with every sleeve standing in it.
+   Open a bin to flip through it: the record you're on slides up out of the bin, glows gold at the edges and slides its disc out;
+   the ones you've passed lean forward in front of it and the rest stay standing behind, so every record stays in sight. */
 let crateSel = -1, crateIdx = 0;
 function crateCover(r) {                                              // a record with no cover gets a plain sleeve in its own colour
   if (r.cover) return r.cover;
   const t = r.tone || '#444', svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 300 300"><defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${t}"/><stop offset="1" stop-color="#111"/></linearGradient></defs><rect width="300" height="300" fill="url(#g)"/><circle cx="150" cy="150" r="96" fill="none" stroke="rgba(255,255,255,0.14)" stroke-width="2"/><text x="150" y="158" font-family="monospace" font-size="18" letter-spacing="4" fill="rgba(255,255,255,0.55)" text-anchor="middle">${String(r.album || '').toUpperCase().replace(/[<&>]/g, '')}</text></svg>`;
   return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
+}
+function crateBin(c, withArt) {                                       // the bin: floor, four walls, the label tag on the front, and the records standing in rows
+  const n = c.records.length;
+  const recs = c.records.map((r, i) => { const src = crateCover(r).replace(/'/g, '%27'), t = (n > 1 ? i / (n - 1) : 0).toFixed(3);   // t: 0 at the front of the bin, 1 at the back
+    const inner = withArt ? `<div class="vy-art"><div class="vy-rec"><div class="vy-disc"><div class="vy-label" style="background-image:url('${src}')"></div></div></div><div class="vy-sleeve"><img src="${esc(crateCover(r))}" alt="${esc(r.album + ' cover')}" draggable="false"></div></div>`
+      : `<div class="vy-sleeve" style="position:absolute;inset:0;background:url('${src}') center/cover"></div>`;
+    return `<div class="cr-rec" data-i="${i}" style="--t:${t};--i:${i}">${inner}</div>`; }).join('');
+  return `<div class="eket"><div class="ek-b"></div><div class="ek-fl"></div><div class="ek-s"></div>${recs}<div class="ek-f"><span class="ek-tag"><b>${esc(c.genre)}</b><i>${n} records</i></span></div></div>`;
 }
 function renderCrates(crates) {
   $('etcIntro').hidden = true;
@@ -4276,37 +4278,30 @@ function renderCrates(crates) {
   crates.forEach(c => c.records.forEach(r => { const k = crateCover(r); if (r.vinyl && !V[k]) V[k] = r.vinyl; }));
   const filler = crates.some(c => c.records.some(r => r.filler));
   const note = filler ? '<p class="cr-note">Placeholder records for now &middot; the real collection is on its way</p>' : '';
+  document.removeEventListener('keydown', window._crKeys || (() => {}));
   if (crateSel < 0 || !crates[crateSel]) {
     crateSel = -1;
     $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><span class="etc-cur">Vinyl collection</span>`;
-    $('etcBody').innerHTML = `<section class="cr-wrap"><h2 class="cr-h">The crates</h2><p class="cr-sub">Pick a crate to flip through it</p>${note}<div class="cr-row">` +
-      crates.map((c, ci) => { const rs = c.records.slice(0, 9);
-        return `<button type="button" class="crate" data-c="${ci}" aria-label="Open the ${esc(c.genre)} crate, ${c.records.length} records">
-          <div class="crate-recs">${rs.map((r, i) => `<span class="cr-sl" style="--i:${i};--n:${rs.length};background-image:url('${crateCover(r).replace(/'/g, '%27')}')" title="${esc(r.album)} · ${esc(r.artist)}"></span>`).join('')}</div>
-          <div class="crate-front"><span class="crate-lab">${esc(c.genre)}</span><span class="crate-n">${c.records.length} records</span></div></button>`; }).join('') + `</div></section>`;
+    $('etcBody').innerHTML = `<section class="cr-wrap"><h2 class="cr-h">The crates</h2><p class="cr-sub">Pick a bin to flip through it</p>${note}<div class="cr-row">` +
+      crates.map((c, ci) => `<button type="button" class="crate" data-c="${ci}" aria-label="Open the ${esc(c.genre)} bin, ${c.records.length} records">${crateBin(c, false)}</button>`).join('') + `</div></section>`;
     $('etcBody').querySelectorAll('.crate').forEach(b => b.addEventListener('click', () => { crateSel = +b.dataset.c; crateIdx = 0; renderCrates(crates); window.scrollTo({ top: 0, behavior: 'smooth' }); }));
     return;
   }
   const c = crates[crateSel], N = c.records.length;
-  $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><button type="button" class="etc-back cr-all">&larr; All crates</button><span class="etc-cur">${esc(c.genre)} crate</span>`;
-  $('etcBody').innerHTML = `<section class="cr-wrap open"><div class="cr-open">
-    <div class="cr-stage" tabindex="0" aria-label="${esc(c.genre)} crate: scroll, swipe or use the arrow keys to flip through">
-      <div class="cr-stack">${c.records.map((r, i) => { const src = crateCover(r);
-        return `<div class="cr-rec" data-i="${i}"><div class="vy-art"><div class="vy-rec"><div class="vy-disc"><div class="vy-label" style="background-image:url('${src.replace(/'/g, '%27')}')"></div></div></div><div class="vy-sleeve"><img src="${esc(src)}" alt="${esc(r.album + ' cover')}" draggable="false"></div></div></div>`; }).join('')}</div>
-      <div class="cr-box" aria-hidden="true"><span>${esc(c.genre)}</span></div>
-    </div>
+  $('etcTabs').innerHTML = `<a class="etc-back" href="#etc">&larr; Etcetera</a><button type="button" class="etc-back cr-all">&larr; All crates</button><span class="etc-cur">${esc(c.genre)}</span>`;
+  $('etcBody').innerHTML = `<section class="cr-wrap"><div class="cr-open">
+    <div class="cr-stage" tabindex="0" aria-label="${esc(c.genre)} bin: scroll, swipe or use the arrow keys to flip through">${crateBin(c, true)}</div>
     <aside class="cr-info" aria-live="polite"></aside></div>${note}</section>`;
   $('etcTabs').querySelector('.cr-all').addEventListener('click', () => { crateSel = -1; renderCrates(crates); });
   applyVinyls();
-  const recs = [...$('etcBody').querySelectorAll('.cr-rec')], info = $('etcBody').querySelector('.cr-info'), stage = $('etcBody').querySelector('.cr-stage');
+  const recs = [...$('etcBody').querySelectorAll('.cr-rec')].sort((a, b) => a.dataset.i - b.dataset.i), info = $('etcBody').querySelector('.cr-info'), stage = $('etcBody').querySelector('.cr-stage');
   const show = () => {
-    recs.forEach((el, i) => { const d = i - crateIdx;
-      el.classList.toggle('cur', d === 0); el.classList.toggle('past', d < 0); el.style.setProperty('--d', d); el.style.zIndex = String(100 - Math.abs(d) * 2 - (d < 0 ? 1 : 0));
-      el.style.opacity = d < 0 || d > 6 ? 0 : 1; el.style.pointerEvents = d < 0 || d > 6 ? 'none' : ''; });
+    recs.forEach((el, i) => { el.classList.toggle('cur', i === crateIdx); el.classList.toggle('past', i < crateIdx); });
     const r = c.records[crateIdx];
     info.innerHTML = `<p class="cr-count">${crateIdx + 1} / ${N}</p><h3 class="cr-album">${esc(r.album)}</h3><p class="cr-artist">${esc(r.artist)}</p>
       <dl><dt>Pressing</dt><dd>${r.year ? esc(String(r.year)) : '&mdash;'}</dd><dt>Version</dt><dd>${esc(r.version || 'Standard black')}</dd></dl>
-      <div class="cr-nav"><button type="button" data-m="-1" ${crateIdx ? '' : 'disabled'} aria-label="Previous record">&uarr; Front</button><button type="button" data-m="1" ${crateIdx < N - 1 ? '' : 'disabled'} aria-label="Next record">Back &darr;</button></div>`;
+      <div class="cr-nav"><button type="button" data-m="1" ${crateIdx < N - 1 ? '' : 'disabled'} aria-label="Next record, further back">Back &uarr;</button><button type="button" data-m="-1" ${crateIdx ? '' : 'disabled'} aria-label="Previous record, toward the front">Front &darr;</button></div>
+      <p class="cr-keys">&uarr; / &darr; keys, scroll or swipe to flip</p>`;
     info.querySelectorAll('[data-m]').forEach(b => b.addEventListener('click', () => go(+b.dataset.m)));
   };
   const go = m => { const n = Math.max(0, Math.min(N - 1, crateIdx + m)); if (n !== crateIdx) { crateIdx = n; show(); } };
@@ -4315,7 +4310,11 @@ function renderCrates(crates) {
   let sy = null; stage.addEventListener('pointerdown', e => { sy = [e.clientX, e.clientY]; });
   stage.addEventListener('pointerup', e => { if (!sy) return; const dx = e.clientX - sy[0], dy = e.clientY - sy[1]; sy = null; const m = Math.abs(dy) > Math.abs(dx) ? dy : dx; if (Math.abs(m) > 30) go(m < 0 ? 1 : -1); });
   stage.addEventListener('touchmove', e => e.preventDefault(), { passive: false });
-  stage.addEventListener('keydown', e => { if (/ArrowDown|ArrowRight/.test(e.key)) { e.preventDefault(); go(1); } if (/ArrowUp|ArrowLeft/.test(e.key)) { e.preventDefault(); go(-1); } });
+  window._crKeys = e => {                                             // up and down flip the records instead of scrolling the page, while a bin is open
+    if (!document.body.contains(stage) || /input|textarea|select/i.test((e.target.tagName || ''))) return document.removeEventListener('keydown', window._crKeys);
+    if (e.key === 'ArrowUp' || e.key === 'ArrowRight') { e.preventDefault(); go(1); }
+    else if (e.key === 'ArrowDown' || e.key === 'ArrowLeft') { e.preventDefault(); go(-1); } };
+  document.addEventListener('keydown', window._crKeys);
   show();
 }
 function renderBucket(goals) {
