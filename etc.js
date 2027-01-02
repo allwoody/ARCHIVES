@@ -178,6 +178,33 @@ window.ETC = {
   // Notes to self: locked. Entries are encrypted with the password (AES-GCM), so they can't be read from this file. Claude re-seals this when you add one.
   // The Bucket List. Set  done: true  when one is crossed off. For the continents goal,
   // add a continent to  done  once it has its two projects.
+  /* The vinyl collection: one crate per genre. Each record: album, artist, year (of the pressing you own),
+     version (the pressing / colour), cover (in images/etc/), and optionally vinyl: { style, colors } like the
+     "vinyls" list above. filler: true marks a placeholder until the real collection goes in. */
+  crates: [
+    { genre: "Rap", records: [
+      { album: "Rodeo", artist: "Travis Scott", year: 2015, version: "Black and gold marble", cover: "images/etc/rodeo.jpg", filler: true },
+      { album: "The Life of Pablo", artist: "Kanye West", year: 2016, version: "Orange splatter", cover: "images/etc/the-life-of-pablo.jpg", filler: true },
+      { album: "Macadelic", artist: "Mac Miller", year: 2012, version: "Red, white and blue splatter", cover: "images/etc/macadelic.jpg", filler: true },
+      { album: "Swimming", artist: "Mac Miller", year: 2018, version: "Standard black", cover: "images/etc/swimming.jpg", filler: true },
+      { album: "Nothing Was the Same", artist: "Drake", year: 2013, version: "Standard black", cover: "images/etc/nwts.jpg", filler: true },
+      { album: "So Far Gone", artist: "Drake", year: 2009, version: "Standard black", cover: "images/etc/so-far-gone.jpg", filler: true },
+      { album: "My Beautiful Dark Twisted Fantasy", artist: "Kanye West", year: 2010, version: "Standard black", cover: "images/etc/mbdtf.jpg", filler: true } ] },
+    { genre: "Jazz", records: [
+      { album: "Dino: The Essential Dean Martin", artist: "Dean Martin", year: 2004, version: "Standard black", cover: "images/etc/dino.jpg", filler: true },
+      { album: "Jazz record", artist: "Coming soon", year: "", version: "Placeholder", filler: true, tone: "#2c4a6e", vinyl: { style: "clear", colors: ["#9fb6cf"] } },
+      { album: "Jazz record", artist: "Coming soon", year: "", version: "Placeholder", filler: true, tone: "#7a2f23", vinyl: { style: "marble", colors: ["#b5492f", "#e8d9b5", "#5a1f16"] } },
+      { album: "Jazz record", artist: "Coming soon", year: "", version: "Placeholder", filler: true, tone: "#3d3a2f" },
+      { album: "Jazz record", artist: "Coming soon", year: "", version: "Placeholder", filler: true, tone: "#c49a3c", vinyl: { style: "half", colors: ["#e3b446", "#1d1d1d"] } } ] },
+    { genre: "Rock", records: [
+      { album: "Diamond Eyes", artist: "Deftones", year: 2010, version: "Black, cream and tan splatter", cover: "images/etc/diamond-eyes.jpg", filler: true },
+      { album: "Koi No Yokan", artist: "Deftones", year: 2012, version: "Clear with black and orange splatter", cover: "images/etc/koi-no-yokan.jpg", filler: true },
+      { album: "Wish You Were Here", artist: "Pink Floyd", year: 1975, version: "Standard black", cover: "images/etc/wish-you-were-here.jpg", filler: true },
+      { album: "In Rainbows", artist: "Radiohead", year: 2007, version: "Standard black", cover: "images/etc/in-rainbows.jpg", filler: true },
+      { album: "Juturna", artist: "Circa Survive", year: 2005, version: "Standard black", cover: "images/etc/juturna.jpg", filler: true },
+      { album: "Phobia", artist: "Breaking Benjamin", year: 2006, version: "Olive and tan marble", cover: "images/etc/phobia.jpg", filler: true },
+      { album: "Return to Cookie Mountain", artist: "TV on the Radio", year: 2006, version: "Standard black", cover: "images/etc/return-to-cookie-mountain.jpg", filler: true } ] }
+  ],
   bucket: [
     { text: "Write and direct an original A24 horror film", tag: "Film", done: false },
     { text: "Write and direct an original episode of Black Mirror", tag: "TV", done: false },
