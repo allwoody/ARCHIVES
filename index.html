@@ -1719,9 +1719,10 @@
   #view-book .text-page { max-width: 1040px; }
   .pk-pick { margin: 6px 0 10px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; font-weight: 700; }
   .pk-pick span { display: inline-block; animation: pk-nudge 1.6s ease-in-out infinite; } @keyframes pk-nudge { 50% { transform: translateY(3px); } }
-  #bookPlans .bk-top { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 10px 22px; margin-bottom: 18px; }
+  #bookPlans .bk-top { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: center; gap: 10px 22px; margin-bottom: 18px; }
+  #bookPlans .bk-top > * { margin: 0 !important; }
   .pk-bar { display: inline-flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 10px 14px; margin: 4px auto 30px; padding: 10px 12px 10px 20px; border: 1px solid var(--line); border-radius: 999px; background: rgba(0,0,0,0.2); font-size: 12px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; cursor: pointer; }
-  .pk-tsel { background: rgba(0,0,0,0.3); border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; letter-spacing: 0.04em; text-transform: none; padding: 8px 14px; cursor: pointer; }
+  .pk-tsel { -webkit-appearance: none; appearance: none; background: rgba(0,0,0,0.3) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' viewBox='0 0 12 8'%3E%3Cpath d='M1 1.5l5 5 5-5' fill='none' stroke='%23f4b81f' stroke-width='1.6' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") no-repeat right 16px center; border: 1px solid var(--line); border-radius: 999px; color: var(--ink); font: inherit; font-size: 13px; font-weight: 400; letter-spacing: 0.04em; text-transform: none; padding: 8px 44px 8px 16px; cursor: pointer; }
   .pk-tsel option { background: #222; }
   .pk-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px auto 22px; }
   .pk-types button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 14px; cursor: pointer; }
