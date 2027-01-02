@@ -1671,6 +1671,8 @@
   .bk-req { color: #f4b81f; margin-left: 3px; }
   /* Book me: the two packages side by side, the shared list, and the extras estimator */
   #view-book .text-page { max-width: 1040px; }
+  .pk-pick { margin: 6px 0 10px; font-size: 13px; letter-spacing: 0.14em; text-transform: uppercase; color: #f4b81f; font-weight: 700; }
+  .pk-pick span { display: inline-block; animation: pk-nudge 1.6s ease-in-out infinite; } @keyframes pk-nudge { 50% { transform: translateY(3px); } }
   .pk-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px auto 22px; }
   .pk-types button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 14px; cursor: pointer; }
   .pk-types button:hover { color: var(--ink); border-color: var(--muted); }
@@ -1699,8 +1701,8 @@
   /* Signature: a gold border, a slow glow and sparkles drifting over it */
   .pk.gold { isolation: isolate; border: 1.5px solid transparent; background: linear-gradient(#1f1d18, #1a1914) padding-box, linear-gradient(135deg, #f9d976, #c8921a 35%, #fff1b8 50%, #c8921a 65%, #f4b81f) border-box; animation: pk-glow 3.2s ease-in-out infinite; }
   @keyframes pk-glow { 0%, 100% { box-shadow: 0 0 18px rgba(244,184,31,0.18), 0 0 0 rgba(244,184,31,0); } 50% { box-shadow: 0 0 34px rgba(244,184,31,0.38), 0 0 70px rgba(244,184,31,0.12); } }
-  .pk.gold .pk-name, .pk.gold .pk-price b { background: linear-gradient(100deg, #f9d976, #f4b81f 40%, #fff3c4 50%, #f4b81f 60%, #c8921a); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pk-shine 4s linear infinite; }
-  @keyframes pk-shine { to { background-position: -220% 0; } }
+  .pk.gold .pk-name, .pk.gold .pk-price b { background: linear-gradient(100deg, #f4b81f 0%, #f4b81f 30%, #f9d976 40%, #fff3c4 50%, #f9d976 60%, #f4b81f 70%, #f4b81f 100%) 0 0 / 200% 100% repeat-x; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pk-shine 4s linear infinite; }
+  @keyframes pk-shine { to { background-position: 200% 0; } }
   .pk.gold .pk-go { background: linear-gradient(135deg, #f9d976, #f4b81f 50%, #d49a1c); color: #1b1b1b; box-shadow: 0 6px 22px rgba(244,184,31,0.35); }
   .pk-badge { position: absolute; top: -13px; right: 22px; padding: 5px 12px; border-radius: 999px; background: #f4b81f; color: #1b1b1b; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: 0 4px 14px rgba(244,184,31,0.4); }
   .pk-spark { position: absolute; inset: 0; pointer-events: none; z-index: -1; filter: drop-shadow(0 0 5px rgba(244,184,31,0.9)); }
@@ -1721,7 +1723,7 @@
   .pk-ex input[type=number] { width: 64px; background: rgba(0,0,0,0.25); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; padding: 4px 6px; }
   .pk-ex .ex-p { white-space: nowrap; color: #f4b81f; text-align: right; }
   .pk-est { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); }
-  .pk-est b { font-size: 24px; color: var(--ink); } .pk-est small { flex-basis: 100%; font-size: 12px; opacity: 0.8; }
+  .pk-est b { font-size: 24px; color: var(--ink); } .pk-est small { flex-basis: 100%; font-size: 13px; color: var(--ink); } .pk-est small b { font-size: inherit; color: inherit; }
   .pk-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
   .pk-seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; }
   .pk-seg button.on { background: var(--ink); color: var(--bg); }
@@ -2294,7 +2296,7 @@ logoVid.init();
   const TYPES = [['Brand and lifestyle', [30, 50], [60, 100]], ['Product', [15, 25], [30, 50]], ['Social media content', [40, 60], [80, 120]], ['Event', [75, 125], [150, 250]], ['High-end commercial', [10, 20], [20, 40]]];
   const PLANS = {
     essential: { name: 'Essential', kind: 'Half day', price: 500, hours: '1 to 4', hsub: 'hours', cov: 'Half day (1 to 4 hours)', ti: 1, go: 'Book Essential',
-      rows: [[1, 'Hand-edited images, set for your shoot type'], [1, 'Planning call and shot list before the shoot'], [1, 'One round of minor revisions'], [1, 'Lowest price to book'], [0, 'Double the edited images'], [0, 'Room to run long: past 4 hours means a $500 upgrade'], [0, 'Best rate per hour']] },
+      rows: [[1, 'Hand-edited images, set for your shoot type'], [1, 'Planning call and shot list before the shoot'], [1, 'Two rounds of minor revisions'], [1, 'Lowest price to book'], [0, 'Double the edited images'], [0, 'Room to run long: past 4 hours means a $500 upgrade'], [0, 'Best rate per hour']] },
     signature: { name: 'Signature', kind: 'Full day', price: 1000, hours: '4+', hsub: 'hours · 10 max per day', cov: 'Full day (4 to 10 hours)', ti: 2, go: 'Book Signature', gold: 1,
       rows: [[1, 'Hand-edited images, set for your shoot type'], [1, 'Planning call and shot list before the shoot'], [1, 'One round of minor revisions'], [1, 'Same delivery time, even with twice the work'], [1, 'Double the edited images of Essential'], [1, 'Room to run long, no upgrade fee'], [1, 'Best rate per hour: $100 at a full day']] }
   };
@@ -2328,18 +2330,18 @@ logoVid.init();
       <td>${esc(e.label)}<div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(e.note)}</div></td>
       <td style="width:80px">${e.qty ? `<input type="number" min="1" max="500" value="${e.qty}" aria-label="How many">` : ''}</td><td class="ex-p">&mdash;</td></tr>`; }).join('');
   const plansEl = $('bookPlans');
-  plansEl.innerHTML = `<div class="bk-top">${top}</div><div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
+  plansEl.innerHTML = `<div class="bk-top">${top}</div><p class="pk-pick">Select your type of shoot <span aria-hidden="true">&darr;</span></p><div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
     <div class="pk-grid">${tile('essential')}${tile('signature')}</div>
     <div class="pk-both"><h3>Both packages include</h3><ul>${BOTH.map(t => `<li>${ic(1)}<span>${esc(t)}</span></li>`).join('')}</ul></div>
     <div class="pk-ex"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">Extras <span class="pk-seg" role="group" aria-label="Estimate for"><button type="button" data-est="essential">Essential</button><button type="button" data-est="signature" class="on">Signature</button></span></h3>
       <table><thead><tr><th></th><th>Add-on</th><th>Qty</th><th style="text-align:right">Price</th></tr></thead><tbody>${exRows()}</tbody></table>
-      <div class="pk-est"><span>Estimated total</span><b class="pk-tot">$1,000</b><small>An estimate before licensing; licenses beyond Personal are quoted on top. A full day ends at 10 hours.</small></div></div>
+      <div class="pk-est"><span>Estimated total*</span><b class="pk-tot">$1,000*</b><small><b>* An estimate before licensing; licenses beyond Personal are quoted on top. A full day ends at 10 hours.</b></small></div></div>
     <p class="bk-formhead">Tell me about your project</p>`;
   const recalc = () => { const P = PLANS[est], t = TYPES[ptype][0]; let tot = P.price, quote = false;
     plansEl.querySelectorAll('.ex-row').forEach(tr => { const e = EXTRAS.find(x => x.id === tr.dataset.ex), cb = tr.querySelector('input[type=checkbox]'), q = tr.querySelector('input[type=number]');
       const v = e.calc(q ? Math.max(0, +q.value || 0) : 1, t, P); tr.querySelector('.ex-p').textContent = v == null ? 'Quoted' : money(v);
       tr.classList.toggle('on', cb.checked); if (cb.checked) { if (v == null) quote = true; else tot += v; } });
-    plansEl.querySelector('.pk-tot').textContent = money(tot) + (quote ? ' + travel' : ''); };
+    plansEl.querySelector('.pk-tot').textContent = money(tot) + (quote ? ' + travel' : '') + '*'; };
   plansEl.addEventListener('click', e => {
     const tb = e.target.closest('[data-t]');
     if (tb) { ptype = +tb.dataset.t; plansEl.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b === tb));
