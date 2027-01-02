@@ -1669,6 +1669,69 @@
   .cf.bk { max-width: 680px; margin: 0 auto; text-align: left; }
   .cf.bk button[type=submit] { align-self: center; background: #f4b81f; color: #1b1b1b; margin-top: 6px; }
   .bk-req { color: #f4b81f; margin-left: 3px; }
+  /* Book me: the two packages side by side, the shared list, and the extras estimator */
+  #view-book .text-page { max-width: 1040px; }
+  .pk-types { display: flex; flex-wrap: wrap; justify-content: center; gap: 6px; margin: 4px auto 22px; }
+  .pk-types button { background: none; border: 1px solid var(--line); border-radius: 999px; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 7px 14px; cursor: pointer; }
+  .pk-types button:hover { color: var(--ink); border-color: var(--muted); }
+  .pk-types button.on { background: var(--ink); color: var(--bg); border-color: var(--ink); }
+  .pk-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 26px; align-items: stretch; text-align: left; }
+  .pk { position: relative; display: flex; flex-direction: column; padding: 28px 28px 24px; border: 1px solid var(--line); border-radius: 16px; background: rgba(0,0,0,0.24); transition: transform .25s ease, box-shadow .25s ease; }
+  .pk:hover { transform: translateY(-4px); box-shadow: 0 18px 40px rgba(0,0,0,0.35); }
+  .pk-name { margin: 0; font-size: 30px; letter-spacing: 0.02em; }
+  .pk-kind { margin: 4px 0 18px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); }
+  .pk-price { display: flex; align-items: baseline; gap: 8px; margin: 0 0 4px; }
+  .pk-price b { font-size: 48px; line-height: 1; letter-spacing: -0.01em; }
+  .pk-price span { color: var(--muted); font-size: 13px; }
+  .pk-dep { margin: 0 0 18px; font-size: 12px; color: var(--muted); }
+  .pk-stats { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; margin: 0 0 20px; }
+  .pk-stat { padding: 12px 14px; border: 1px solid var(--line); border-radius: 10px; background: rgba(255,255,255,0.025); }
+  .pk-stat b { display: block; font-size: 22px; } .pk-stat span { font-size: 11px; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+  .pk-stat b.bump { animation: pk-bump .45s ease; } @keyframes pk-bump { 40% { transform: scale(1.12); color: #f4b81f; } }
+  .pk-go { display: block; width: 100%; margin: 0 0 20px; padding: 14px 18px; border: 0; border-radius: 10px; background: var(--ink); color: var(--bg); font: inherit; font-size: 14px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; cursor: pointer; transition: transform .15s ease, opacity .15s; }
+  .pk-go:hover { transform: scale(1.02); } .pk-go:active { transform: scale(0.98); }
+  .pk-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 11px; font-size: 14.5px; }
+  .pk-list li { display: flex; gap: 10px; align-items: flex-start; }
+  .pk-list li.no { color: var(--muted); opacity: 0.6; } .pk-list li.no span { text-decoration: line-through; text-decoration-color: rgba(255,255,255,0.25); }
+  .pk-ic { flex: none; width: 20px; height: 20px; border-radius: 50%; display: grid; place-items: center; font-size: 12px; font-weight: 800; }
+  .pk-ic.y { background: rgba(143,220,162,0.16); color: #8fdca2; } .pk-ic.n { background: rgba(229,154,149,0.12); color: #e59a95; }
+  .pk.gold .pk-ic.y { background: rgba(244,184,31,0.18); color: #f4b81f; }
+  /* Signature: a gold border, a slow glow and sparkles drifting over it */
+  .pk.gold { border: 1.5px solid transparent; background: linear-gradient(#1f1d18, #1a1914) padding-box, linear-gradient(135deg, #f9d976, #c8921a 35%, #fff1b8 50%, #c8921a 65%, #f4b81f) border-box; animation: pk-glow 3.2s ease-in-out infinite; }
+  @keyframes pk-glow { 0%, 100% { box-shadow: 0 0 18px rgba(244,184,31,0.18), 0 0 0 rgba(244,184,31,0); } 50% { box-shadow: 0 0 34px rgba(244,184,31,0.38), 0 0 70px rgba(244,184,31,0.12); } }
+  .pk.gold .pk-name, .pk.gold .pk-price b { background: linear-gradient(100deg, #f9d976, #f4b81f 40%, #fff3c4 50%, #f4b81f 60%, #c8921a); background-size: 220% 100%; -webkit-background-clip: text; background-clip: text; color: transparent; animation: pk-shine 4s linear infinite; }
+  @keyframes pk-shine { to { background-position: -220% 0; } }
+  .pk.gold .pk-go { background: linear-gradient(135deg, #f9d976, #f4b81f 50%, #d49a1c); color: #1b1b1b; box-shadow: 0 6px 22px rgba(244,184,31,0.35); }
+  .pk-badge { position: absolute; top: -13px; right: 22px; padding: 5px 12px; border-radius: 999px; background: #f4b81f; color: #1b1b1b; font-size: 11px; font-weight: 800; letter-spacing: 0.12em; text-transform: uppercase; box-shadow: 0 4px 14px rgba(244,184,31,0.4); }
+  .pk-spark { position: absolute; inset: 0; border-radius: 16px; overflow: hidden; pointer-events: none; }
+  .pk-spark i { position: absolute; width: 10px; height: 10px; opacity: 0; background: radial-gradient(circle, #fff7d6 0 18%, transparent 20%), conic-gradient(from 45deg, transparent 0 20%, #f9d976 22% 28%, transparent 30% 45%, #f9d976 47% 53%, transparent 55% 70%, #f9d976 72% 78%, transparent 80%); filter: drop-shadow(0 0 4px #f4b81f); animation: pk-tw 3.6s ease-in-out infinite; }
+  @keyframes pk-tw { 0%, 100% { opacity: 0; transform: scale(0.3) rotate(0deg); } 45% { opacity: 1; transform: scale(1) rotate(45deg); } 70% { opacity: 0; transform: scale(0.5) translateY(-10px) rotate(90deg); } }
+  .pk-value { margin: -8px 0 18px; font-size: 12.5px; color: #f4b81f; }
+  .pk-both { margin: 30px 0 0; padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,0.18); text-align: left; }
+  .pk-both h3, .pk-ex h3 { margin: 0 0 12px; font-size: 12px; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); font-weight: 600; }
+  .pk-both ul { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 10px 26px; font-size: 14px; }
+  .pk-both li { display: flex; gap: 10px; }
+  .pk-ex { margin: 26px 0 10px; padding: 20px 24px; border: 1px solid var(--line); border-radius: 14px; background: rgba(0,0,0,0.18); text-align: left; }
+  .pk-ex table { width: 100%; border-collapse: collapse; font-size: 14px; }
+  .pk-ex th { text-align: left; font-size: 11px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); font-weight: 600; padding: 0 8px 8px; border-bottom: 1px solid var(--line); }
+  .pk-ex td { padding: 11px 8px; border-bottom: 1px solid var(--line); vertical-align: middle; }
+  .pk-ex tr.ex-row { cursor: pointer; transition: background .15s; } .pk-ex tr.ex-row:hover { background: rgba(255,255,255,0.03); }
+  .pk-ex tr.ex-row.on td { background: rgba(244,184,31,0.07); }
+  .pk-ex input[type=checkbox] { accent-color: #f4b81f; width: 16px; height: 16px; cursor: pointer; }
+  .pk-ex input[type=number] { width: 64px; background: rgba(0,0,0,0.25); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; padding: 4px 6px; }
+  .pk-ex .ex-p { white-space: nowrap; color: #f4b81f; text-align: right; }
+  .pk-est { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: baseline; gap: 10px; margin-top: 14px; font-size: 14px; color: var(--muted); }
+  .pk-est b { font-size: 24px; color: var(--ink); } .pk-est small { flex-basis: 100%; font-size: 12px; opacity: 0.8; }
+  .pk-seg { display: inline-flex; border: 1px solid var(--line); border-radius: 999px; overflow: hidden; }
+  .pk-seg button { background: none; border: 0; color: var(--muted); font: inherit; font-size: 12px; letter-spacing: 0.08em; text-transform: uppercase; padding: 6px 12px; cursor: pointer; }
+  .pk-seg button.on { background: var(--ink); color: var(--bg); }
+  .pk-ex .ex-dis td { opacity: 0.35; cursor: default; }
+  .bk-formhead { margin: 44px 0 18px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; color: #f4b81f; }
+  .cf.bk.flash { animation: bk-flash 1.6s ease; } @keyframes bk-flash { 20% { box-shadow: 0 0 0 2px rgba(244,184,31,0.55); border-radius: 12px; } }
+  .cf select.picked { border-color: #f4b81f; box-shadow: 0 0 0 3px rgba(244,184,31,0.18); }
+  @media (max-width: 760px) { .pk-grid { grid-template-columns: 1fr; gap: 30px; } .pk-both ul { grid-template-columns: 1fr; } .pk-price b { font-size: 42px; } .pk-ex td, .pk-ex th { padding-left: 4px; padding-right: 4px; } }
+  @media (prefers-reduced-motion: reduce) { .pk.gold, .pk-spark i, .pk.gold .pk-name, .pk.gold .pk-price b { animation: none; } .pk-spark i { opacity: 0.7; } }
+
   .cf select { background: rgba(0,0,0,0.18); border: 1px solid var(--line); border-radius: 6px; color: var(--ink); font: inherit; font-size: 15px; padding: 10px 12px; letter-spacing: 0; text-transform: none; outline: none; }
   .cf select option { background: #222; color: var(--ink); }
   .cf .bad { border-color: #e59a95 !important; }
@@ -1971,7 +2034,8 @@
   <section class="view" id="view-book">
     <div class="text-page">
       <h1 class="bk-h">Book me</h1>
-      <p class="bk-sub">Tell me about your project</p>
+      <p class="bk-sub">Pick a package, then tell me about your project</p>
+      <div id="bookPlans"></div>
       <div id="bookBody"></div>
     </div>
   </section>
@@ -2225,6 +2289,78 @@ logoVid.init();
     <button type="submit">Send booking request</button>
     <p class="cf-msg" role="status" aria-live="polite"></p>
   </form>`;
+
+  /* the packages above the form: Essential (half day) and Signature (full day), built from the shoot agreement's prices and image counts */
+  const TYPES = [['Brand and lifestyle', [30, 50], [60, 100]], ['Product', [15, 25], [30, 50]], ['Social media content', [40, 60], [80, 120]], ['Event', [75, 125], [150, 250]], ['High-end commercial', [10, 20], [20, 40]]];
+  const PLANS = {
+    essential: { name: 'Essential', kind: 'Half day · 1 to 4 hours', price: 500, hours: 'Up to 4', cov: 'Half day (1 to 4 hours)', ti: 1, go: 'Book Essential',
+      rows: [[1, 'Up to 4 hours of shooting'], [1, 'Hand-edited images, set for your shoot type'], [1, 'One focused location or setup'], [0, 'Multiple locations or outfit changes'], [0, 'Daylight into golden hour or night'], [0, 'Room for a full event, start to finish']] },
+    signature: { name: 'Signature', kind: 'Full day · over 4, up to 10 hours', price: 1000, hours: 'Up to 10', cov: 'Full day (4 to 10 hours)', ti: 2, go: 'Book Signature', gold: 1,
+      rows: [[1, 'Up to 10 hours of shooting'], [1, 'Double the edited images of Essential'], [1, 'One focused location or setup'], [1, 'Multiple locations or outfit changes'], [1, 'Daylight into golden hour or night'], [1, 'Room for a full event, start to finish']] }
+  };
+  const BOTH = ['A planning call and shot list before the shoot', 'Each image selected, colour-corrected and retouched by hand', 'Online gallery in 5 to 7 business days', 'Delivered in the format you need', 'One round of minor revisions', 'Personal license included', 'Local travel included', '50% deposit holds your date'];
+  const EXTRAS = [
+    { id: 'img', label: 'Additional edited images', note: '$15 each, $40 for high-end commercial', qty: 10, calc: (q, t) => q * (t === 'High-end commercial' ? 40 : 15) },
+    { id: 'ret', label: 'Advanced retouching or compositing', note: '+$25 per image', qty: 5, calc: q => q * 25 },
+    { id: 'crop', label: 'Social media crop set (square, vertical, story)', note: '+$10 per image', qty: 10, calc: q => q * 10 },
+    { id: 'rush', label: 'Rush delivery, 48 to 72 hours', note: '+25% of the package', calc: (q, t, P) => P.price * 0.25 },
+    { id: 'up', label: 'Half day running past 4 hours', note: 'Upgrade to Signature for the $500 difference', only: 'essential', calc: () => 500 },
+    { id: 'trav', label: 'Travel beyond the local area', note: 'Quoted: mileage, flights or lodging', calc: () => null }
+  ];
+  let ptype = 0, est = 'signature';
+  const money = n => '$' + Math.round(n).toLocaleString('en-US');
+  const ic = y => `<span class="pk-ic ${y ? 'y' : 'n'}" aria-hidden="true">${y ? '&#10003;' : '&#10005;'}</span>`;
+  const sparks = () => Array.from({ length: 14 }, (_, i) => `<i style="left:${(7 + (i * 53) % 88)}%;top:${(5 + (i * 37) % 90)}%;animation-delay:${(i * 0.43 % 3.6).toFixed(2)}s;transform:scale(${0.5 + (i % 3) * 0.25})"></i>`).join('');
+  const tile = k => { const P = PLANS[k], r = TYPES[ptype][P.ti];
+    return `<article class="pk${P.gold ? ' gold' : ''}" data-plan="${k}">${P.gold ? `<div class="pk-spark" aria-hidden="true">${sparks()}</div><div class="pk-badge">Best value</div>` : ''}
+      <h2 class="pk-name">${P.name}</h2><p class="pk-kind">${P.kind}</p>
+      <div class="pk-price"><b>${money(P.price)}</b><span>per booking</span></div>
+      <p class="pk-dep">${money(P.price / 2)} deposit holds the date</p>
+      ${P.gold ? '<p class="pk-value">From $100 an hour, against $125 an hour for Essential</p>' : ''}
+      <div class="pk-stats"><div class="pk-stat"><b>${P.hours}</b><span>hours</span></div><div class="pk-stat"><b class="pk-n">${r[0]} to ${r[1]}</b><span>edited images</span></div></div>
+      <button type="button" class="pk-go" data-go="${k}">${P.go} &rarr;</button>
+      <ul class="pk-list">${P.rows.map(([y, t]) => `<li class="${y ? '' : 'no'}">${ic(y)}<span>${esc(t)}</span></li>`).join('')}</ul></article>`; };
+  const exRows = () => EXTRAS.map(e => { const dis = e.only && e.only !== est;
+    return `<tr class="ex-row${dis ? ' ex-dis' : ''}" data-ex="${e.id}"><td style="width:28px"><input type="checkbox" aria-label="${esc(e.label)}" ${dis ? 'disabled' : ''}></td>
+      <td>${esc(e.label)}<div style="font-size:12px;color:var(--muted);margin-top:2px">${esc(e.note)}</div></td>
+      <td style="width:80px">${e.qty ? `<input type="number" min="1" max="500" value="${e.qty}" aria-label="How many">` : ''}</td><td class="ex-p">&mdash;</td></tr>`; }).join('');
+  const plansEl = $('bookPlans');
+  plansEl.innerHTML = `<div class="pk-types" role="group" aria-label="Type of shoot">${TYPES.map((t, i) => `<button type="button" data-t="${i}" class="${i ? '' : 'on'}">${esc(t[0])}</button>`).join('')}</div>
+    <div class="pk-grid">${tile('essential')}${tile('signature')}</div>
+    <div class="pk-both"><h3>Both packages include</h3><ul>${BOTH.map(t => `<li>${ic(1)}<span>${esc(t)}</span></li>`).join('')}</ul></div>
+    <div class="pk-ex"><h3 style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">Extras <span class="pk-seg" role="group" aria-label="Estimate for"><button type="button" data-est="essential">Essential</button><button type="button" data-est="signature" class="on">Signature</button></span></h3>
+      <table><thead><tr><th></th><th>Add-on</th><th>Qty</th><th style="text-align:right">Price</th></tr></thead><tbody>${exRows()}</tbody></table>
+      <div class="pk-est"><span>Estimated total</span><b class="pk-tot">$1,000</b><small>An estimate before licensing; licenses beyond Personal are quoted on top. A full day ends at 10 hours.</small></div></div>
+    <p class="bk-formhead">Tell me about your project</p>`;
+  const recalc = () => { const P = PLANS[est], t = TYPES[ptype][0]; let tot = P.price, quote = false;
+    plansEl.querySelectorAll('.ex-row').forEach(tr => { const e = EXTRAS.find(x => x.id === tr.dataset.ex), cb = tr.querySelector('input[type=checkbox]'), q = tr.querySelector('input[type=number]');
+      const v = e.calc(q ? Math.max(0, +q.value || 0) : 1, t, P); tr.querySelector('.ex-p').textContent = v == null ? 'Quoted' : money(v);
+      tr.classList.toggle('on', cb.checked); if (cb.checked) { if (v == null) quote = true; else tot += v; } });
+    plansEl.querySelector('.pk-tot').textContent = money(tot) + (quote ? ' + travel' : ''); };
+  plansEl.addEventListener('click', e => {
+    const tb = e.target.closest('[data-t]');
+    if (tb) { ptype = +tb.dataset.t; plansEl.querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b === tb));
+      plansEl.querySelectorAll('.pk').forEach(a => { const r = TYPES[ptype][PLANS[a.dataset.plan].ti], n = a.querySelector('.pk-n'); n.textContent = `${r[0]} to ${r[1]}`; n.classList.remove('bump'); void n.offsetWidth; n.classList.add('bump'); });
+      recalc(); return; }
+    const sb = e.target.closest('[data-est]');
+    if (sb) { est = sb.dataset.est; plansEl.querySelectorAll('[data-est]').forEach(b => b.classList.toggle('on', b === sb));
+      plansEl.querySelectorAll('.ex-row').forEach(tr => { const x = EXTRAS.find(y => y.id === tr.dataset.ex), dis = !!(x.only && x.only !== est), cb = tr.querySelector('input[type=checkbox]'); tr.classList.toggle('ex-dis', dis); cb.disabled = dis; if (dis) cb.checked = false; });
+      recalc(); return; }
+    const go = e.target.closest('[data-go]');
+    if (go) { window.bookPlan(go.dataset.go); return; }
+    const tr = e.target.closest('.ex-row');
+    if (tr && !tr.classList.contains('ex-dis') && !e.target.matches('input')) { const cb = tr.querySelector('input[type=checkbox]'); cb.checked = !cb.checked; recalc(); }
+  });
+  plansEl.addEventListener('input', recalc);
+  plansEl.addEventListener('change', recalc);
+  recalc();
+  // a package's button: fill in the coverage (and shoot type, when it matches the form's list), then bring the form into view
+  window.bookPlan = k => { const P = PLANS[k]; if (!P) return; const f = $('bookForm'); if (!f) return;
+    const cov = f.querySelector('select[name=coverage]'); cov.value = P.cov; cov.classList.add('picked');
+    const ty = f.querySelector('select[name=type]'), want = TYPES[ptype][0];
+    if (ty && !ty.value && [...ty.options].some(o => o.value === want || o.text === want)) { ty.value = want; ty.classList.add('picked'); }
+    const bud = f.querySelector('input[name=budget]'); if (bud && !bud.value) bud.value = money(P.price) + ' (' + P.name + ')';
+    setTimeout(() => { f.scrollIntoView({ behavior: 'smooth', block: 'start' }); f.classList.remove('flash'); void f.offsetWidth; f.classList.add('flash'); }, 30); };
   const form = $('bookForm'), msg = form.querySelector('.cf-msg'), btn = form.querySelector('button[type=submit]');
   /* the date picker: a small calendar under the field; tick "Multiple dates" to pick a range */
   const inp = form.querySelector('.bk-date'), cal = form.querySelector('.bk-cal');
@@ -4484,7 +4620,7 @@ function route() {
   }
   else if (target === 'tapes' || target === 'shorts' || target === 'films') { showView('tapes'); renderTapes(target); animTitle('#tpHead h1'); }
   else if (target === 'contact') showView('contact');
-  else if (target === 'book') { showView('book'); animTitle('#view-book .bk-h'); }
+  else if (target === 'book') { showView('book'); animTitle('#view-book .bk-h'); if (qi >= 0 && window.bookPlan) window.bookPlan(raw.slice(qi + 1)); }
   else if (target === 'etc') { etcTab = qi < 0 ? null : raw.slice(qi + 1); renderEtc(); showView('etc'); }
   else if (target === 'equipment') { showView('equip'); renderEquip(); animTitle('#eqHead h1'); }
   else if (target === 'globe' || target === 'map') { showView('globe'); openGlobe(); animTitle('#view-globe .ch-title'); }
